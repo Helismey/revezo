@@ -29,8 +29,10 @@ export const maxDuration = 60;
 
 /**
  * Vaga aberta = slot futuro, dentro da janela de alerta, com menos escalas ativas (PENDING ou
- * CONFIRMED) que `requiredCount` (mesma definição do painel de vagas abertas). Avisa só gestores
- * ativos do departamento, da mesma igreja do departamento. Regras puras em `@revezo/domain`.
+ * CONFIRMED) que `requiredCount`. Não é idêntica ao painel de vagas abertas, que também considera
+ * aberto o slot com escala recusada (DECLINED); aqui PENDING_APPROVAL não conta como ativa.
+ * Avisa só gestores ativos do departamento, da mesma igreja do departamento. Regras puras em
+ * `@revezo/domain`.
  */
 async function processOpenSlotAlerts(baseUrl: string, now: Date) {
   const summary = { processed: 0, successCount: 0, failureCount: 0, skippedDuplicateCount: 0 };

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
     const { email, password, totpCode } = parsed.data;
 
-    // Autentica com toda a lógica de rate limiting, MFA e scrypt/Argon2id blindada em authenticateUser
+    // Autentica com toda a lógica de rate limiting, MFA e scrypt blindada em authenticateUser
     const authResult = await authenticateUser(email, password, totpCode, clientIp);
 
     if (!authResult.success) {

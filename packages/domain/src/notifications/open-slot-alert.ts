@@ -7,8 +7,10 @@ import {
 /**
  * Alerta de vaga aberta (OPEN_SLOT) para gestores de departamento.
  *
- * Definição de vaga aberta (a mesma do painel /slots-abertos, ADR-012): slot futuro com menos
- * escalas ativas (PENDING ou CONFIRMED) do que `requiredCount`.
+ * Definição de vaga aberta usada pelo cron: slot futuro com menos escalas ativas (PENDING ou
+ * CONFIRMED) do que `requiredCount`. Não é idêntica à do painel /slots-abertos, que também
+ * considera aberto o slot com alguma escala recusada (DECLINED). Em ambos, PENDING_APPROVAL
+ * não conta como escala ativa.
  * Janela de alerta: slot que começa nas próximas `OPEN_SLOT_ALERT_WINDOW_HOURS` horas (7 dias,
  * o mesmo horizonte do lembrete D-7). Cada par (slot, gestor) é avisado uma única vez.
  */
