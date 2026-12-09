@@ -1,7 +1,6 @@
 # ADR-018: Programas Recorrentes, Visão em Calendário Mensal e Aprovação de Escalas pela Liderança Departamental
 
-## Status
-Proposto (Aguardando aprovação do plano pelo usuário)
+**Status:** Aceita | **Data:** 2026-10-01 (implementada: `AssignmentStatus.PENDING_APPROVAL`, modelos `Program`/`ProgramSlot`, rotas `/api/programas` e `/api/aprovacoes`)
 
 ## Contexto
 O processo de gestão de cultos e escalas de voluntários apresenta 4 necessidades operacionais críticas identificadas pela liderança da igreja:

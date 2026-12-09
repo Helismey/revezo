@@ -1,6 +1,6 @@
 # ADR-002: Banco e hospedagem gratuitos
 
-**Status:** Proposta | **Data:** 2026-09-29
+**Status:** Aceita | **Data:** 2026-09-29
 
 ## Contexto
 Meta de custo zero ou muito baixo sem prejudicar desempenho.

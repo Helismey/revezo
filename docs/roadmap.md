@@ -2,7 +2,7 @@
 
 ## Fase 1 — Base
 Autenticação, perfis, autocadastro com aprovação, cadastro completo, departamentos e funções, programas com clonagem, escala manual com bloqueio de conflito e limite de 2 por dia, tema da igreja.
-Segurança da fase: Argon2id, sessão segura, rate limit, MFA admin, `can()` com matriz de testes, cabeçalhos, `AuditLog`, CI com varredura de segredos e auditoria de dependências.
+Segurança da fase: senhas com scrypt (ADR-009), sessão segura, rate limit, MFA admin, `can()` com matriz de testes, cabeçalhos, `AuditLog`, CI com varredura de segredos e auditoria de dependências.
 Critério de pronto: gestor monta uma escala completa, o sistema impede conflito e terceira escala no dia, e o checklist de `docs/security/checklist-pre-release.md` passa.
 
 ## Fase 2 — Comunicação

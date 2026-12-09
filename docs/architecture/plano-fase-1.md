@@ -29,7 +29,7 @@ flowchart TD
         G[motor-de-escala: conflito, limite 2/dia, ranking, clonagem]
         H[seguranca-autorizacao-rbac: can com escopo departamental]
         I[seguranca-dados-cripto: AES-256-GCM para campos sensíveis]
-        J[seguranca-autenticacao: Argon2id/bcrypt, rate limit, TOTP MFA]
+        J[seguranca-autenticacao: scrypt (ADR-009), rate limit, TOTP MFA]
         K[navigation: menu.ts centralizado com badges e filtro]
         L[theme: validador de contraste WCAG AA da igreja]
     end

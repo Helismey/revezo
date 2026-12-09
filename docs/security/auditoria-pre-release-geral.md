@@ -24,12 +24,15 @@ O sistema atende com rigor aos princípios de **Security by Design**, conformida
 | **7. Resiliência & Backups** | ✅ Conforme | Backup diário criptografado com AES-256 via GitHub Actions (`database-backup.yml`); script de validação de restauração (`scripts/test-restore.sh`); ping de keepalive anti-hibernação. |
 | **8. Segredos & Repositório** | ✅ Conforme | Varredura com Gitleaks (fetch-depth: 0); nenhum segredo versionado; `.gitignore` cobrindo todas as variantes de `.env`. |
 
+> **Nota de correção (2026-12-09):** onde este documento cita "Argon2id/bcrypt" para senhas, o algoritmo efetivamente implementado e decidido no ADR-009 é **scrypt** (`crypto.scryptSync`, N=16384, r=8, p=1, chave de 64 bytes, salt aleatório e comparação com `timingSafeEqual`; ver `packages/domain/src/auth/password.ts`). Não há uso de Argon2id nem de bcrypt no código. O texto original foi mantido para preservar o histórico da auditoria.
+
 ---
 
 ## 2. Checklist Pré-Release Item por Item com Evidências
 
 ### 2.1. Autenticação e Sessão
 - **Senhas com Argon2id/bcrypt/scrypt (ADR-009)**: Política mínima de 12 caracteres enforce via `auth.schema.ts` e biblioteca nativa `bcrypt`/`crypto`. Testado em `crypto-and-auth.test.ts`.
+  - *Correção (2026-12-09):* apenas **scrypt** (`crypto.scryptSync`, ADR-009) é utilizado; não há `bcrypt` nem Argon2id no código.
 - **Rate limit e bloqueio no login, cadastro e recuperação**: Enforced via `HybridRateLimiter` com Redis e fallback automático em memória para ambientes locais ou offline.
 - **MFA obrigatório para ADMIN_MASTER**: Validado em `can.ts` e bloqueio de bypass na rota `/api/auth/login`.
 - **Cookies seguros**: Atributos `HttpOnly`, `Secure` (em prod), `SameSite=Lax`, rotação automática no login.

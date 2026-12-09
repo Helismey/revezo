@@ -1,6 +1,6 @@
 # ADR-003: WhatsApp por adaptador plugável
 
-**Status:** Proposta | **Data:** 2026-09-29
+**Status:** Aceita | **Data:** 2026-09-29
 
 ## Contexto
 Não existe envio de WhatsApp gratuito e oficial. O usuário quer serviço gratuito; o número dedicado será providenciado.

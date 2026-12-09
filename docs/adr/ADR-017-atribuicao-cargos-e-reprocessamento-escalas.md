@@ -1,7 +1,6 @@
 # ADR-017: Atribuição Hierárquica de Cargos, Gestão Departamental e Reprocessamento de Escalas
 
-## Status
-Aceito
+**Status:** Aceita | **Data:** 2026-10-01 (implementada: reprocessamento de escalas futuras em `packages/db/src/transactions.ts`, rotas `/api/departamentos/*` e `/api/membros/vincular-anciao`)
 
 ## Contexto
 No sistema multi-igreja eclesiástico, voluntários e líderes necessitam ter seus cadastros atualizados de forma contínua sem que haja quebra de credenciais de login ou perda de histórico de escalas passadas.

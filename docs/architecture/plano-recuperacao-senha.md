@@ -24,7 +24,7 @@
    - Tokens já utilizados (`usedAt !== null`) ou expirados (`expiresAt < now()`) são rejeitados de imediato.
 4. **Política de Senha e Invalidação de Sessão:**
    - A nova senha deve cumprir a política mínima de 12 caracteres validada com Zod.
-   - Hash atualizado com Argon2id / bcrypt custo 12.
+   - Hash atualizado com scrypt (ADR-009).
    - Tentativas falhas de login são resetadas (`failedLogins = 0`, `lockedUntil = null`).
    - Todas as sessões e tokens de atualização (`RefreshToken`) do usuário são revogados na conclusão.
 5. **Rate Limiting e Trilha de Auditoria:**
