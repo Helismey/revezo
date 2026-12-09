@@ -7,7 +7,7 @@ description: Use ao implementar login, cadastro, recuperação de senha, sessão
 
 Aplicar a rule 10. Passos práticos:
 
-1. **Hash**: Argon2id (ou bcrypt custo 12+); nunca comparar senha em texto.
+1. **Hash**: scrypt (ADR-009), comparação em tempo constante (`timingSafeEqual`); nunca comparar senha em texto.
 2. **Login**: limitar tentativas por IP e por conta; resposta única para falha; registrar em `AuditLog`.
 3. **Cadastro**: cria usuário PENDENTE; resposta igual para e-mail já existente; nada de dados acessíveis até aprovação.
 4. **Recuperação**: gerar token aleatório de 32 bytes, guardar só o hash com expiração de 30 min e uso único; ao concluir, invalidar sessões.
