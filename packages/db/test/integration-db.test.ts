@@ -515,8 +515,9 @@ describe('Testes de Integração com Banco de Dados Real (PostgreSQL)', () => {
       const { slot } = await createTestProgramWithSlot({
         churchId: church.id,
         departmentId: dep.id,
-        startsAt: new Date('2026-11-05T10:00:00Z'),
-        endsAt: new Date('2026-11-05T12:00:00Z'),
+        // Data relativa: o token expira conforme o início do slot, que precisa estar no futuro.
+        startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000),
       });
 
       const assignment = await assignMemberWithLock({
