@@ -140,7 +140,7 @@ export default function TrocasClient({
 
       const data = await res.json();
       if (data.success) {
-        setSuccess('Solicitação de troca enviada com sucesso!');
+        setSuccess('Solicitação de troca enviada com sucesso.');
         setShowModal(false);
         setSwapReason('');
         void loadSwaps(false);
@@ -175,7 +175,7 @@ export default function TrocasClient({
       if (data.success) {
         setSuccess(
           action === 'ACCEPT'
-            ? 'Troca aceita! O pedido foi encaminhado para aprovação do gestor.'
+            ? 'Troca aceita. O pedido foi encaminhado para aprovação do gestor.'
             : 'Proposta de troca recusada.'
         );
         void loadSwaps(false);
@@ -245,7 +245,7 @@ export default function TrocasClient({
       if (data.success) {
         setSuccess(
           action === 'APPROVE'
-            ? 'Troca aprovada com sucesso! A escala foi atualizada automaticamente.'
+            ? 'Troca aprovada com sucesso. A escala foi atualizada automaticamente.'
             : 'Troca rejeitada.'
         );
         void loadSwaps(false);
@@ -284,7 +284,7 @@ export default function TrocasClient({
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Trocas de Escala</h1>
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Trocas de Escala</h1>
           <p className="text-sm text-ink-muted mt-1">
             Proponha trocas de dias com colegas de ministério com aprovação do gestor.
           </p>
@@ -316,7 +316,7 @@ export default function TrocasClient({
           >
             Aprovações Pendentes
             {paraAprovacao.length > 0 && (
-              <span className="bg-warning text-white text-xs px-2 py-0.5 rounded-full font-bold">
+              <span className="bg-warning text-white text-xs px-2 py-0.5 rounded-full font-semibold">
                 {paraAprovacao.length}
               </span>
             )}
@@ -333,7 +333,7 @@ export default function TrocasClient({
         >
           Pedidos Recebidos
           {recebidas.length > 0 && (
-            <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-bold">
+            <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-semibold">
               {recebidas.length}
             </span>
           )}
@@ -377,10 +377,10 @@ export default function TrocasClient({
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <span className="text-xs font-bold uppercase tracking-wider text-warning-ink bg-warning-soft px-2 py-0.5 rounded-control">
+                          <span className="text-xs font-semibold text-warning-ink bg-warning-soft px-2 py-0.5 rounded-control">
                             Aguardando Aprovação do Gestor
                           </span>
-                          <h3 className="font-display font-bold text-lg text-ink mt-1">
+                          <h3 className="font-display font-semibold text-lg text-ink mt-1">
                             {item.assignment.slot.program.title}
                           </h3>
                           <p className="text-xs text-ink-muted">
@@ -450,7 +450,7 @@ export default function TrocasClient({
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <h3 className="font-display font-bold text-lg text-ink">
+                          <h3 className="font-display font-semibold text-lg text-ink">
                             {item.assignment.slot.program.title}
                           </h3>
                           <p className="text-xs text-ink-muted">
@@ -527,14 +527,14 @@ export default function TrocasClient({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-control uppercase tracking-wider ${currentStatus.badge}`}>
+                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-control ${currentStatus.badge}`}>
                               {currentStatus.label}
                             </span>
                             <span className="text-xs text-ink-muted">
                               Proposto para: {item.targetUser?.name || 'Equipe aberta'}
                             </span>
                           </div>
-                          <h3 className="font-display font-bold text-lg text-ink mt-1">
+                          <h3 className="font-display font-semibold text-lg text-ink mt-1">
                             {item.assignment.slot.program.title}
                           </h3>
                           <p className="text-xs text-ink-muted">
@@ -588,7 +588,7 @@ export default function TrocasClient({
       >
         <form onSubmit={handleCreateSwap} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
               Selecione sua Escala
             </label>
             <select
@@ -605,7 +605,7 @@ export default function TrocasClient({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
               Substituto Indicado
             </label>
             <select
@@ -620,13 +620,13 @@ export default function TrocasClient({
                 </option>
               ))}
             </select>
-            <p className="text-[11px] text-ink-muted mt-1">
+            <p className="text-xs text-ink-muted mt-1">
               Apenas voluntários com a mesma função no departamento são listados.
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-ink-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
               Motivo da Troca (Opcional)
             </label>
             <textarea

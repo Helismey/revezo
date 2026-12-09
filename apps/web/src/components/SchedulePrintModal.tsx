@@ -52,7 +52,7 @@ export function SchedulePrintModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-ink/60 backdrop-blur-sm overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-ink/60 overflow-y-auto">
       {/* Estilos dedicados para impressão em folha A4 */}
       <style jsx global>{`
         @media print {
@@ -101,7 +101,7 @@ export function SchedulePrintModal({
         {/* Barra superior de controles na tela (Oculta na impressão) */}
         <div className="p-4 sm:p-5 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-bg/50 no-print">
           <div>
-            <h2 className="font-display font-bold text-lg text-ink flex items-center gap-2">
+            <h2 className="font-display font-semibold text-lg text-ink flex items-center gap-2">
               <Printer size={20} className="text-primary" />
               Impressão de Escala para Mural (Folha A4)
             </h2>
@@ -114,7 +114,7 @@ export function SchedulePrintModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-primary text-white rounded-control text-xs sm:text-sm font-semibold hover:bg-primary-dark transition-all flex items-center gap-1.5 shadow-subtle min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="px-4 py-2 bg-primary text-white rounded-control text-xs sm:text-sm font-semibold hover:bg-primary-dark transition-colors flex items-center gap-1.5 shadow-subtle min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <Printer size={16} weight="bold" />
               Imprimir Mural A4
@@ -144,9 +144,9 @@ export function SchedulePrintModal({
                 type="button"
                 onClick={() => setScope('current')}
                 aria-pressed={scope === 'current'}
-                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   scope === 'current'
-                    ? 'border-primary bg-primary/10 text-primary font-bold'
+                    ? 'border-primary bg-primary/10 text-primary font-semibold'
                     : 'border-line text-ink-muted hover:text-ink'
                 }`}
               >
@@ -156,9 +156,9 @@ export function SchedulePrintModal({
                 type="button"
                 onClick={() => setScope('all')}
                 aria-pressed={scope === 'all'}
-                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   scope === 'all'
-                    ? 'border-primary bg-primary/10 text-primary font-bold'
+                    ? 'border-primary bg-primary/10 text-primary font-semibold'
                     : 'border-line text-ink-muted hover:text-ink'
                 }`}
               >
@@ -197,10 +197,10 @@ export function SchedulePrintModal({
             {/* Cabeçalho Institucional */}
             <div className="border-b-2 border-gray-900 pb-4 mb-6 flex items-start justify-between">
               <div>
-                <span className="text-xs uppercase tracking-widest text-gray-500 font-bold block">
+                <span className="text-xs text-gray-500 font-semibold block">
                   {churchName}
                 </span>
-                <h1 className="text-2xl font-bold font-serif text-gray-900 tracking-tight mt-0.5">
+                <h1 className="text-2xl font-semibold font-serif text-gray-900 tracking-tight mt-0.5">
                   Escala Geral de Ministérios
                 </h1>
                 <p className="text-xs text-gray-600 mt-1">
@@ -208,7 +208,7 @@ export function SchedulePrintModal({
                 </p>
               </div>
 
-              <div className="text-right text-[11px] text-gray-500 font-mono">
+              <div className="text-right text-xs text-gray-500 font-mono">
                 <span>Emitido em: {currentDateFormatted}</span>
               </div>
             </div>
@@ -240,7 +240,7 @@ export function SchedulePrintModal({
                       {/* Subcabeçalho do Culto */}
                       <div className="bg-gray-100 px-4 py-2.5 border-b border-gray-300 flex items-center justify-between">
                         <div>
-                          <span className="font-bold text-gray-900 text-sm tracking-wide uppercase">
+                          <span className="font-semibold text-gray-900 text-sm">
                             {prog.title}
                           </span>
                           <span className="text-xs text-gray-600 ml-2 capitalize">
@@ -279,7 +279,7 @@ export function SchedulePrintModal({
 
                             return (
                               <tr key={slot.id} className="hover:bg-gray-50/50">
-                                <td className="py-2.5 px-3 font-mono text-[11px] text-gray-600 whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-mono text-xs text-gray-600 whitespace-nowrap">
                                   {startsAt} - {endsAt}
                                 </td>
                                 <td className="py-2.5 px-3 font-medium text-gray-900">
@@ -307,16 +307,16 @@ export function SchedulePrintModal({
                                 <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                   {hasAssignment ? (
                                     slot.assignments.some((a) => a.status === 'CONFIRMED') ? (
-                                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+                                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
                                         <Check size={11} className="text-emerald-700" /> Confirmado
                                       </span>
                                     ) : (
-                                      <span className="inline-block text-[11px] font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                                      <span className="inline-block text-xs font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
                                         Pendente
                                       </span>
                                     )
                                   ) : (
-                                    <span className="inline-block text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                                    <span className="inline-block text-xs font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
                                       Vago
                                     </span>
                                   )}
@@ -336,7 +336,7 @@ export function SchedulePrintModal({
             )}
 
             {/* Rodapé Institucional */}
-            <div className="mt-8 pt-4 border-t border-gray-300 text-[11px] text-gray-500 flex items-center justify-between">
+            <div className="mt-8 pt-4 border-t border-gray-300 text-xs text-gray-500 flex items-center justify-between">
               <span>
                 "Servi ao Senhor com alegria!" — Salmos 100:2
               </span>

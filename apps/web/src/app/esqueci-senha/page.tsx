@@ -59,7 +59,7 @@ export default function EsqueciSenhaPage() {
           <div className="w-12 h-12 bg-primary/10 text-primary rounded-control flex items-center justify-center mx-auto mb-4 border border-primary/20">
             <Key size={24} className="text-primary" />
           </div>
-          <h1 className="font-display font-bold text-2xl text-ink">Recuperar Senha</h1>
+          <h1 className="font-display font-semibold text-2xl text-ink">Recuperar Senha</h1>
           <p className="text-sm text-ink-muted mt-2 leading-relaxed">
             Informe seu e-mail cadastrado. Enviaremos um link de uso único válido por 30 minutos para você redefinir sua senha com segurança.
           </p>
@@ -71,7 +71,7 @@ export default function EsqueciSenhaPage() {
 
             {feedback.devToken && (
               <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-control text-xs text-amber-900 dark:text-amber-200">
-                <span className="font-bold block mb-1">Ambiente de Testes (Dev):</span>
+                <span className="font-semibold block mb-1">Ambiente de Testes (Dev):</span>
                 <p className="mb-2">Link direto para redefinição:</p>
                 <Link
                   href={`/redefinir-senha?token=${feedback.devToken}`}

@@ -126,7 +126,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
 
       {/* Cartões de Status dos Canais e Feature Flags */}
       <section className="space-y-4">
-        <h2 className="font-display font-bold text-xl text-ink">Status dos Canais e Controle de Recursos</h2>
+        <h2 className="font-display font-semibold text-xl text-ink">Status dos Canais e Controle de Recursos</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* E-mail */}
@@ -136,7 +136,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
                 <EnvelopeSimple size={24} className="text-primary flex-shrink-0" />
                 <h3 className="font-semibold text-ink text-base">E-mail (Resend / SMTP)</h3>
               </div>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
                 Canal Ativo
               </span>
             </div>
@@ -152,7 +152,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
                 <Bell size={24} className="text-primary flex-shrink-0" />
                 <h3 className="font-semibold text-ink text-base">Web Push (Navegador e PWA)</h3>
               </div>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
                 Canal Ativo
               </span>
             </div>
@@ -172,7 +172,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
                 type="button"
                 disabled={savingFlag === 'whatsapp_enabled'}
                 onClick={() => handleToggleFlag('whatsapp_enabled', flags['whatsapp_enabled'] ?? true)}
-                className={`px-3 py-1.5 rounded-control text-xs font-bold transition-colors min-h-touch ${
+                className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors min-h-touch ${
                   (flags['whatsapp_enabled'] ?? true)
                     ? 'bg-success text-white hover:opacity-95'
                     : 'bg-bg text-ink-muted border border-line'
@@ -197,7 +197,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
                 type="button"
                 disabled={savingFlag === 'sms_enabled'}
                 onClick={() => handleToggleFlag('sms_enabled', flags['sms_enabled'] ?? false)}
-                className={`px-3 py-1.5 rounded-control text-xs font-bold transition-colors min-h-touch ${
+                className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors min-h-touch ${
                   flags['sms_enabled']
                     ? 'bg-success text-white hover:opacity-95'
                     : 'bg-bg text-ink-muted border border-line'
@@ -244,7 +244,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <form onSubmit={handleSendTest} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Canal
                 </label>
                 <select
@@ -260,7 +260,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Destinatário de Teste
                 </label>
                 <select
@@ -299,7 +299,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-bg text-ink-muted text-xs uppercase tracking-wider">
+                <thead className="bg-bg text-ink-muted text-xs">
                   <tr>
                     <th className="px-4 py-3">Data e Hora</th>
                     <th className="px-4 py-3">Canal</th>
@@ -326,7 +326,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
                         <td className="px-4 py-3 text-xs text-ink-muted">{log.slotDescription}</td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                            className={`text-[10px] font-medium px-2 py-0.5 rounded ${
                               log.success
                                 ? 'bg-success-soft text-success-ink'
                                 : 'bg-danger-soft text-danger-ink'

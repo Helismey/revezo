@@ -38,7 +38,7 @@ export default async function DisponibilidadePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">
+        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
           Minha Disponibilidade
         </h1>
         <p className="text-sm text-ink-muted mt-1">

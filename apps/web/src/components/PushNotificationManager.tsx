@@ -69,7 +69,7 @@ export function PushNotificationManager() {
             setIsSubscribed(true);
             setStatusMessage({
               type: 'sucesso',
-              text: 'Notificações ativadas no seu aplicativo móvel! Você receberá alertas diretamente neste celular.',
+              text: 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.',
             });
           },
         });
@@ -83,7 +83,7 @@ export function PushNotificationManager() {
           setIsSubscribed(true);
           setStatusMessage({
             type: 'sucesso',
-            text: 'Notificações ativadas no seu aplicativo móvel! Você receberá alertas diretamente neste celular.',
+            text: 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.',
           });
         }
       } catch (err: unknown) {
@@ -172,7 +172,7 @@ export function PushNotificationManager() {
       setIsSubscribed(true);
       setStatusMessage({
         type: 'sucesso',
-        text: 'Notificações ativadas com sucesso! Você receberá alertas diretamente neste celular.',
+        text: 'Notificações ativadas com sucesso. Você receberá alertas diretamente neste celular.',
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao ativar notificações push.';
@@ -279,7 +279,7 @@ export function PushNotificationManager() {
       {isIosPromptNeeded && (
         <div className="p-3 bg-bg-muted rounded-control border border-line text-xs text-ink-muted space-y-1">
           <p className="font-semibold text-ink flex items-center gap-1.5">
-            📱 Usuários de iPhone / iPad (iOS):
+            Usuários de iPhone / iPad (iOS):
           </p>
           <p>
             No iPhone, as notificações push exigem que o aplicativo esteja instalado na Tela de Início.

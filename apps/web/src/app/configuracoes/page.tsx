@@ -38,7 +38,7 @@ export default async function ConfiguracoesPage() {
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Configurações da Igreja</h1>
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Configurações da Igreja</h1>
           {activeChurch && (
             <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
               {activeChurch.name}

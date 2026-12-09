@@ -47,7 +47,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
 
       setMessage({
         type: 'sucesso',
-        text: `${volunteerName} foi escalado(a) com sucesso!`,
+        text: `${volunteerName} foi escalado(a) com sucesso.`,
       });
 
       // Remove ou atualiza a vaga na lista
@@ -83,7 +83,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
       {/* Barra de Filtro */}
       {departments.length > 1 && (
         <div className="bg-surface p-4 rounded-surface border border-line flex items-center justify-between gap-4">
-          <label htmlFor="dept-filter" className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
+          <label htmlFor="dept-filter" className="text-xs font-semibold text-ink-muted">
             Filtrar por departamento:
           </label>
           <select
@@ -107,7 +107,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
           <div className="w-12 h-12 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto mb-2">
             <CheckCircle size={28} />
           </div>
-          <h3 className="font-display font-bold text-lg text-ink">Nenhuma vaga aberta no momento!</h3>
+          <h3 className="font-display font-semibold text-lg text-ink">Nenhuma vaga aberta no momento</h3>
           <p className="text-sm text-ink-muted">
             Todas as partes dos próximos programas estão preenchidas e com equipes completas.
           </p>
@@ -121,14 +121,14 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
             return (
               <div
                 key={slot.slotId}
-                className={`bg-surface rounded-surface border p-5 space-y-4 shadow-sm transition-all ${
+                className={`bg-surface rounded-surface border p-5 space-y-4 shadow-sm transition-colors ${
                   isUrgent ? 'border-warning/60 bg-warning-soft/20' : 'border-line'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center space-x-2">
-                      <span className="font-display font-bold text-lg text-ink">
+                      <span className="font-display font-semibold text-lg text-ink">
                         {slot.programTitle} — {slot.slotTitle}
                       </span>
                       {slot.functionName && (
@@ -136,11 +136,11 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
                           {slot.functionName}
                         </span>
                       )}
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-control bg-warning-soft text-warning-ink">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-warning-soft text-warning-ink">
                         Vaga aberta ({slot.currentAssignmentsCount}/{slot.requiredCount})
                       </span>
                       {isUrgent && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-control bg-danger-soft text-danger-ink animate-pulse">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-danger-soft text-danger-ink animate-pulse">
                           Urgente: menos de 48h
                         </span>
                       )}
@@ -154,7 +154,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
                 {/* Voluntários que desmarcaram */}
                 {slot.declinedAssignments.length > 0 && (
                   <div className="p-3 bg-danger-soft border border-danger/30 rounded-control space-y-1">
-                    <p className="text-xs font-bold text-danger-ink">Desmarcação registrada:</p>
+                    <p className="text-xs font-semibold text-danger-ink">Desmarcação registrada:</p>
                     {slot.declinedAssignments.map((d) => (
                       <p key={d.id} className="text-xs text-danger-ink">
                         • <strong>{d.userName}</strong> desmarcou
@@ -166,7 +166,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
 
                 {/* Sugestões inteligentes de candidatos recomendados */}
                 <div className="space-y-2 pt-2 border-t border-line">
-                  <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block">
+                  <span className="text-xs font-semibold text-ink-muted block">
                     Sugestões do motor de escala (disponíveis, sem conflito e dentro do limite):
                   </span>
 
@@ -183,7 +183,7 @@ export function SlotsAbertosClient({ initialSlots }: SlotsAbertosClientProps) {
                         >
                           <div>
                             <span className="font-semibold text-sm text-ink block">{candidate.userName}</span>
-                            <span className="text-[11px] text-ink-muted block mt-0.5">
+                            <span className="text-xs text-ink-muted block mt-0.5">
                               {candidate.assignmentsLast60Days === 0
                                 ? 'Sem escalas nos últimos 60 dias'
                                 : `${candidate.assignmentsLast60Days} escala(s) nos últimos 60 dias`}

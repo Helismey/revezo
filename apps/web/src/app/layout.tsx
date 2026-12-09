@@ -189,7 +189,7 @@ export default async function RootLayout({
                   <div className="flex items-start space-x-3">
                     <ShieldCheck size={28} weight="fill" className="text-danger flex-shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-danger-ink">Ação de Segurança Obrigatória</h4>
+                      <h4 className="text-sm font-semibold text-danger-ink">Ação de Segurança Obrigatória</h4>
                       <p className="text-xs text-danger-ink">
                         Como Administrador Geral, a ativação da autenticação em duas etapas (2FA) é mandatória para a proteção do sistema.
                       </p>

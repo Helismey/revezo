@@ -146,7 +146,7 @@ export function AprovacoesClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: `Cadastro de ${selectedUser.name} aprovado com sucesso!` });
+      setMessage({ type: 'sucesso', text: `Cadastro de ${selectedUser.name} aprovado com sucesso.` });
       setSelectedUser(null);
       router.refresh();
     } catch {
@@ -222,7 +222,7 @@ export function AprovacoesClient({
 
       setMessage({
         type: 'sucesso',
-        text: data.message || `${assignmentIds.length} escala(s) aprovada(s) com sucesso!`,
+        text: data.message || `${assignmentIds.length} escala(s) aprovada(s) com sucesso.`,
       });
       setSelectedScheduleIds(new Set());
       router.refresh();
@@ -256,7 +256,7 @@ export function AprovacoesClient({
 
       setMessage({
         type: 'sucesso',
-        text: 'Voluntário substituído e escala aprovada com sucesso!',
+        text: 'Voluntário substituído e escala aprovada com sucesso.',
       });
       setAdjustingAssignment(null);
       setNewVolunteerId('');
@@ -310,7 +310,7 @@ export function AprovacoesClient({
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center justify-center gap-2 min-h-touch ${
+          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center justify-center gap-2 min-h-touch ${
             activeTab === 'users'
               ? 'border-primary text-primary'
               : 'border-transparent text-ink-muted hover:text-ink'
@@ -318,7 +318,7 @@ export function AprovacoesClient({
         >
           <UsersThree size={18} weight={activeTab === 'users' ? 'fill' : 'regular'} />
           <span>Novos Cadastros</span>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${
+          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
             pendingUsers.length > 0 ? 'bg-primary/10 text-primary' : 'bg-bg text-ink-muted'
           }`}>
             {pendingUsers.length}
@@ -328,7 +328,7 @@ export function AprovacoesClient({
         <button
           type="button"
           onClick={() => setActiveTab('schedules')}
-          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center justify-center gap-2 min-h-touch ${
+          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center justify-center gap-2 min-h-touch ${
             activeTab === 'schedules'
               ? 'border-primary text-primary'
               : 'border-transparent text-ink-muted hover:text-ink'
@@ -336,7 +336,7 @@ export function AprovacoesClient({
         >
           <CalendarCheck size={18} weight={activeTab === 'schedules' ? 'fill' : 'regular'} />
           <span>Escalas Aguardando Aprovação</span>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-bold tabular-nums ${
+          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
             pendingSchedules.length > 0 ? 'bg-warning-soft text-warning-ink border border-warning/40' : 'bg-bg text-ink-muted'
           }`}>
             {pendingSchedules.length}
@@ -356,7 +356,7 @@ export function AprovacoesClient({
               {pendingUsers.map((user) => (
                 <div key={user.id} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-bg/40 transition-colors">
                   <div>
-                    <h3 className="font-display font-bold text-base text-ink">{user.name}</h3>
+                    <h3 className="font-display font-semibold text-base text-ink">{user.name}</h3>
                     <p className="text-xs text-ink-muted mt-0.5">{user.email}</p>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted mt-2">
                       {user.phonePrimary && (
@@ -392,7 +392,7 @@ export function AprovacoesClient({
                         setTargetDeptId(departments[0]?.id || '');
                         setSelectedFunctionIds([]);
                       }}
-                      className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-primary/90 transition-all shadow-sm min-h-touch inline-flex items-center gap-1.5"
+                      className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-primary/90 transition-colors shadow-sm min-h-touch inline-flex items-center gap-1.5"
                     >
                       <Check size={16} weight="bold" /> Vincular & Aprovar
                     </button>
@@ -412,16 +412,16 @@ export function AprovacoesClient({
 
           {/* Modal de Aprovação de Usuário */}
           {selectedUser && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
               <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl">
-                <h2 className="font-display font-bold text-lg text-ink mb-1">Aprovar Voluntário</h2>
+                <h2 className="font-display font-semibold text-lg text-ink mb-1">Aprovar Voluntário</h2>
                 <p className="text-xs text-ink-muted mb-4">
                   Defina o departamento e as funções iniciais de <strong>{selectedUser.name}</strong>.
                 </p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Departamento Inicial *
                     </label>
                     <select
@@ -442,7 +442,7 @@ export function AprovacoesClient({
 
                   {activeDept && activeDept.functions.length > 0 && (
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                      <label className="block text-xs font-semibold text-ink-muted mb-1">
                         Funções Habilitadas (opcional)
                       </label>
                       <div className="flex flex-wrap gap-2 pt-1 max-h-40 overflow-y-auto">
@@ -451,7 +451,7 @@ export function AprovacoesClient({
                             key={f.id}
                             type="button"
                             onClick={() => handleFunctionToggle(f.id)}
-                            className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-all min-h-touch ${
+                            className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors min-h-touch ${
                               selectedFunctionIds.includes(f.id)
                                 ? 'bg-primary text-white border-primary shadow-sm'
                                 : 'bg-surface text-ink border-line hover:border-primary/50'
@@ -476,7 +476,7 @@ export function AprovacoesClient({
                       type="button"
                       disabled={loading || !targetDeptId}
                       onClick={handleApproveUser}
-                      className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-control hover:bg-primary/90 transition-all shadow-sm min-h-touch"
+                      className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-control hover:bg-primary/90 transition-colors shadow-sm min-h-touch"
                     >
                       {loading ? 'Aprovando...' : 'Confirmar Aprovação'}
                     </button>
@@ -494,7 +494,7 @@ export function AprovacoesClient({
           {/* Barra de Filtro e Ações em Lote */}
           <div className="bg-surface rounded-surface border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-center gap-3">
-              <label htmlFor="dept-filter" className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
+              <label htmlFor="dept-filter" className="text-xs font-semibold text-ink-muted">
                 Departamento:
               </label>
               <select
@@ -527,7 +527,7 @@ export function AprovacoesClient({
                     type="button"
                     disabled={loading}
                     onClick={() => handleApproveSchedules(Array.from(selectedScheduleIds))}
-                    className="px-4 py-1.5 bg-success text-white rounded-control text-xs font-bold hover:bg-success/90 transition-all shadow-sm flex items-center gap-1.5 min-h-touch"
+                    className="px-4 py-1.5 bg-success text-white rounded-control text-xs font-semibold hover:bg-success/90 transition-colors shadow-sm flex items-center gap-1.5 min-h-touch"
                   >
                     <Check size={16} weight="bold" />
                     <span>Aprovar Selecionadas ({selectedScheduleIds.size})</span>
@@ -567,10 +567,10 @@ export function AprovacoesClient({
 
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-display font-bold text-base text-ink">
+                          <span className="font-display font-semibold text-base text-ink">
                             {asg.userName}
                           </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-control font-bold uppercase tracking-wider bg-warning-soft text-warning-ink border border-warning/40">
+                          <span className="text-[10px] px-2 py-0.5 rounded-control font-medium bg-warning-soft text-warning-ink border border-warning/40">
                             Aguardando Seu Aval
                           </span>
                         </div>
@@ -600,7 +600,7 @@ export function AprovacoesClient({
                         type="button"
                         disabled={loading}
                         onClick={() => handleApproveSchedules([asg.id])}
-                        className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 transition-all shadow-sm min-h-touch inline-flex items-center gap-1.5"
+                        className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 transition-colors shadow-sm min-h-touch inline-flex items-center gap-1.5"
                       >
                         <Check size={16} weight="bold" /> Aprovar
                       </button>
@@ -634,16 +634,16 @@ export function AprovacoesClient({
 
           {/* Modal de Ajuste de Voluntário */}
           {adjustingAssignment && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
               <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl">
-                <h2 className="font-display font-bold text-lg text-ink mb-1">Ajustar Escala Preliminar</h2>
+                <h2 className="font-display font-semibold text-lg text-ink mb-1">Ajustar Escala Preliminar</h2>
                 <p className="text-xs text-ink-muted mb-4">
                   Substitua o voluntário sugerido (<strong>{adjustingAssignment.userName}</strong>) para a vaga de <strong>{adjustingAssignment.functionName || adjustingAssignment.slotTitle}</strong> no culto <em>{adjustingAssignment.programTitle}</em>.
                 </p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Selecione o Novo Voluntário do Departamento *
                     </label>
                     <select
@@ -675,7 +675,7 @@ export function AprovacoesClient({
                       type="button"
                       disabled={loading || !newVolunteerId}
                       onClick={handleAdjustAndApproveSchedule}
-                      className="px-4 py-2 bg-success text-white text-xs font-bold rounded-control hover:bg-success/90 transition-all shadow-sm disabled:opacity-50 min-h-touch inline-flex items-center gap-1.5"
+                      className="px-4 py-2 bg-success text-white text-xs font-semibold rounded-control hover:bg-success/90 transition-colors shadow-sm disabled:opacity-50 min-h-touch inline-flex items-center gap-1.5"
                     >
                       <Check size={16} weight="bold" />
                       {loading ? 'Salvando...' : 'Salvar & Aprovar Escala'}

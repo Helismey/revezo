@@ -111,7 +111,7 @@ export function MinhaEscalaClient({
           <button
             type="button"
             onClick={() => setViewMode('list')}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all inline-flex items-center gap-1.5 min-h-touch ${
+            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch ${
               viewMode === 'list'
                 ? 'bg-surface text-ink shadow-sm'
                 : 'text-ink-muted hover:text-ink'
@@ -123,7 +123,7 @@ export function MinhaEscalaClient({
           <button
             type="button"
             onClick={() => setViewMode('calendar')}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all inline-flex items-center gap-1.5 min-h-touch ${
+            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch ${
               viewMode === 'calendar'
                 ? 'bg-surface text-ink shadow-sm'
                 : 'text-ink-muted hover:text-ink'
@@ -164,11 +164,11 @@ export function MinhaEscalaClient({
               >
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="font-display font-bold text-base sm:text-lg text-ink">
+                    <span className="font-display font-semibold text-base sm:text-lg text-ink">
                       {asg.slot.program.title}
                     </span>
                     <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-control uppercase tracking-wider ${
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-control ${
                         asg.status === 'CONFIRMED'
                           ? 'bg-success-soft text-success-ink'
                           : asg.status === 'DECLINED'
@@ -235,7 +235,7 @@ export function MinhaEscalaClient({
                         <input type="hidden" name="assignmentId" value={asg.id} />
                         <ActionSubmitButton
                           pendingText="Confirmando..."
-                          className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 min-h-touch transition-all shadow-sm inline-flex items-center gap-1.5"
+                          className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 min-h-touch transition-colors shadow-sm inline-flex items-center gap-1.5"
                         >
                           <Check size={16} weight="bold" /> Confirmar presença
                         </ActionSubmitButton>
@@ -294,11 +294,11 @@ export function MinhaEscalaClient({
             role="dialog"
             aria-modal="true"
             aria-label="Desmarcar da Escala"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-150"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 animate-in fade-in duration-150"
           >
             <div className="bg-surface w-full max-w-md rounded-surface border border-line shadow-2xl p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="font-display font-bold text-lg text-ink">
+                <h3 className="font-display font-semibold text-lg text-ink">
                   Desmarcar da Escala
                 </h3>
                 <button
@@ -338,7 +338,7 @@ export function MinhaEscalaClient({
                 <div className="bg-warning-soft border border-warning/50 rounded-control p-3.5 flex items-start gap-3 text-warning-ink">
                   <Warning size={20} className="shrink-0 mt-0.5 text-warning-ink" />
                   <div className="text-xs space-y-1">
-                    <p className="font-bold">Atenção: Este culto acontece em menos de 24 horas!</p>
+                    <p className="font-semibold">Atenção: Este culto acontece em menos de 24 horas.</p>
                     <p>
                       A liderança será acionada imediatamente para buscar um substituto.
                       Se possível, entre em contato direto pelo WhatsApp com o gestor da sua equipe.

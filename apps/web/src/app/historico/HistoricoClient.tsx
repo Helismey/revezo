@@ -275,7 +275,7 @@ export default function HistoricoClient({
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
             Histórico e Participação
           </h1>
           <p className="text-sm text-ink-muted mt-1">
@@ -332,7 +332,7 @@ export default function HistoricoClient({
         <div className="flex flex-wrap items-center gap-3">
           {/* Seletor de Departamento */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Departamento
             </label>
             <select
@@ -351,7 +351,7 @@ export default function HistoricoClient({
 
           {/* Seletor de Período */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Período
             </label>
             <select
@@ -369,7 +369,7 @@ export default function HistoricoClient({
           {/* Seletor de Tipo de Evento (Visível na aba de linha do tempo) */}
           {activeTab === 'timeline' && (
             <div>
-              <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-medium text-ink-muted mb-1">
                 Tipo de Ação
               </label>
               <select
@@ -390,7 +390,7 @@ export default function HistoricoClient({
 
         {/* Busca por voluntário */}
         <div className="w-full sm:w-64">
-          <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+          <label className="block text-[11px] font-medium text-ink-muted mb-1">
             Buscar Voluntário
           </label>
           <input
@@ -409,20 +409,20 @@ export default function HistoricoClient({
           {/* Cards de Métricas e Indicadores */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Total de Escalas
               </span>
-              <span className="font-display font-bold text-2xl sm:text-3xl text-ink">
+              <span className="font-display font-semibold text-2xl sm:text-3xl text-ink">
                 {report.totals.totalAssignments}
               </span>
               <span className="text-xs text-ink-muted block mt-1">escalas no período</span>
             </div>
 
             <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Comparecimento
               </span>
-              <span className="font-display font-bold text-2xl sm:text-3xl text-success-ink">
+              <span className="font-display font-semibold text-2xl sm:text-3xl text-success-ink">
                 {report.totals.confirmationRate}%
               </span>
               <span className="text-xs text-ink-muted block mt-1">
@@ -431,20 +431,20 @@ export default function HistoricoClient({
             </div>
 
             <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Desmarcações
               </span>
-              <span className="font-display font-bold text-2xl sm:text-3xl text-danger-ink">
+              <span className="font-display font-semibold text-2xl sm:text-3xl text-danger-ink">
                 {report.totals.declinedCount}
               </span>
               <span className="text-xs text-ink-muted block mt-1">imprevistos informados</span>
             </div>
 
             <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Substituições
               </span>
-              <span className="font-display font-bold text-2xl sm:text-3xl text-warning-ink">
+              <span className="font-display font-semibold text-2xl sm:text-3xl text-warning-ink">
                 {report.totals.substitutedCount}
               </span>
               <span className="text-xs text-ink-muted block mt-1">vagas realocadas</span>
@@ -454,7 +454,7 @@ export default function HistoricoClient({
           {/* Tabela de Participação por Voluntário */}
           <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
             <div className="p-4 border-b border-line flex items-center justify-between">
-              <h2 className="font-display font-bold text-lg text-ink">Engajamento por Voluntário</h2>
+              <h2 className="font-display font-semibold text-lg text-ink">Engajamento por Voluntário</h2>
               <span className="text-xs text-ink-muted">
                 {filteredVolunteers.length} voluntários com atividade
               </span>
@@ -469,7 +469,7 @@ export default function HistoricoClient({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-bg text-ink-muted uppercase text-[11px] font-bold tracking-wider border-b border-line">
+                  <thead className="bg-bg text-ink-muted text-[11px] font-medium border-b border-line">
                     <tr>
                       <th className="py-3 px-4">Voluntário</th>
                       <th className="py-3 px-4">Departamentos</th>
@@ -496,7 +496,7 @@ export default function HistoricoClient({
                           <td className="py-3.5 px-4 text-xs text-ink-muted">
                             {vol.departmentNames.join(', ')}
                           </td>
-                          <td className="py-3.5 px-4 text-center font-bold text-ink">
+                          <td className="py-3.5 px-4 text-center font-semibold text-ink">
                             {vol.totalScheduled}
                           </td>
                           <td className="py-3.5 px-4 text-center font-semibold text-success-ink">
@@ -508,7 +508,7 @@ export default function HistoricoClient({
                           <td className="py-3.5 px-4 text-center font-semibold text-warning-ink">
                             {vol.substituted}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-bold text-ink">
+                          <td className="py-3.5 px-4 text-right font-semibold text-ink">
                             <span
                               className={`inline-block px-2 py-0.5 rounded-control text-xs ${
                                 rate >= 80
@@ -537,7 +537,7 @@ export default function HistoricoClient({
         <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
           <div className="p-4 border-b border-line flex items-center justify-between">
             <div>
-              <h2 className="font-display font-bold text-lg text-ink">
+              <h2 className="font-display font-semibold text-lg text-ink">
                 Histórico Detalhado de Escalas
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">

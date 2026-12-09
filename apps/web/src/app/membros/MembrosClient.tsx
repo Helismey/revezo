@@ -252,7 +252,7 @@ export function MembrosClient({
         return;
       }
 
-      let feedback = `Dados de "${editName}" atualizados com sucesso!`;
+      let feedback = `Dados de "${editName}" atualizados com sucesso.`;
       if (data.reprocessedAssignmentsCount > 0) {
         feedback += ` ${data.reprocessedAssignmentsCount} escala(s) futura(s) reprocessada(s).`;
       }
@@ -385,7 +385,7 @@ export function MembrosClient({
       setMembers((prev) => prev.map((m) => (m.id === updatedMember.id ? updatedMember : m)));
       setMessage({
         type: 'sucesso',
-        text: `Voluntário vinculado ao departamento "${deptObj?.name}" com sucesso!`,
+        text: `Voluntário vinculado ao departamento "${deptObj?.name}" com sucesso.`,
       });
 
       setAddDeptId('');
@@ -472,7 +472,7 @@ export function MembrosClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: `Voluntário ${createName} cadastrado com sucesso!` });
+      setMessage({ type: 'sucesso', text: `Voluntário ${createName} cadastrado com sucesso.` });
       setShowCreateModal(false);
       resetCreateForm();
       startTransition(() => {
@@ -583,7 +583,7 @@ export function MembrosClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Equipe e Voluntários</h1>
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Equipe e Voluntários</h1>
             {currentChurchName && (
               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                 {currentChurchName}
@@ -702,7 +702,7 @@ export function MembrosClient({
                 className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-bg/40 transition"
               >
                 <div className="flex items-center space-x-3.5">
-                  <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base overflow-hidden border border-line shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-base overflow-hidden border border-line shrink-0">
                     {member.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -718,32 +718,32 @@ export function MembrosClient({
                     <div className="flex items-center space-x-2 flex-wrap">
                       <h3 className="font-semibold text-ink text-base">{member.name}</h3>
                       {member.globalRole === 'ADMIN_MASTER' && (
-                        <span className="text-[11px] font-medium bg-danger-soft text-danger-ink px-2 py-0.5 rounded-control border border-danger/20 inline-flex items-center gap-1">
+                        <span className="text-xs font-medium bg-danger-soft text-danger-ink px-2 py-0.5 rounded-control border border-danger/20 inline-flex items-center gap-1">
                           <Crown size={12} /> Admin Master
                         </span>
                       )}
                       {member.globalRole === 'PASTOR' && (
-                        <span className="text-[11px] font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
+                        <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
                           <Cross size={12} /> Pastor Master
                         </span>
                       )}
                       {member.globalRole === 'ELDER' && (
-                        <span className="text-[11px] font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
+                        <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
                           <Church size={12} /> Ancião
                         </span>
                       )}
                       {member.status === 'PENDING' && (
-                        <span className="text-[11px] font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20">
+                        <span className="text-xs font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20">
                           Pendente
                         </span>
                       )}
                       {member.status === 'INACTIVE' && (
-                        <span className="text-[11px] font-medium bg-line/40 text-ink-muted px-2 py-0.5 rounded-control border border-line">
+                        <span className="text-xs font-medium bg-line/40 text-ink-muted px-2 py-0.5 rounded-control border border-line">
                           Inativo
                         </span>
                       )}
                       {member.isMinor && (
-                        <span className="text-[11px] font-medium bg-info-soft text-info px-2 py-0.5 rounded-control border border-info/20">
+                        <span className="text-xs font-medium bg-info-soft text-info px-2 py-0.5 rounded-control border border-info/20">
                           Menor de 18 anos
                         </span>
                       )}
@@ -787,12 +787,12 @@ export function MembrosClient({
                       <p className="font-medium text-ink">{member.phonePrimary || 'Sem telefone'}</p>
                       <p>{member.email}</p>
                       {member.whatsapp && member.whatsapp !== member.phonePrimary && (
-                        <p className="text-[11px]">WhatsApp: {member.whatsapp}</p>
+                        <p className="text-xs">WhatsApp: {member.whatsapp}</p>
                       )}
                     </>
                   ) : (
                     <>
-                      <p className="italic text-ink-muted text-[11px]">Contatos protegidos (apenas gestores)</p>
+                      <p className="italic text-ink-muted text-xs">Contatos protegidos (apenas gestores)</p>
                       <p>{maskEmail(member.email)} • {maskPhoneNumber(member.phonePrimary)}</p>
                     </>
                   )}
@@ -838,7 +838,7 @@ export function MembrosClient({
         >
           <div className="bg-surface rounded-surface border border-line max-w-lg w-full p-6 space-y-5 shadow-xl my-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold font-display text-ink">Novo Voluntário</h2>
+              <h2 className="text-xl font-semibold font-display text-ink">Novo Voluntário</h2>
               <button
                 type="button"
                 onClick={() => {
@@ -853,7 +853,7 @@ export function MembrosClient({
 
             <form onSubmit={handleCreateMember} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Nome Completo *
                 </label>
                 <input
@@ -867,7 +867,7 @@ export function MembrosClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   E-mail *
                 </label>
                 <input
@@ -882,7 +882,7 @@ export function MembrosClient({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Telefone Principal (+55...)
                   </label>
                   <input
@@ -895,7 +895,7 @@ export function MembrosClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     WhatsApp (opcional)
                   </label>
                   <input
@@ -909,7 +909,7 @@ export function MembrosClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Departamento Inicial
                 </label>
                 <select
@@ -931,7 +931,7 @@ export function MembrosClient({
 
               {createDeptId && currentDeptFunctions.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Funções no Departamento
                   </label>
                   <div className="grid grid-cols-2 gap-2 bg-bg p-3 rounded-control border border-line max-h-36 overflow-y-auto">
@@ -1008,7 +1008,7 @@ export function MembrosClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink mb-1">
                   Status Inicial
                 </label>
                 <div className="flex gap-4">
@@ -1071,7 +1071,7 @@ export function MembrosClient({
         >
           <div className="bg-surface rounded-surface border border-line max-w-2xl w-full p-6 space-y-5 shadow-xl my-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold font-display text-ink">Importar Voluntários por Planilha</h2>
+              <h2 className="text-xl font-semibold font-display text-ink">Importar Voluntários por Planilha</h2>
               <button
                 type="button"
                 onClick={closeImportModal}
@@ -1087,7 +1087,7 @@ export function MembrosClient({
                 <div className="w-12 h-12 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto">
                   <Check size={24} />
                 </div>
-                <h3 className="text-lg font-bold text-ink">Importação Finalizada!</h3>
+                <h3 className="text-lg font-semibold text-ink">Importação finalizada</h3>
                 <div className="text-sm text-ink-muted space-y-1">
                   <p><strong>{importSuccessResult.created}</strong> novo(s) voluntário(s) cadastrado(s).</p>
                   <p><strong>{importSuccessResult.updated}</strong> voluntário(s) atualizado(s).</p>
@@ -1161,23 +1161,23 @@ export function MembrosClient({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                   <div className="bg-bg p-3 rounded-control border border-line">
                     <span className="text-xs text-ink-muted block">Total de Linhas</span>
-                    <span className="text-lg font-bold text-ink">{importPreview.totalRows}</span>
+                    <span className="text-lg font-semibold text-ink">{importPreview.totalRows}</span>
                   </div>
                   <div className="bg-green-500/10 p-3 rounded-control border border-green-500/20">
                     <span className="text-xs text-green-700 dark:text-green-300 block">Válidas</span>
-                    <span className="text-lg font-bold text-green-700 dark:text-green-300">
+                    <span className="text-lg font-semibold text-green-700 dark:text-green-300">
                       {importPreview.validCount}
                     </span>
                   </div>
                   <div className="bg-amber-500/10 p-3 rounded-control border border-amber-500/20">
                     <span className="text-xs text-amber-700 dark:text-amber-300 block">Já Cadastrados</span>
-                    <span className="text-lg font-bold text-amber-700 dark:text-amber-300">
+                    <span className="text-lg font-semibold text-amber-700 dark:text-amber-300">
                       {importPreview.duplicateCount}
                     </span>
                   </div>
                   <div className="bg-red-500/10 p-3 rounded-control border border-red-500/20">
                     <span className="text-xs text-red-700 dark:text-red-300 block">Inválidas</span>
-                    <span className="text-lg font-bold text-red-700 dark:text-red-300">
+                    <span className="text-lg font-semibold text-red-700 dark:text-red-300">
                       {importPreview.invalidCount}
                     </span>
                   </div>
@@ -1257,7 +1257,7 @@ export function MembrosClient({
                           <td className="p-2 font-medium text-ink">
                             {row.name}
                             {row.isMinor && (
-                              <span className="ml-1 text-[10px] text-blue-600 bg-blue-50 px-1 py-0.2 rounded">
+                              <span className="ml-1 text-xs text-blue-600 bg-blue-50 px-1 py-0.5 rounded">
                                 Menor
                               </span>
                             )}
@@ -1327,7 +1327,7 @@ export function MembrosClient({
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base overflow-hidden border border-line shrink-0">
+                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-base overflow-hidden border border-line shrink-0">
                   {editingMember.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={editingMember.photoUrl} alt={editingMember.name} className="w-full h-full object-cover" />
@@ -1336,7 +1336,7 @@ export function MembrosClient({
                   )}
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold font-display text-ink flex items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-semibold font-display text-ink flex items-center gap-2">
                     Editar: {editingMember.name}
                   </h2>
                   <p className="text-xs text-ink-muted">Gestão cadastral, cargos eclesiásticos e vínculos departamentais</p>
@@ -1375,7 +1375,7 @@ export function MembrosClient({
               >
                 <Church size={16} />
                 <span>Cargos e Departamentos Vinculados</span>
-                <span className="text-[11px] px-1.5 py-0.2 rounded-control bg-bg border border-line text-ink">
+                <span className="text-xs px-1.5 py-0.5 rounded-control bg-bg border border-line text-ink">
                   {editingMember.memberships.length}
                 </span>
               </button>
@@ -1386,7 +1386,7 @@ export function MembrosClient({
               <form onSubmit={handleSaveEdit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Nome Completo *
                     </label>
                     <input
@@ -1399,7 +1399,7 @@ export function MembrosClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       E-mail *
                     </label>
                     <input
@@ -1414,7 +1414,7 @@ export function MembrosClient({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Telefone Principal
                     </label>
                     <input
@@ -1427,7 +1427,7 @@ export function MembrosClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       WhatsApp
                     </label>
                     <input
@@ -1440,7 +1440,7 @@ export function MembrosClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink mb-1">
                       Data de Nascimento
                     </label>
                     <input
@@ -1454,7 +1454,7 @@ export function MembrosClient({
 
                 {/* Status do Membro */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Status da Conta
                   </label>
                   <div className="flex flex-wrap gap-4 bg-bg p-3 rounded-control border border-line">
@@ -1496,7 +1496,7 @@ export function MembrosClient({
 
                 {/* Cargo Eclesiástico / Papel Global com Regras Hierárquicas */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1.5">
+                  <label className="block text-xs font-semibold text-ink mb-1.5">
                     Cargo Eclesiástico / Nível de Acesso
                   </label>
                   {(isAdmin || isPastor) ? (
@@ -1511,7 +1511,7 @@ export function MembrosClient({
                         <option value="PASTOR">Pastor</option>
                         {isAdmin && <option value="ADMIN_MASTER">Administrador Master</option>}
                       </select>
-                      <p className="text-[11px] text-ink-muted">
+                      <p className="text-xs text-ink-muted">
                         {isAdmin
                           ? 'Como Administrador Master, você pode atribuir qualquer cargo no sistema.'
                           : 'Como Pastor, você pode definir qualquer cargo do seu nível para baixo (inclusive nomear outro Pastor, Ancião ou Voluntário).'}
@@ -1544,7 +1544,7 @@ export function MembrosClient({
                           )}
                         </span>
                       </div>
-                      <span className="text-[11px] text-ink-muted italic">
+                      <span className="text-xs text-ink-muted italic">
                         {isElder
                           ? 'Anciãos só podem atribuir cargos para níveis estritamente abaixo do seu (não podem nomear outros Anciãos).'
                           : 'Apenas Pastores ou Administradores podem alterar cargos globais.'}
@@ -1601,7 +1601,7 @@ export function MembrosClient({
 
                 {/* Observações Internas */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink mb-1">
                     Observações Internas da Liderança
                   </label>
                   <textarea
@@ -1646,7 +1646,7 @@ export function MembrosClient({
 
                 {/* Lista de Departamentos Atuais */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-semibold text-ink uppercase">
+                  <h3 className="text-xs font-semibold text-ink">
                     Departamentos Atuais ({editingMember.memberships.length})
                   </h3>
 
@@ -1672,11 +1672,11 @@ export function MembrosClient({
                               <div className="flex items-center gap-2">
                                 <h4 className="font-semibold text-sm text-ink">{membership.departmentName}</h4>
                                 {membership.role === 'MANAGER' ? (
-                                  <span className="text-[10px] font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20 inline-flex items-center gap-1">
+                                  <span className="text-xs font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20 inline-flex items-center gap-1">
                                     <Crown size={12} /> Gestor / Líder
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] font-medium bg-surface text-ink-muted px-2 py-0.5 rounded-control border border-line inline-flex items-center gap-1">
+                                  <span className="text-xs font-medium bg-surface text-ink-muted px-2 py-0.5 rounded-control border border-line inline-flex items-center gap-1">
                                     <UserCircle size={12} /> Voluntário
                                   </span>
                                 )}
@@ -1687,13 +1687,13 @@ export function MembrosClient({
                                   membership.functions.map((f) => (
                                     <span
                                       key={f.id}
-                                      className="px-2 py-0.5 rounded bg-surface border border-line text-ink-muted text-[11px]"
+                                      className="px-2 py-0.5 rounded bg-surface border border-line text-ink-muted text-xs"
                                     >
                                       {f.name}
                                     </span>
                                   ))
                                 ) : (
-                                  <span className="text-ink-muted italic text-[11px]">Nenhuma função específica vinculada</span>
+                                  <span className="text-ink-muted italic text-xs">Nenhuma função específica vinculada</span>
                                 )}
                               </div>
                             </div>
@@ -1709,7 +1709,7 @@ export function MembrosClient({
                                 <Trash size={14} /> Desvincular
                               </button>
                             ) : (
-                              <span className="text-[11px] text-ink-muted italic self-start sm:self-center">
+                              <span className="text-xs text-ink-muted italic self-start sm:self-center">
                                 Apenas gestor deste departamento
                               </span>
                             )}
@@ -1723,7 +1723,7 @@ export function MembrosClient({
                 {/* Adicionar a Novo Departamento */}
                 {availableDepartmentsToAdd.length > 0 && (
                   <form onSubmit={handleAddDepartmentToMember} className="p-4 bg-surface rounded-control border border-line space-y-3">
-                    <h3 className="text-xs font-semibold text-ink uppercase flex items-center gap-1">
+                    <h3 className="text-xs font-semibold text-ink flex items-center gap-1">
                       <Plus size={14} /> Vincular a Outro Departamento
                     </h3>
 

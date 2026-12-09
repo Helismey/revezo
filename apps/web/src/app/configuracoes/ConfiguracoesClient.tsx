@@ -65,7 +65,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
         document.documentElement.style.setProperty('--color-secondary', secondaryColor);
       }
 
-      setMessage({ type: 'sucesso', text: 'Configurações e tema da igreja atualizados com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Configurações e tema da igreja atualizados com sucesso.' });
       router.refresh();
     } catch {
       setMessage({ type: 'erro', text: 'Erro de comunicação ao salvar.' });
@@ -79,14 +79,14 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
       {message && <AlertBanner type={message.type} message={message.text} />}
 
       <div className="bg-surface rounded-surface border border-line p-6 shadow-sm">
-        <h2 className="font-display font-bold text-xl text-ink mb-4">Identidade Visual da Igreja</h2>
+        <h2 className="font-display font-semibold text-xl text-ink mb-4">Identidade Visual da Igreja</h2>
         <p className="text-sm text-ink-muted mb-6">
           Personalize o nome e as cores principais do sistema. As cores de sinalização (sucesso, erro, advertência) permanecem fixas para garantir clareza e acessibilidade.
         </p>
 
         <form onSubmit={handleSave} className="space-y-6">
           <div>
-            <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+            <label className="block text-xs font-semibold text-ink-muted mb-1">
               Nome da Igreja *
             </label>
             <input
@@ -99,7 +99,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+            <label className="block text-xs font-semibold text-ink-muted mb-1">
               URL da Logomarca (opcional)
             </label>
             <input
@@ -113,7 +113,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+              <label className="block text-xs font-semibold text-ink-muted mb-1">
                 Cor Primária da Igreja (Hexadecimal) *
               </label>
               <div className="flex items-center space-x-2">
@@ -135,7 +135,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+              <label className="block text-xs font-semibold text-ink-muted mb-1">
                 Cor Secundária (Destaque) *
               </label>
               <div className="flex items-center space-x-2">
@@ -159,7 +159,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
 
           {/* Verificador de Acessibilidade e Contraste WCAG 2.1 */}
           <div className="p-4 bg-bg rounded-control border border-line space-y-2">
-            <span className="text-xs font-bold text-ink uppercase tracking-wider block">
+            <span className="text-xs font-medium text-ink block">
               Verificador de Acessibilidade (WCAG AA)
             </span>
             <p className="text-xs text-ink-muted">
@@ -180,7 +180,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
                   <button
                     type="button"
                     onClick={() => setPrimaryColor(contrastReport.suggestedHex!)}
-                    className="mt-2 text-xs font-bold text-primary underline"
+                    className="mt-2 text-xs font-semibold text-primary underline"
                   >
                     Aplicar tom acessível sugerido ({contrastReport.suggestedHex})
                   </button>

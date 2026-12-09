@@ -217,7 +217,7 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       {/* Saudação */}
       <div>
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">
+        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
           Olá, {session.name.split(' ')[0]}!
         </h1>
         <p className="text-sm text-ink-muted mt-1">
@@ -233,10 +233,10 @@ export default async function DashboardPage() {
           <div className="bg-surface rounded-surface border border-line p-6 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <span className="inline-block px-2.5 py-1 text-xs font-bold rounded-control bg-primary/10 text-primary uppercase tracking-wider mb-2">
+                <span className="inline-block px-2.5 py-1 text-xs font-semibold rounded-control bg-primary/10 text-primary mb-2">
                   Próxima escala
                 </span>
-                <p className="font-display font-bold text-xl sm:text-2xl text-ink leading-snug">
+                <p className="font-display font-semibold text-xl sm:text-2xl text-ink leading-snug">
                   Você serve em{' '}
                   <span className="text-primary">{nextAssignment.slot.department.name}</span> como{' '}
                   <span className="text-ink">{nextAssignment.slot.function?.name || nextAssignment.slot.title}</span>.
@@ -271,13 +271,13 @@ export default async function DashboardPage() {
                     <input type="hidden" name="assignmentId" value={nextAssignment.id} />
                     <ActionSubmitButton
                       pendingText="Confirmando..."
-                      className="px-5 py-2.5 bg-success text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch active:scale-[0.98] transition-all shadow-subtle flex items-center gap-1.5"
+                      className="px-5 py-2.5 bg-success text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch active:scale-[0.98] transition-colors shadow-subtle flex items-center gap-1.5"
                     >
                       <Check size={16} /> Confirmar presença
                     </ActionSubmitButton>
                   </form>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-bold bg-success-soft text-success-ink">
+                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-semibold bg-success-soft text-success-ink">
                     <Check size={14} className="text-success" /> Presença confirmada
                   </span>
                 )}
@@ -300,7 +300,7 @@ export default async function DashboardPage() {
             <div className="w-12 h-12 bg-bg text-ink-muted rounded-full flex items-center justify-center mx-auto mb-3">
               <CalendarBlank size={24} className="text-ink-muted" />
             </div>
-            <h3 className="font-display font-bold text-lg text-ink">Nenhuma escala nos próximos dias</h3>
+            <h3 className="font-display font-semibold text-lg text-ink">Nenhuma escala nos próximos dias</h3>
             <p className="text-sm text-ink-muted mt-1 max-w-md mx-auto">
               Você não está escalado(a) nos próximos dias. Quando for, aparecerá aqui.
             </p>
@@ -311,7 +311,7 @@ export default async function DashboardPage() {
       {/* Outras escalas futuras */}
       {upcomingAssignments.length > 0 && (
         <section>
-          <h2 className="font-display font-bold text-lg text-ink mb-4">Outras escalas agendadas</h2>
+          <h2 className="font-display font-semibold text-lg text-ink mb-4">Outras escalas agendadas</h2>
           <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden">
             {upcomingAssignments.map((asg) => (
               <div key={asg.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -346,7 +346,7 @@ export default async function DashboardPage() {
                       </ActionSubmitButton>
                     </form>
                   ) : (
-                    <span className="text-xs font-bold text-success-ink bg-success-soft px-2.5 py-1 rounded-control">
+                    <span className="text-xs font-semibold text-success-ink bg-success-soft px-2.5 py-1 rounded-control">
                       Confirmado
                     </span>
                   )}
@@ -360,7 +360,7 @@ export default async function DashboardPage() {
       {/* Painel de Gestão (para Gestor, Ancião, Pastor e Administrador) */}
       {canViewManagement && (
         <section className="pt-4 border-t border-line">
-          <h2 className="font-display font-bold text-xl text-ink mb-4">Painel de Gestão</h2>
+          <h2 className="font-display font-semibold text-xl text-ink mb-4">Painel de Gestão</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Link
               href="/slots-abertos"
@@ -371,12 +371,12 @@ export default async function DashboardPage() {
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-ink-muted block">
                   Vagas Abertas
                 </span>
                 {openSlotsCount > 0 && <Warning size={18} className="text-warning-ink" />}
               </div>
-              <span className={`tabular-nums font-display font-bold text-3xl ${openSlotsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
+              <span className={`tabular-nums font-display font-semibold text-3xl ${openSlotsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
                 {openSlotsCount}
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">
@@ -393,12 +393,12 @@ export default async function DashboardPage() {
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-ink-muted block">
                   Trocas Pendentes
                 </span>
                 {pendingSwapsCount > 0 && <ArrowsLeftRight size={18} className="text-warning-ink" />}
               </div>
-              <span className={`tabular-nums font-display font-bold text-3xl ${pendingSwapsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
+              <span className={`tabular-nums font-display font-semibold text-3xl ${pendingSwapsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
                 {pendingSwapsCount}
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">
@@ -410,10 +410,10 @@ export default async function DashboardPage() {
               href="/escalas"
               className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
             >
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Programas e Cultos
               </span>
-              <span className="tabular-nums font-display font-bold text-3xl text-ink">
+              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
                 {upcomingProgramsCount}
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">
@@ -425,10 +425,10 @@ export default async function DashboardPage() {
               href="/membros"
               className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
             >
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Voluntários Ativos
               </span>
-              <span className="tabular-nums font-display font-bold text-3xl text-ink">
+              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
                 {totalActiveMembers}
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">
@@ -441,12 +441,12 @@ export default async function DashboardPage() {
               className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-ink-muted block">
                   Histórico & Relatórios
                 </span>
                 <ChartBar size={20} className="text-primary" />
               </div>
-              <span className="font-display font-bold text-xl text-ink">
+              <span className="font-display font-semibold text-xl text-ink">
                 Métricas
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">
@@ -458,10 +458,10 @@ export default async function DashboardPage() {
               href="/aprovacoes"
               className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
             >
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-1">
+              <span className="text-xs font-semibold text-ink-muted block mb-1">
                 Aprovações Pendentes
               </span>
-              <span className="tabular-nums font-display font-bold text-3xl text-ink">
+              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
                 {pendingApprovalsCount}
               </span>
               <span className="text-xs text-primary font-semibold block mt-2">

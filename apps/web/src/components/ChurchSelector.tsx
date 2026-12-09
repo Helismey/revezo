@@ -25,7 +25,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
   if (!canSwitch || availableChurches.length <= 1) {
     return (
       <div className="flex items-center space-x-2">
-        <span className="font-display font-bold text-base sm:text-lg text-ink truncate max-w-[200px] sm:max-w-xs block leading-tight">
+        <span className="font-display font-semibold text-base sm:text-lg text-ink truncate max-w-[200px] sm:max-w-xs block leading-tight">
           {currentChurch?.name || 'Revezo'}
         </span>
       </div>
@@ -65,7 +65,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
           onChange={handleSelectChange}
           disabled={switching}
           aria-label="Selecionar congregação ativa"
-          className="appearance-none font-display font-bold text-sm sm:text-base text-ink bg-bg hover:bg-line/40 border border-line rounded-control px-3 py-1.5 pr-8 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer disabled:opacity-50"
+          className="appearance-none font-display font-semibold text-sm sm:text-base text-ink bg-bg hover:bg-line/40 border border-line rounded-control px-3 py-1.5 pr-8 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer disabled:opacity-50"
         >
           {availableChurches.map((church) => (
             <option key={church.id} value={church.id}>

@@ -83,7 +83,7 @@ export function RedefinirSenhaClient() {
         return;
       }
 
-      setSuccess('Sua senha foi redefinida com sucesso! Redirecionando para o login...');
+      setSuccess('Sua senha foi redefinida com sucesso. Redirecionando para o login..');
       setTimeout(() => {
         router.push('/login');
       }, 2500);
@@ -113,7 +113,7 @@ export function RedefinirSenhaClient() {
             <Warning size={24} className="text-danger" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-xl text-ink">Link Inválido ou Expirado</h1>
+            <h1 className="font-display font-semibold text-xl text-ink">Link Inválido ou Expirado</h1>
             <p className="text-sm text-ink-muted mt-2 leading-relaxed">
               {tokenError}
             </p>
@@ -145,7 +145,7 @@ export function RedefinirSenhaClient() {
           <div className="w-12 h-12 bg-primary/10 text-primary rounded-control flex items-center justify-center mx-auto mb-4 border border-primary/20">
             <Lock size={24} className="text-primary" />
           </div>
-          <h1 className="font-display font-bold text-2xl text-ink">Criar Nova Senha</h1>
+          <h1 className="font-display font-semibold text-2xl text-ink">Criar Nova Senha</h1>
           <p className="text-sm text-ink-muted mt-1 leading-relaxed">
             {userName ? `Olá, ${userName}! ` : ''}Digite sua nova senha abaixo. Ela deve conter no mínimo 12 caracteres.
           </p>
