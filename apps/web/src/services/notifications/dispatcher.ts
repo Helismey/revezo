@@ -4,7 +4,13 @@ import { PushNotificationChannel } from './channels/push-channel';
 import { WhatsAppNotificationChannel } from './channels/whatsapp-channel';
 import { SmsNotificationChannel } from './channels/sms-channel';
 import { RenderedMessage, RateLimiterContract, HybridRateLimiter } from '@revezo/domain';
-import { prisma, recordNotificationLog } from '@revezo/db';
+import {
+  prisma,
+  recordNotificationLog,
+  reserveNotificationDelivery,
+  completeNotificationDelivery,
+  releaseNotificationDelivery,
+} from '@revezo/db';
 
 export interface DispatchNotificationOptions {
   recipient: NotificationRecipient;
@@ -12,7 +18,14 @@ export interface DispatchNotificationOptions {
   assignmentId?: string;
   kind?: 'D7' | 'D2' | 'D1' | 'SUBSTITUTION' | 'OPEN_SLOT';
   forcedChannel?: 'whatsapp' | 'email' | 'push' | 'sms';
+  /**
+   * Chave de idempotência (ADR-022). Quando informada, o envio é reservado no banco antes de
+   * sair por qualquer canal; se a chave já existir, nada é enviado (`duplicate: true`).
+   */
+  dedupeKey?: string;
 }
+
+export type DispatchResult = ChannelSendResult & { duplicate?: boolean };
 
 export interface NotificationDispatcherConfig {
   dailyLimiter?: RateLimiterContract;
@@ -82,8 +95,8 @@ export class NotificationDispatcher {
   /**
    * Envia a notificação respeitando o canal preferido, flags ativas e fallbacks automáticos.
    */
-  async dispatch(options: DispatchNotificationOptions): Promise<ChannelSendResult> {
-    const { recipient, message, assignmentId, kind = 'D1', forcedChannel } = options;
+  async dispatch(options: DispatchNotificationOptions): Promise<DispatchResult> {
+    const { recipient, message, assignmentId, kind = 'D1', forcedChannel, dedupeKey } = options;
 
     // 1. Verificação anti-abuso: Limite diário de envios por usuário (Regra 16)
     if (recipient.userId) {
@@ -124,56 +137,96 @@ export class NotificationDispatcher {
       }
     }
 
+    // Reserva atômica no banco antes de qualquer envio (concorrência e queda entre envio e registro)
+    let reservationId: string | null = null;
+    if (dedupeKey) {
+      const firstChannel = (channelOrder[0] ?? 'email').toUpperCase() as
+        | 'WHATSAPP'
+        | 'EMAIL'
+        | 'PUSH'
+        | 'SMS';
+      const reservation = await reserveNotificationDelivery({
+        dedupeKey,
+        kind,
+        channel: firstChannel,
+        assignmentId,
+      });
+      if (!reservation.reserved) {
+        return {
+          channel: channelOrder[0] ?? 'email',
+          success: false,
+          duplicate: true,
+          error: 'Envio já realizado ou em andamento para este alvo.',
+        };
+      }
+      reservationId = reservation.id;
+    }
+
+    let delivered = false;
     let lastResult: ChannelSendResult = {
       channel: 'email',
       success: false,
       error: 'Nenhum canal de envio disponível.',
     };
 
-    for (const chName of channelOrder) {
-      // Checagem de feature flags
-      if (chName === 'whatsapp' && !whatsappEnabled) {
-        continue;
-      }
-      if (chName === 'sms' && !smsEnabled) {
-        continue;
-      }
-
-      // Checagem de opt-out
-      if (chName === 'whatsapp' && recipient.optOutWhatsapp) continue;
-      if (chName === 'email' && recipient.optOutEmail) continue;
-      if (chName === 'push' && recipient.optOutPush) continue;
-      if (chName === 'sms' && recipient.optOutSms) continue;
-
-      const channel = this.channels.get(chName);
-      if (!channel) continue;
-
-      // Executa o envio
-      const res = await channel.send(recipient, message);
-      lastResult = res;
-
-      // Registra o log no banco de dados (sem dados pessoais completos)
-      if (assignmentId) {
-        await recordNotificationLog({
-          assignmentId,
-          kind,
-          channel: chName.toUpperCase() as 'WHATSAPP' | 'EMAIL' | 'PUSH' | 'SMS',
-          success: res.success,
-          error: res.error,
-        });
-      }
-
-      if (res.success) {
-        // Registra o envio no contador diário anti-abuso
-        if (recipient.userId) {
-          await this.dailyLimiter.recordAttempt(recipient.userId);
+    try {
+      for (const chName of channelOrder) {
+        // Checagem de feature flags
+        if (chName === 'whatsapp' && !whatsappEnabled) {
+          continue;
+        }
+        if (chName === 'sms' && !smsEnabled) {
+          continue;
         }
 
-        // Pausa preventiva de 1.5s se foi WhatsApp para anti-bloqueio
-        if (chName === 'whatsapp') {
-          await this.delay(1500);
+        // Checagem de opt-out
+        if (chName === 'whatsapp' && recipient.optOutWhatsapp) continue;
+        if (chName === 'email' && recipient.optOutEmail) continue;
+        if (chName === 'push' && recipient.optOutPush) continue;
+        if (chName === 'sms' && recipient.optOutSms) continue;
+
+        const channel = this.channels.get(chName);
+        if (!channel) continue;
+
+        // Executa o envio
+        const res = await channel.send(recipient, message);
+        lastResult = res;
+        // Após o envio efetivo a reserva nunca é liberada (preferimos perder o registro a duplicar)
+        if (res.success) delivered = true;
+
+        const channelUpper = chName.toUpperCase() as 'WHATSAPP' | 'EMAIL' | 'PUSH' | 'SMS';
+
+        // Registra o log no banco de dados (sem dados pessoais completos)
+        if (res.success && reservationId) {
+          // A linha reservada passa a ser o registro do envio bem-sucedido
+          await completeNotificationDelivery(reservationId, channelUpper);
+        } else if (assignmentId || dedupeKey) {
+          await recordNotificationLog({
+            assignmentId,
+            kind,
+            channel: channelUpper,
+            success: res.success,
+            error: res.error,
+          });
         }
-        return res;
+
+        if (res.success) {
+          // Registra o envio no contador diário anti-abuso
+          if (recipient.userId) {
+            await this.dailyLimiter.recordAttempt(recipient.userId);
+          }
+
+          // Pausa preventiva de 1.5s se foi WhatsApp para anti-bloqueio
+          if (chName === 'whatsapp') {
+            await this.delay(1500);
+          }
+          return res;
+        }
+      }
+    } finally {
+      // Nenhum canal entregou (ou houve exceção): libera a reserva para a próxima tentativa
+      if (reservationId && !delivered) {
+        await releaseNotificationDelivery(reservationId).catch(() => undefined);
       }
     }
 

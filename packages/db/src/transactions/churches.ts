@@ -310,3 +310,58 @@ export async function recordNotificationLog(params: RecordNotificationParams) {
     },
   });
 }
+
+
+export interface ReserveNotificationParams {
+  dedupeKey: string;
+  kind: RecordNotificationParams['kind'];
+  channel: RecordNotificationParams['channel'];
+  assignmentId?: string;
+}
+
+export type ReserveNotificationResult = { reserved: true; id: string } | { reserved: false };
+
+/**
+ * Reserva atômica do envio (ADR-022). Cria a linha dona da `dedupeKey` (única no banco) ANTES de
+ * enviar. Se outra execução (ou uma queda anterior entre envio e registro) já detém a chave, o
+ * índice único falha com P2002 e a função devolve `{ reserved: false }`: quem perde não envia.
+ */
+export async function reserveNotificationDelivery(
+  params: ReserveNotificationParams
+): Promise<ReserveNotificationResult> {
+  try {
+    const row = await prisma.notificationLog.create({
+      data: {
+        assignmentId: params.assignmentId,
+        kind: params.kind,
+        channel: params.channel,
+        success: false,
+        dedupeKey: params.dedupeKey,
+        sentAt: new Date(),
+      },
+      select: { id: true },
+    });
+    return { reserved: true, id: row.id };
+  } catch (err: unknown) {
+    if ((err as { code?: string } | null)?.code === 'P2002') {
+      return { reserved: false };
+    }
+    throw err;
+  }
+}
+
+/** Confirma a reserva: o envio foi bem-sucedido pelo canal informado. */
+export async function completeNotificationDelivery(
+  id: string,
+  channel: RecordNotificationParams['channel']
+) {
+  return await prisma.notificationLog.update({
+    where: { id },
+    data: { success: true, channel, error: null, sentAt: new Date() },
+  });
+}
+
+/** Libera a reserva (todos os canais falharam) para que a próxima execução possa tentar de novo. */
+export async function releaseNotificationDelivery(id: string) {
+  await prisma.notificationLog.deleteMany({ where: { id, success: false } });
+}

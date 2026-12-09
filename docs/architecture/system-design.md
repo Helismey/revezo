@@ -17,7 +17,7 @@ Navegador/PWA ──► Next.js (App Router)
                               │
                               └─► PostgreSQL (Prisma)
 
-Agendadores (HTTP com CRON_SECRET) ──► /api/cron/reminders  (lembretes D-7, D-2, D-1)
+Agendadores (HTTP com CRON_SECRET) ──► /api/cron/reminders  (lembretes D-7, D-2, D-1 e alerta de vaga aberta)
                                    └─► /api/cron/keepalive  (SELECT 1 anti-hibernação, ADR-014)
 
 Canais (ordem de tentativa no dispatcher): preferido ─► e-mail ─► push ─► WhatsApp
@@ -53,7 +53,7 @@ Camadas: borda (HTTPS, cabeçalhos, rate limit) → aplicação (validação Zod
 ## Fluxos críticos
 
 1. **Atribuir**: valida permissão e escopo de igreja → adquire lock do usuário na transação → verifica indisponibilidade, dias preferidos, conflito de horário e limite diário → cria `Assignment` → notifica. Escalas criadas em programas que exigem aprovação nascem como `PENDING_APPROVAL` e só viram ativas após aprovação ([ADR-018](../adr/ADR-018-programas-recorrentes-calendario-e-aprovacao-escalas.md)); esse status conta como escala ativa nas checagens de conflito e limite.
-2. **Desmarcar**: marca a escala como recusada (auditoria) → se a feature flag `auto_substitution` estiver ativa, busca o melhor substituto elegível (ranking com histórico e rodízio) e cria novo `Assignment`, notificando substituto e gestores; se a flag estiver desligada, a vaga fica aberta sem substituição. Quando não há candidato, o alerta de vaga aberta aos gestores (`notifyManagerOpenSlot`) está **implementado no fluxo do link de confirmação** (`/api/confirmar/[token]`); nos demais pontos de desmarcação o resultado é registrado em auditoria (`AUTO_SUBSTITUTION_NO_CANDIDATE`), sem o aviso equivalente. Regras em [ADR-012](../adr/ADR-012-trocas-e-substituicao-automatica.md).
+2. **Desmarcar**: marca a escala como recusada (auditoria) → se a feature flag `auto_substitution` estiver ativa, busca o melhor substituto elegível (ranking com histórico e rodízio) e cria novo `Assignment`, notificando substituto e gestores; se a flag estiver desligada, a vaga fica aberta sem substituição. Quando não há candidato, o alerta imediato de vaga aberta aos gestores (`notifyManagerOpenSlot`) está **implementado no fluxo do link de confirmação** (`/api/confirmar/[token]`); nos demais pontos de desmarcação o resultado é registrado em auditoria (`AUTO_SUBSTITUTION_NO_CANDIDATE`). Em qualquer caso, a vaga que continuar aberta dentro de 168 h do início é avisada aos gestores pelo cron diário (seção Lembretes e agendadores). Regras em [ADR-012](../adr/ADR-012-trocas-e-substituicao-automatica.md).
 3. **Troca (`SwapRequest`)**: solicitante propõe, o alvo responde, o gestor aprova quando exigido; a validação de conflito é refeita dentro da transação com lock dos dois usuários ([ADR-012](../adr/ADR-012-trocas-e-substituicao-automatica.md)).
 4. **Lembrete**: ver a seção seguinte.
 
@@ -71,11 +71,12 @@ Camadas: borda (HTTPS, cabeçalhos, rate limit) → aplicação (validação Zod
   - D-7: de 168 h (inclusive) a 192 h (exclusive) antes;
   - D-2: de 48 h a 72 h antes;
   - D-1: de 24 h a 48 h antes.
-- **Escopo**: considera escalas `PENDING` e `CONFIRMED` com início nos próximos 9 dias; escalas recusadas ou substituídas não geram lembrete. A rota **não verifica slots abertos** (o tipo `OPEN_SLOT` existe no enum `ReminderKind`, mas a varredura periódica de vagas em aberto é **planejada**; o único aviso de vaga aberta hoje é o da desmarcação descrito acima).
-- **Idempotência**: a chave lógica é (escala, tipo). Ela é garantida **na aplicação**: antes de enviar, `identifyPendingReminders` ignora pares que já têm `NotificationLog` com `success = true`; falhas podem ser reenviadas na execução seguinte. O banco **não tem restrição `@@unique`** em `NotificationLog` (apenas índice em `assignmentId, kind`), portanto duas execuções simultâneas ainda podem enviar em duplicidade. Restrição de unicidade ou lock é **planejado**.
-- **Agendadores** (dois, com a mesma rota):
+- **Escopo**: considera escalas `PENDING` e `CONFIRMED` com início nos próximos 9 dias; escalas recusadas ou substituídas não geram lembrete.
+- **Alerta de vaga aberta (`OPEN_SLOT`)**: na mesma execução, a rota avisa os gestores do departamento sobre vagas abertas. Vaga aberta é o slot futuro com menos escalas ativas (`PENDING` ou `CONFIRMED`) que `requiredCount`, a mesma definição do painel de vagas abertas. A janela é de até 168 h antes do início (`OPEN_SLOT_ALERT_WINDOW_HOURS`). Cada par (slot, gestor) é avisado **uma única vez**. Só recebem gestores `MANAGER` ativos do departamento e da mesma igreja (`churchId`) do departamento; slot de departamento sem igreja é ignorado. Opt-out por canal e feature flags valem como em qualquer envio. A regra é pura e fica em `packages/domain/src/notifications/open-slot-alert.ts`; a rota apenas consulta o banco e despacha. Falha nesta etapa não derruba os lembretes. O aviso imediato da desmarcação (`notifyManagerOpenSlot`, no link de confirmação) continua existindo e é independente.
+- **Idempotência (no banco, [ADR-022](../adr/ADR-022-idempotencia-de-notificacoes-no-banco.md))**: `NotificationLog.dedupeKey` é `UNIQUE` e nulo nas demais linhas. Antes de enviar por qualquer canal, o dispatcher **reserva** a chave (`reminder:<tipo>:<escalaId>` ou `open-slot:<slotId>:<gestorId>`) com um `INSERT`; quem perde a corrida recebe P2002 e não envia (`duplicate: true`). Envio bem-sucedido promove a mesma linha para `success = true`; se todos os canais falham (ou o canal lança exceção), a reserva é apagada e a próxima execução tenta de novo. Tentativas com falha continuam registradas em linhas próprias sem chave. `identifyPendingReminders` segue como pré-filtro barato. Efeito: no máximo **um** envio bem-sucedido por chave, mesmo com execuções concorrentes. Limite residual: se o processo cair depois de reservar e antes de concluir, a reserva órfã bloqueia reenvio (no máximo uma vez, nunca duas); ela é visível como linha com `dedupeKey` e `success = false`.
+- **Agendadores** (dois, com a mesma rota; ambos devem ser mantidos):
   1. Vercel Cron, definido em `apps/web/vercel.json`: `/api/cron/reminders` às 11:00 UTC (08:00 em Brasília) e `/api/cron/keepalive` às 06:00 UTC.
-  2. GitHub Actions, `.github/workflows/cron-reminders.yml`: dispara a mesma rota às 11:30 UTC (08:30 em Brasília), como reserva defasada em 30 minutos. A idempotência acima é o que impede o envio repetido na segunda execução.
+  2. GitHub Actions, `.github/workflows/cron-reminders.yml`: dispara a mesma rota às 11:30 UTC (08:30 em Brasília), como reserva se o Vercel Cron falhar. Com a idempotência no banco, a segunda execução (ou uma sobreposição) não duplica envios.
 - **Ordem de canais** (`apps/web/src/services/notifications/dispatcher.ts`): canal preferido do voluntário, depois e-mail, push e WhatsApp, respeitando opt-out por canal e feature flags (`whatsapp_enabled`, padrão ligada; `sms_enabled`, padrão desligada). Cada tentativa gera `NotificationLog`. Há limite diário de notificações por usuário.
 - **Anti-bloqueio**: pausa de 1,5 s após cada envio bem-sucedido por WhatsApp.
 
@@ -101,7 +102,7 @@ Mapa de riscos para decisões:
 | Limites e pausa de planos gratuitos do banco | rota `/api/cron/keepalive`; backup diário criptografado | [ADR-002](../adr/ADR-002-banco-e-hospedagem.md), [ADR-014](../adr/ADR-014-backup-e-resiliencia-banco.md) |
 | Bloqueio de número no WhatsApp não oficial | adaptador com provedor trocável, pausas, fallback | [ADR-003](../adr/ADR-003-whatsapp-adaptador.md) |
 | Corrida entre atribuições simultâneas | advisory lock por usuário e checagem repetida na transação | [ADR-004](../adr/ADR-004-consistencia-da-escala.md) |
-| Lembrete duplicado ou perdido | idempotência na aplicação; dois agendadores; sem `@@unique` | [ADR-010](../adr/ADR-010-notificacoes-multicanal-idempotencia.md) |
+| Lembrete duplicado ou perdido | `dedupeKey` única com reserva antes do envio; dois agendadores redundantes | [ADR-010](../adr/ADR-010-notificacoes-multicanal-idempotencia.md), [ADR-022](../adr/ADR-022-idempotencia-de-notificacoes-no-banco.md) |
 | Vazamento entre igrejas | filtro `churchId` e `can()`; sem RLS | [ADR-016](../adr/ADR-016-hierarquia-eclesiastica-e-multi-igreja.md), [ADR-005](../adr/ADR-005-seguranca-por-camadas.md) |
 
 ## O que revisitar ao crescer
