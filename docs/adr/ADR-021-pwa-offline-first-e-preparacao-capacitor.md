@@ -1,4 +1,4 @@
-# ADR-010: Arquitetura PWA Offline-First e Preparação para Capacitor
+# ADR-021: Arquitetura PWA Offline-First e Preparação para Capacitor
 
 ## Status
 Aceito (30/09/2026)

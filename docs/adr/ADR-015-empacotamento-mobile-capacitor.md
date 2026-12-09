@@ -3,7 +3,7 @@
 **Status:** Aceita | **Data:** 2026-10-01 | **Responsável:** Equipe Revezo
 
 ## Contexto
-O sistema Revezo foi arquitetado desde o início para operação prioritária em celulares (Regras 04 e 09). Com o PWA já operando com suporte offline (`sw.js`) e notificações Web Push nativas (ADR-010 e ADR-013), a Fase 3.5 do roadmap prevê a capacidade de empacotamento nativo com o **Capacitor** para publicação nas lojas de aplicativos (Google Play Store e Apple App Store), caso haja demanda da liderança da igreja.
+O sistema Revezo foi arquitetado desde o início para operação prioritária em celulares (Regras 04 e 09). Com o PWA já operando com suporte offline (`sw.js`) e notificações Web Push nativas (ADR-021 e ADR-013), a Fase 3.5 do roadmap prevê a capacidade de empacotamento nativo com o **Capacitor** para publicação nas lojas de aplicativos (Google Play Store e Apple App Store), caso haja demanda da liderança da igreja.
 
 As diretrizes do projeto impõem:
 - **Compartilhamento de Código (Regra 09)**: Não duplicar lógica de negócio nem criar frontends divergentes; manter uma única base Next.js/React reutilizável.
