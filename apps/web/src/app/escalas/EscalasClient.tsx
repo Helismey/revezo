@@ -191,7 +191,7 @@ export function EscalasClient({
 
       setMessage({
         type: 'sucesso',
-        text: data.message || `${data.data.createdCount} escala(s) aplicada(s) com sucesso!`,
+        text: data.message || `${data.data.createdCount} escala(s) aplicada(s) com sucesso.`,
       });
       setShowAutoModal(false);
       router.refresh();
@@ -221,7 +221,7 @@ export function EscalasClient({
       setCopiedAssignmentId(assignmentId);
       setMessage({
         type: 'sucesso',
-        text: 'Mensagem com link de confirmação copiada! Cole no WhatsApp do voluntário.',
+        text: 'Mensagem com link de confirmação copiada. Cole no WhatsApp do voluntário.',
       });
       setTimeout(() => setCopiedAssignmentId(null), 4000);
     } catch {
@@ -244,7 +244,7 @@ export function EscalasClient({
       }
       setMessage({
         type: 'sucesso',
-        text: 'Escala aprovada com sucesso! O voluntário já pode visualizar e confirmar a presença.',
+        text: 'Escala aprovada com sucesso. O voluntário já pode visualizar e confirmar a presença.',
       });
       router.refresh();
     } catch (err: unknown) {
@@ -284,7 +284,7 @@ export function EscalasClient({
 
       setMessage({
         type: 'sucesso',
-        text: 'Voluntário escalado com sucesso!',
+        text: 'Voluntário escalado com sucesso.',
       });
       setActiveSlotId(null);
       setSelectedVolunteerId('');
@@ -343,7 +343,7 @@ export function EscalasClient({
       {/* Seleção do Programa e Ações do Gestor */}
       <div className="bg-surface p-4 sm:p-5 rounded-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <label htmlFor="program-select" className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">
+          <label htmlFor="program-select" className="block text-xs font-semibold text-ink-muted mb-1">
             Selecione o Programa / Culto
           </label>
           <select
@@ -375,7 +375,7 @@ export function EscalasClient({
           <button
             type="button"
             onClick={() => setShowPrintModal(true)}
-            className="px-4 py-2.5 bg-surface border border-line text-ink hover:border-primary hover:text-primary font-semibold rounded-control text-sm transition-all min-h-touch flex items-center justify-center gap-2 shadow-sm flex-1 sm:flex-none"
+            className="px-4 py-2.5 bg-surface border border-line text-ink hover:border-primary hover:text-primary font-semibold rounded-control text-sm transition-colors min-h-touch flex items-center justify-center gap-2 shadow-sm flex-1 sm:flex-none"
             title="Visualizar e Imprimir Escala para Mural (Folha A4)"
           >
             <Printer size={18} />
@@ -404,7 +404,7 @@ export function EscalasClient({
       {currentProgram && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-xl text-ink">
+            <h2 className="font-display font-semibold text-xl text-ink">
               Grade de Escalas: {currentProgram.title}
             </h2>
             <span className="text-xs text-ink-muted">
@@ -429,7 +429,7 @@ export function EscalasClient({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="flex items-center space-x-2">
-                        <span className="font-display font-bold text-base text-ink">
+                        <span className="font-display font-semibold text-base text-ink">
                           {slot.title}
                         </span>
                         {slot.functionName && (
@@ -438,11 +438,11 @@ export function EscalasClient({
                           </span>
                         )}
                         {isSlotOpen ? (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-control bg-warning-soft text-warning-ink">
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-control bg-warning-soft text-warning-ink">
                             Vaga aberta ({slot.assignments.length}/{slot.requiredCount})
                           </span>
                         ) : (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
                             Completa ({slot.assignments.length}/{slot.requiredCount})
                           </span>
                         )}
@@ -555,7 +555,7 @@ export function EscalasClient({
                               <span className={`w-2 h-2 rounded-full ${asg.status === 'PENDING_APPROVAL' ? 'bg-warning' : 'bg-primary'}`} />
                               <span className="font-semibold text-ink">{asg.userName}</span>
                               <span
-                                className={`text-[10px] px-1.5 py-0.5 rounded-control font-bold uppercase ${
+                                className={`text-[10px] px-1.5 py-0.5 rounded-control font-medium ${
                                   asg.status === 'CONFIRMED'
                                     ? 'bg-success-soft text-success-ink'
                                     : asg.status === 'PENDING_APPROVAL'
@@ -593,7 +593,7 @@ export function EscalasClient({
                                   {copiedAssignmentId === asg.id ? (
                                     <>
                                       <Check size={14} weight="bold" />
-                                      <span>Copiado!</span>
+                                      <span>Copiado</span>
                                     </>
                                   ) : (
                                     <>
@@ -633,7 +633,7 @@ export function EscalasClient({
           role="dialog"
           aria-modal="true"
           aria-label="Prévia da Geração Automática"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in"
         >
           <div className="bg-surface rounded-surface border border-line max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
             {/* Cabeçalho do Modal */}
@@ -641,7 +641,7 @@ export function EscalasClient({
               <div className="flex items-center gap-2">
                 <Sparkle size={20} weight="fill" className="text-primary flex-shrink-0" />
                 <div>
-                  <h3 className="font-display font-bold text-lg text-ink">
+                  <h3 className="font-display font-semibold text-lg text-ink">
                     Prévia da Geração Automática
                   </h3>
                   <p className="text-xs text-ink-muted">
@@ -701,7 +701,7 @@ export function EscalasClient({
                   {/* Lista de Atribuições Sugeridas */}
                   {autoPreview.proposals.length > 0 ? (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                      <h4 className="text-xs font-medium text-ink-muted">
                         Escalas Sugeridas para Atribuição
                       </h4>
                       <div className="divide-y divide-line border border-line rounded-control overflow-hidden bg-surface">
@@ -762,7 +762,7 @@ export function EscalasClient({
                   {/* Vagas que permanecerão abertas */}
                   {autoPreview.unfilledSlots.length > 0 && (
                     <div className="space-y-2 pt-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-warning-ink inline-flex items-center gap-1.5">
+                      <h4 className="text-xs font-medium text-warning-ink inline-flex items-center gap-1.5">
                         <Warning size={16} weight="fill" className="text-warning flex-shrink-0" />
                         <span>Vagas que Permanecerão Abertas (<span className="tabular-nums">{autoPreview.unfilledSlots.length}</span>)</span>
                       </h4>

@@ -1,7 +1,6 @@
-# ADR-010: Arquitetura PWA Offline-First e Preparação para Capacitor
+# ADR-021: Arquitetura PWA Offline-First e Preparação para Capacitor
 
-## Status
-Aceito (30/09/2026)
+**Status:** Aceita | **Data:** 2026-09-30
 
 ## Contexto
 O Revezo é primariamente utilizado pelos membros e voluntários em celulares (Rule 09). Muitos voluntários consultam sua escala aos domingos na chegada à igreja ou em áreas com sinal de internet fraco ou intermitente. Além disso, no futuro, pode haver demanda para distribuição via lojas de aplicativos (Google Play e Apple App Store) através de envelopamento com Capacitor.

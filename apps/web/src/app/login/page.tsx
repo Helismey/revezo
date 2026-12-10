@@ -74,7 +74,7 @@ function LoginForm() {
       <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm">
         <div className="text-center mb-8">
           <Logo type="icon" variant="light" className="h-14 w-auto mx-auto mb-4" />
-          <h1 className="font-display font-bold text-2xl text-ink">Entrar no Revezo</h1>
+          <h1 className="font-display font-semibold text-2xl text-ink">Entrar no Revezo</h1>
           <p className="text-sm text-ink-muted mt-1">Acesse suas escalas e compromissos</p>
         </div>
 

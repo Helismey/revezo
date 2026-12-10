@@ -10,7 +10,7 @@ Aplicar a rule 12. Mapa rápido:
 | Risco | Como tratar neste projeto |
 |---|---|
 | A01 Acesso quebrado | Guard `can()` em tudo, consultas por escopo (skill seguranca-autorizacao-rbac) |
-| A02 Criptografia | TLS, campos sensíveis com AES-256-GCM, Argon2id |
+| A02 Criptografia | TLS, campos sensíveis com AES-256-GCM, scrypt para senhas |
 | A03 Injeção | Prisma parametrizado, Zod, sem SQL por concatenação, sem `dangerouslySetInnerHTML` |
 | A04 Design inseguro | Threat model em `docs/security/threat-model.md` |
 | A05 Configuração | Cabeçalhos de segurança, debug off, CORS restrito |

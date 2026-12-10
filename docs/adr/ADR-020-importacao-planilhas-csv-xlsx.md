@@ -1,7 +1,8 @@
 # ADR-020: Processamento de Planilhas (CSV e Excel) na Importação de Membros
 
-- **Data:** 2026-10-19
-- **Status:** Aceito
+**Status:** Aceita | **Data:** 2026-10-19
+
+- **Nota de atualização (2026-12-09):** a implementação atual divergiu em parte da decisão abaixo: a leitura de `.xlsx` hoje é feita no servidor, em `POST /api/membros/importar/preview`, com `read-excel-file` (e `papaparse` para CSV), e não mais com `xlsx` (SheetJS) no navegador. Os demais pontos (validação Zod, lote máximo de 1.000 linhas, criptografia e `sanitizeCsvCell`) seguem válidos.
 - **Relacionado a:** `apps/web/src/app/membros/MembrosClient.tsx`, `packages/contracts/src/member.schema.ts`, `packages/db/src/transactions.ts`
 
 ## Contexto

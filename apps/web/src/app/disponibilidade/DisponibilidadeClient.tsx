@@ -74,7 +74,7 @@ export function DisponibilidadeClient({
 
       setMessage({
         type: 'sucesso',
-        text: 'Dias preferidos atualizados com sucesso!',
+        text: 'Dias preferidos atualizados com sucesso.',
       });
     } catch {
       setMessage({
@@ -135,7 +135,7 @@ export function DisponibilidadeClient({
       setNewToDate('');
       setMessage({
         type: 'sucesso',
-        text: 'Período de indisponibilidade registrado com sucesso!',
+        text: 'Período de indisponibilidade registrado com sucesso.',
       });
     } catch {
       setMessage({
@@ -193,7 +193,7 @@ export function DisponibilidadeClient({
       {/* Seção 1: Dias da Semana Preferidos */}
       <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-4 shadow-sm">
         <div>
-          <h2 className="font-display font-bold text-lg text-ink">
+          <h2 className="font-display font-semibold text-lg text-ink">
             Dias preferidos para servir
           </h2>
           <p className="text-sm text-ink-muted mt-1 leading-relaxed">
@@ -209,14 +209,14 @@ export function DisponibilidadeClient({
                 key={wd.day}
                 type="button"
                 onClick={() => toggleWeekday(wd.day)}
-                className={`flex flex-col items-center justify-center p-3 rounded-control border text-sm font-semibold transition-all min-h-touch cursor-pointer ${
+                className={`flex flex-col items-center justify-center p-3 rounded-control border text-sm font-semibold transition-colors min-h-touch cursor-pointer ${
                   isSelected
                     ? 'bg-primary text-white border-primary shadow-sm ring-2 ring-primary/20'
                     : 'bg-bg text-ink border-field-border hover:border-primary/50'
                 }`}
                 aria-pressed={isSelected}
               >
-                <span className="text-xs uppercase tracking-wider opacity-80">{wd.short}</span>
+                <span className="text-xs opacity-80">{wd.short}</span>
                 <span className="mt-1 text-sm">{wd.label}</span>
               </button>
             );
@@ -243,7 +243,7 @@ export function DisponibilidadeClient({
             type="button"
             onClick={handleSaveWeekdays}
             disabled={savingWeekdays}
-            className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-control hover:opacity-95 disabled:opacity-50 transition-all min-h-touch self-start sm:self-auto cursor-pointer"
+            className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-control hover:opacity-95 disabled:opacity-50 transition-colors min-h-touch self-start sm:self-auto cursor-pointer"
           >
             {savingWeekdays ? 'Salvando...' : 'Salvar dias preferidos'}
           </button>
@@ -253,7 +253,7 @@ export function DisponibilidadeClient({
       {/* Seção 2: Períodos de Indisponibilidade */}
       <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-5 shadow-sm">
         <div>
-          <h2 className="font-display font-bold text-lg text-ink">
+          <h2 className="font-display font-semibold text-lg text-ink">
             Períodos de ausência e indisponibilidade
           </h2>
           <p className="text-sm text-ink-muted mt-1 leading-relaxed">
@@ -266,7 +266,7 @@ export function DisponibilidadeClient({
           onSubmit={handleAddPeriod}
           className="bg-bg p-4 rounded-control border border-line space-y-4"
         >
-          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <h3 className="text-xs font-medium text-ink-muted">
             Registrar nova ausência
           </h3>
 
@@ -274,7 +274,7 @@ export function DisponibilidadeClient({
             <div>
               <label
                 htmlFor="period-from"
-                className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1"
+                className="block text-xs font-semibold text-ink-muted mb-1"
               >
                 Data de início
               </label>
@@ -291,7 +291,7 @@ export function DisponibilidadeClient({
             <div>
               <label
                 htmlFor="period-to"
-                className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1"
+                className="block text-xs font-semibold text-ink-muted mb-1"
               >
                 Data de término
               </label>
@@ -310,7 +310,7 @@ export function DisponibilidadeClient({
             <button
               type="submit"
               disabled={addingPeriod || !newFromDate || !newToDate}
-              className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-control hover:opacity-95 disabled:opacity-50 transition-all min-h-touch cursor-pointer"
+              className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-control hover:opacity-95 disabled:opacity-50 transition-colors min-h-touch cursor-pointer"
             >
               {addingPeriod ? 'Adicionando...' : 'Adicionar período'}
             </button>
@@ -319,7 +319,7 @@ export function DisponibilidadeClient({
 
         {/* Lista de períodos cadastrados */}
         <div className="space-y-3 pt-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+          <h3 className="text-xs font-medium text-ink-muted">
             Períodos cadastrados ({unavailablePeriods.length})
           </h3>
 

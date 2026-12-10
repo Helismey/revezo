@@ -133,7 +133,7 @@ export default async function MinhaEscalaPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Minha Escala</h1>
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Minha Escala</h1>
           <p className="text-sm text-ink-muted mt-1">
             Confira seus compromissos no calendário, confirme sua presença ou avise sobre imprevistos.
           </p>

@@ -49,7 +49,7 @@ test.describe('Jornada do Voluntário — Confirmação e Aviso de Imprevisto', 
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          message: 'Presença confirmada com sucesso! Que Deus abençoe seu ministério.',
+          message: 'Presença confirmada com sucesso. Que Deus abençoe seu ministério.',
         }),
       });
     });
@@ -59,7 +59,7 @@ test.describe('Jornada do Voluntário — Confirmação e Aviso de Imprevisto', 
 
     // Feedback caloroso e positivo exibido
     await expect(
-      page.getByText('Presença confirmada com sucesso! Que Deus abençoe seu ministério.')
+      page.getByText('Presença confirmada com sucesso. Que Deus abençoe seu ministério.')
     ).toBeVisible();
 
     // Botão de confirmação não deve mais estar disponível
@@ -85,7 +85,7 @@ test.describe('Jornada do Voluntário — Confirmação e Aviso de Imprevisto', 
     await page.getByRole('button', { name: /não poderei ir \(avisar imprevisto\)/i }).click();
 
     await expect(
-      page.getByText('Sentiremos sua falta! Pode nos contar o motivo?')
+      page.getByText('Sentiremos sua falta. Pode nos contar o motivo?')
     ).toBeVisible();
 
     // Seleciona motivo e confirma

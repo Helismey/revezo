@@ -71,7 +71,7 @@ export function InstallPwaBanner() {
                 setDeferredPrompt(null);
               }
             }}
-            className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-control min-h-touch flex items-center shadow-subtle hover:bg-primary-hover active:scale-[0.98] transition-all"
+            className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-control min-h-touch flex items-center shadow-subtle hover:bg-primary-hover active:scale-[0.98] transition-colors"
           >
             Instalar
           </button>

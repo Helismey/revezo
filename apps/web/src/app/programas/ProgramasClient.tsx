@@ -263,7 +263,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         throw new Error(json.error || 'Erro ao criar programa');
       }
 
-      setMessage({ type: 'sucesso', text: 'Programa criado com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Programa criado com sucesso.' });
       setShowCreateModal(false);
       router.refresh();
     } catch (err: unknown) {
@@ -321,7 +321,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
       setMessage({
         type: 'sucesso',
-        text: json.message || `${json.count} programas recorrentes criados com sucesso!`,
+        text: json.message || `${json.count} programas recorrentes criados com sucesso.`,
       });
       setShowCreateModal(false);
       router.refresh();
@@ -357,7 +357,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         throw new Error(json.error || 'Erro ao clonar programa');
       }
 
-      setMessage({ type: 'sucesso', text: 'Programa clonado com sucesso para a nova data!' });
+      setMessage({ type: 'sucesso', text: 'Programa clonado com sucesso para a nova data.' });
       setCloningProgramId(null);
       setCloneDate('');
       router.refresh();
@@ -374,7 +374,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
       {/* Cabeçalho da Página */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Programação de Cultos</h1>
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Programação de Cultos</h1>
           <p className="text-ink-muted text-sm mt-1">
             Planeje os cultos e compromissos da igreja individualmente ou em massa por período.
           </p>
@@ -386,7 +386,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all inline-flex items-center gap-1.5 min-h-touch ${
+              className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch ${
                 viewMode === 'list'
                   ? 'bg-surface text-ink shadow-sm'
                   : 'text-ink-muted hover:text-ink'
@@ -398,7 +398,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-all inline-flex items-center gap-1.5 min-h-touch ${
+              className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch ${
                 viewMode === 'calendar'
                   ? 'bg-surface text-ink shadow-sm'
                   : 'text-ink-muted hover:text-ink'
@@ -417,7 +417,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 setDate(new Date().toISOString().split('T')[0]!);
                 setRecurrentStartDate(new Date().toISOString().split('T')[0]!);
               }}
-              className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-sm shadow-sm hover:bg-primary/95 transition-all min-h-touch inline-flex items-center gap-1.5"
+              className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-sm shadow-sm hover:bg-primary/95 transition-colors min-h-touch inline-flex items-center gap-1.5"
             >
               <Plus size={16} weight="bold" /> Novo Compromisso
             </button>
@@ -456,10 +456,10 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
               <div key={prog.id} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-bg/40 transition-colors">
                 <div>
                   <div className="flex items-center flex-wrap gap-2">
-                    <h3 className="font-display font-bold text-base sm:text-lg text-ink">{prog.title}</h3>
+                    <h3 className="font-display font-semibold text-base sm:text-lg text-ink">{prog.title}</h3>
                     {prog.createdByRole && (
                       <span
-                        className={`inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full ${
                           prog.createdByRole === 'ADMIN_MASTER'
                             ? 'bg-info-soft text-primary border border-info-soft'
                             : prog.createdByRole === 'PASTOR'
@@ -485,7 +485,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   </div>
 
                   {prog.isCreatedBySuperior && (
-                    <p className="text-[11px] text-warning-ink bg-warning-soft border border-warning/40 px-2 py-0.5 rounded-control inline-flex items-center gap-1 mt-1">
+                    <p className="text-xs text-warning-ink bg-warning-soft border border-warning/40 px-2 py-0.5 rounded-control inline-flex items-center gap-1 mt-1">
                       <ShieldCheck size={14} className="text-warning-ink" />
                       Definido pela liderança superior (não pode ser alterado por anciãos)
                     </p>
@@ -503,7 +503,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   </p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {prog.departments.map((d) => (
-                      <span key={d.id} className="text-[11px] bg-bg border border-line px-2 py-0.5 rounded-control text-ink-muted font-medium">
+                      <span key={d.id} className="text-xs bg-bg border border-line px-2 py-0.5 rounded-control text-ink-muted font-medium">
                         {d.name}
                       </span>
                     ))}
@@ -562,11 +562,11 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
           role="dialog"
           aria-modal="true"
           aria-label="Novo Compromisso ou Programa"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200"
         >
           <div className="bg-surface rounded-surface border border-line max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
-              <h2 className="font-display font-bold text-xl text-ink">Novo Compromisso / Programa</h2>
+              <h2 className="font-display font-semibold text-xl text-ink">Novo Compromisso / Programa</h2>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
@@ -582,7 +582,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
               <button
                 type="button"
                 onClick={() => setCreateModalTab('single')}
-                className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-bold border-b-2 transition-all inline-flex items-center justify-center gap-2 min-h-touch ${
+                className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors inline-flex items-center justify-center gap-2 min-h-touch ${
                   createModalTab === 'single'
                     ? 'border-primary text-primary'
                     : 'border-transparent text-ink-muted hover:text-ink'
@@ -594,7 +594,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
               <button
                 type="button"
                 onClick={() => setCreateModalTab('recurrent')}
-                className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-bold border-b-2 transition-all inline-flex items-center justify-center gap-2 min-h-touch ${
+                className={`flex-1 py-2.5 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors inline-flex items-center justify-center gap-2 min-h-touch ${
                   createModalTab === 'recurrent'
                     ? 'border-primary text-primary'
                     : 'border-transparent text-ink-muted hover:text-ink'
@@ -609,7 +609,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
             {createModalTab === 'single' ? (
               <form onSubmit={handleCreateProgram} className="space-y-4 flex-1">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Título do Programa *
                   </label>
                   <input
@@ -623,7 +623,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">Data *</label>
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">Data *</label>
                   <input
                     type="date"
                     required
@@ -634,7 +634,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Departamentos Envolvidos *
                   </label>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -643,7 +643,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                         key={dept.id}
                         type="button"
                         onClick={() => handleDeptToggle(dept.id)}
-                        className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-all min-h-touch ${
+                        className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors min-h-touch ${
                           selectedDeptIds.includes(dept.id)
                             ? 'bg-primary text-white border-primary shadow-sm'
                             : 'bg-surface text-ink border-line hover:border-primary/50'
@@ -658,13 +658,13 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 {/* Slots / Cronograma */}
                 <div className="pt-2 border-t border-line">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-ink-muted uppercase">
+                    <span className="text-xs font-semibold text-ink-muted">
                       Cronograma e Funções
                     </span>
                     <button
                       type="button"
                       onClick={handleAddSlot}
-                      className="text-xs text-primary font-bold hover:underline inline-flex items-center gap-1 min-h-touch"
+                      className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 min-h-touch"
                     >
                       <Plus size={14} weight="bold" /> Adicionar parte
                     </button>
@@ -700,7 +700,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Início</span>
+                              <span className="text-xs text-ink-muted block">Início</span>
                               <input
                                 type="time"
                                 required
@@ -710,7 +710,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Término</span>
+                              <span className="text-xs text-ink-muted block">Término</span>
                               <input
                                 type="time"
                                 required
@@ -720,7 +720,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Função</span>
+                              <span className="text-xs text-ink-muted block">Função</span>
                               <select
                                 value={slot.functionId || ''}
                                 onChange={(e) => handleSlotChange(index, 'functionId', e.target.value)}
@@ -736,7 +736,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                             </div>
                             <div className="flex items-end justify-between">
                               <div>
-                                <span className="text-[10px] text-ink-muted block">Vagas</span>
+                                <span className="text-xs text-ink-muted block">Vagas</span>
                                 <input
                                   type="number"
                                   min={1}
@@ -774,7 +774,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-5 py-2 bg-primary text-white text-sm font-bold rounded-control hover:bg-primary/95 transition-all shadow-sm min-h-touch"
+                    className="px-5 py-2 bg-primary text-white text-sm font-semibold rounded-control hover:bg-primary/95 transition-colors shadow-sm min-h-touch"
                   >
                     {loading ? 'Salvando...' : 'Salvar Programa'}
                   </button>
@@ -784,7 +784,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
               /* Formulário: Programação Recorrente / Em Massa */
               <form onSubmit={handleCreateRecurrentPrograms} className="space-y-4 flex-1">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Título Modelo dos Programas *
                   </label>
                   <input
@@ -800,7 +800,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 {/* Modo de Recorrência */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Tipo de Repetição *
                     </label>
                     <select
@@ -813,7 +813,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Horário Padrão do Culto *
                     </label>
                     <input
@@ -829,7 +829,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 {/* Seleção de Dias da Semana (se WEEKLY_DAYS) */}
                 {recurrenceMode === 'WEEKLY_DAYS' && (
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Repetir nestes dias da semana *
                     </label>
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -838,7 +838,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                           key={w.day}
                           type="button"
                           onClick={() => handleWeekdayToggle(w.day)}
-                          className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-all min-h-touch ${
+                          className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors min-h-touch ${
                             selectedWeekdays.includes(w.day)
                               ? 'bg-primary text-white border-primary shadow-sm'
                               : 'bg-surface text-ink border-line hover:border-primary/50'
@@ -854,7 +854,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 {/* Período: Data Inicial e Data Final */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Data Inicial do Período *
                     </label>
                     <input
@@ -866,7 +866,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                    <label className="block text-xs font-semibold text-ink-muted mb-1">
                       Data Final do Período *
                     </label>
                     <input
@@ -884,11 +884,11 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   <span className="inline-flex items-center gap-2">
                     <ChartBar size={16} className="text-primary flex-shrink-0" />
                     <span>
-                      Ocorrências detectadas no período: <strong className="text-primary font-bold tabular-nums">{recurrencePreviewDates.length} programa(s)</strong>
+                      Ocorrências detectadas no período: <strong className="text-primary font-semibold tabular-nums">{recurrencePreviewDates.length} programa(s)</strong>
                     </span>
                   </span>
                   {recurrencePreviewDates.length > 0 && (
-                    <span className="text-[11px] text-ink-muted tabular-nums">
+                    <span className="text-xs text-ink-muted tabular-nums">
                       ({recurrencePreviewDates[0]?.toLocaleDateString('pt-BR')} até {recurrencePreviewDates[recurrencePreviewDates.length - 1]?.toLocaleDateString('pt-BR')})
                     </span>
                   )}
@@ -896,10 +896,10 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
                 {/* Departamentos Envolvidos */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Departamentos que Devem Participar *
                   </label>
-                  <p className="text-[11px] text-ink-muted mb-2">
+                  <p className="text-xs text-ink-muted mb-2">
                     Os líderes destes departamentos receberão avisos automáticos para configurar o cronograma das suas equipes.
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -908,7 +908,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                         key={dept.id}
                         type="button"
                         onClick={() => handleRecurrentDeptToggle(dept.id)}
-                        className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-all min-h-touch ${
+                        className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors min-h-touch ${
                           recurrentDeptIds.includes(dept.id)
                             ? 'bg-primary text-white border-primary shadow-sm'
                             : 'bg-surface text-ink border-line hover:border-primary/50'
@@ -923,13 +923,13 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                 {/* Vagas Modelo por Programa */}
                 <div className="pt-2 border-t border-line">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-ink-muted uppercase">
+                    <span className="text-xs font-semibold text-ink-muted">
                       Estrutura de Vagas / Funções Replicadas
                     </span>
                     <button
                       type="button"
                       onClick={handleAddRecurrentSlot}
-                      className="text-xs text-primary font-bold hover:underline inline-flex items-center gap-1 min-h-touch"
+                      className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 min-h-touch"
                     >
                       <Plus size={14} weight="bold" /> Adicionar vaga no modelo
                     </button>
@@ -965,7 +965,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Início</span>
+                              <span className="text-xs text-ink-muted block">Início</span>
                               <input
                                 type="time"
                                 required
@@ -975,7 +975,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Término</span>
+                              <span className="text-xs text-ink-muted block">Término</span>
                               <input
                                 type="time"
                                 required
@@ -985,7 +985,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-ink-muted block">Função</span>
+                              <span className="text-xs text-ink-muted block">Função</span>
                               <select
                                 value={slot.functionId || ''}
                                 onChange={(e) => handleRecurrentSlotChange(index, 'functionId', e.target.value)}
@@ -1001,7 +1001,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                             </div>
                             <div className="flex items-end justify-between">
                               <div>
-                                <span className="text-[10px] text-ink-muted block">Vagas</span>
+                                <span className="text-xs text-ink-muted block">Vagas</span>
                                 <input
                                   type="number"
                                   min={1}
@@ -1039,7 +1039,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   <button
                     type="submit"
                     disabled={loading || recurrencePreviewDates.length === 0}
-                    className="px-5 py-2 bg-primary text-white text-sm font-bold rounded-control hover:bg-primary/95 transition-all shadow-sm disabled:opacity-50 min-h-touch"
+                    className="px-5 py-2 bg-primary text-white text-sm font-semibold rounded-control hover:bg-primary/95 transition-colors shadow-sm disabled:opacity-50 min-h-touch"
                   >
                     {loading ? 'Gerando Lote...' : `Criar ${recurrencePreviewDates.length} Programas em Massa`}
                   </button>

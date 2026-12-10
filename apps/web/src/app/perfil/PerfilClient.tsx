@@ -213,7 +213,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
       setMessage({
         type: 'sucesso',
-        text: 'Seu perfil foi atualizado com sucesso!',
+        text: 'Seu perfil foi atualizado com sucesso.',
       });
     } catch {
       setMessage({
@@ -307,7 +307,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       setSetupData(null);
       setMessage({
         type: 'sucesso',
-        text: 'Verificação em duas etapas (2FA) ativada com sucesso! Guarde seus códigos de recuperação.',
+        text: 'Verificação em duas etapas (2FA) ativada com sucesso. Guarde seus códigos de recuperação.',
       });
     } catch {
       setSetupError('Erro de conexão ao ativar verificação em duas etapas.');
@@ -416,7 +416,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       {/* Resumo do Perfil e Equipe */}
       <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-4">
-          <div className="relative w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center font-display font-bold text-2xl overflow-hidden border-2 border-line">
+          <div className="relative w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center font-display font-semibold text-2xl overflow-hidden border-2 border-line">
             {safePhotoSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -432,7 +432,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
             )}
           </div>
           <div>
-            <h2 className="font-display font-bold text-xl text-ink">{name}</h2>
+            <h2 className="font-display font-semibold text-xl text-ink">{name}</h2>
             <p className="text-sm text-ink-muted">{initialData.email}</p>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               <span className="text-xs bg-bg px-2.5 py-0.5 rounded-control font-semibold text-ink-muted border border-line">
@@ -531,14 +531,14 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         {/* ABA: DADOS PESSOAIS */}
         {activeTab === 'pessoal' && (
           <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-4 shadow-sm">
-            <h3 className="font-display font-bold text-lg text-ink">Informações Básicas</h3>
+            <h3 className="font-display font-semibold text-lg text-ink">Informações Básicas</h3>
             <p className="text-xs text-ink-muted">
               Seus dados pessoais para identificação na escala de voluntários.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Nome Completo *
                 </label>
                 <input
@@ -551,7 +551,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   URL da Foto de Perfil
                 </label>
                 <input
@@ -561,13 +561,13 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   onChange={(e) => setPhotoUrl(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-bg rounded-control border border-line text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
                 />
-                <span className="text-[11px] text-ink-muted block">
+                <span className="text-xs text-ink-muted block">
                   Insira o link seguro (HTTPS) de sua foto para exibição no aplicativo.
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Data de Nascimento
                 </label>
                 <input
@@ -579,7 +579,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Sexo
                 </label>
                 <select
@@ -595,7 +595,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Estado Civil
                 </label>
                 <select
@@ -613,7 +613,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Data de Batismo ou Entrada
                 </label>
                 <input
@@ -625,7 +625,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Observações ou Restrições
                 </label>
                 <textarea
@@ -636,7 +636,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   placeholder="Restrições alimentares, alergias, necessidades de acessibilidade ou observações para a equipe."
                   className="w-full px-3.5 py-2.5 bg-bg rounded-control border border-line text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 />
-                <span className="text-[11px] text-ink-muted text-right block">
+                <span className="text-xs text-ink-muted text-right block">
                   {notes.length}/500 caracteres
                 </span>
               </div>
@@ -648,7 +648,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         {activeTab === 'contato' && (
           <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-6 shadow-sm">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink">Telefones e WhatsApp</h3>
+              <h3 className="font-display font-semibold text-lg text-ink">Telefones e WhatsApp</h3>
               <p className="text-xs text-ink-muted">
                 Dados de contato usados para avisos e convocações da escala.
               </p>
@@ -656,7 +656,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Telefone Principal (Celular) *
                 </label>
                 <input
@@ -667,13 +667,13 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   onChange={(e) => setPhonePrimary(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-bg rounded-control border border-line text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
                 />
-                <span className="text-[11px] text-ink-muted block">
+                <span className="text-xs text-ink-muted block">
                   Formato internacional com código do país (ex.: +55...)
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   WhatsApp (se diferente do principal)
                 </label>
                 <input
@@ -686,7 +686,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Telefone Secundário / Residencial (Opcional)
                 </label>
                 <input
@@ -699,7 +699,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2 pt-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Canal Preferido de Lembrete
                 </label>
                 <select
@@ -778,7 +778,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         {activeTab === 'endereco' && (
           <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-6 shadow-sm">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink">Endereço Residencial</h3>
+              <h3 className="font-display font-semibold text-lg text-ink">Endereço Residencial</h3>
               <p className="text-xs text-ink-muted">
                 Utilizado para organização de caronas e contato pastoral em caso de necessidade.
               </p>
@@ -786,7 +786,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5 sm:col-span-1">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   CEP
                 </label>
                 <input
@@ -799,7 +799,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Logradouro / Rua
                 </label>
                 <input
@@ -812,7 +812,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-1">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Número
                 </label>
                 <input
@@ -825,7 +825,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-2">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Complemento
                 </label>
                 <input
@@ -838,7 +838,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-1">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Bairro
                 </label>
                 <input
@@ -851,7 +851,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-1">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Cidade
                 </label>
                 <input
@@ -864,7 +864,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </div>
 
               <div className="space-y-1.5 sm:col-span-1">
-                <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                <label className="text-xs font-semibold text-ink block">
                   Estado (UF)
                 </label>
                 <input
@@ -888,7 +888,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5 sm:col-span-1">
-                  <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                  <label className="text-xs font-semibold text-ink block">
                     Nome do Contato
                   </label>
                   <input
@@ -901,7 +901,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-1">
-                  <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                  <label className="text-xs font-semibold text-ink block">
                     Grau de Parentesco
                   </label>
                   <input
@@ -914,7 +914,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-1">
-                  <label className="text-xs font-semibold text-ink uppercase tracking-wider block">
+                  <label className="text-xs font-semibold text-ink block">
                     Telefone de Emergência
                   </label>
                   <input
@@ -934,7 +934,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         {activeTab === 'seguranca' && (
           <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-6 shadow-sm">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink">
+              <h3 className="font-display font-semibold text-lg text-ink">
                 Autenticação em Duas Etapas (2FA / TOTP)
               </h3>
               <p className="text-xs text-ink-muted">
@@ -947,7 +947,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               <div className="p-4 bg-danger-soft border border-danger/30 rounded-control flex items-start space-x-3">
                 <Warning size={20} className="text-danger flex-shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold text-danger-ink">Ação recomendada para Administradores</h4>
+                  <h4 className="text-sm font-semibold text-danger-ink">Ação recomendada para Administradores</h4>
                   <p className="text-xs text-danger-ink mt-0.5 leading-relaxed">
                     Por políticas de segurança e privacidade da igreja (LGPD), administradores com acesso geral devem ativar a verificação em duas etapas.
                   </p>
@@ -960,9 +960,9 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="text-sm font-bold text-ink">Status da proteção:</span>
+                    <span className="text-sm font-semibold text-ink">Status da proteção:</span>
                     <span
-                      className={`text-xs font-bold px-2.5 py-0.5 rounded-control uppercase tracking-wider ${
+                      className={`text-xs font-semibold px-2.5 py-0.5 rounded-control ${
                         mfaEnabled
                           ? 'bg-success-soft text-success-ink'
                           : 'bg-warning-soft text-warning-ink'
@@ -1031,7 +1031,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         {activeTab === 'privacidade' && (
           <div className="bg-surface rounded-surface border border-line p-5 sm:p-6 space-y-6 shadow-sm">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink">Privacidade e Proteção de Dados (LGPD)</h3>
+              <h3 className="font-display font-semibold text-lg text-ink">Privacidade e Proteção de Dados (LGPD)</h3>
               <p className="text-xs text-ink-muted">
                 Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você tem controle total sobre suas informações.
               </p>
@@ -1114,11 +1114,11 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
           role="dialog"
           aria-modal="true"
           aria-label="Configurar Autenticação em Duas Etapas"
-          className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div className="bg-surface rounded-surface border border-line max-w-lg w-full p-6 shadow-xl space-y-6 my-8 animate-in fade-in zoom-in-95 duration-150">
             <div>
-              <h3 className="font-display font-bold text-xl text-ink">
+              <h3 className="font-display font-semibold text-xl text-ink">
                 Configurar Autenticação em Duas Etapas (2FA)
               </h3>
               <p className="text-xs text-ink-muted mt-1">
@@ -1130,7 +1130,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
             {/* Passo 1 */}
             <div className="space-y-3 bg-bg p-4 rounded-control border border-line">
-              <span className="text-xs font-bold text-primary uppercase tracking-wider block">
+              <span className="text-xs font-semibold text-primary block">
                 Passo 1: Escaneie o QR Code
               </span>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -1149,7 +1149,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   <span className="text-xs text-ink-muted block">
                     Não consegue escanear? Digite o código manualmente:
                   </span>
-                  <div className="bg-surface px-3 py-1.5 rounded-control border border-line font-mono text-xs font-bold text-ink select-all break-all">
+                  <div className="bg-surface px-3 py-1.5 rounded-control border border-line font-mono text-xs font-semibold text-ink select-all break-all">
                     {setupData.formattedSecret}
                   </div>
                   <button
@@ -1157,7 +1157,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                     onClick={handleCopySecret}
                     className="text-xs text-primary font-semibold hover:underline"
                   >
-                    {copiedSecret ? 'Chave copiada!' : 'Copiar chave'}
+                    {copiedSecret ? 'Chave copiada' : 'Copiar chave'}
                   </button>
                 </div>
               </div>
@@ -1166,17 +1166,17 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
             {/* Passo 2 */}
             <div className="space-y-3 bg-bg p-4 rounded-control border border-line">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-primary uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-primary block">
                   Passo 2: Guarde seus códigos de recuperação
                 </span>
-                <span className="text-[11px] font-bold text-danger uppercase tracking-wider">
+                <span className="text-xs font-semibold text-danger">
                   Muito importante
                 </span>
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
                 Se você perder o celular, estes códigos permitirão recuperar o acesso. Cada código só funciona 1 vez:
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-center font-bold text-ink bg-surface p-3 rounded-control border border-line">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs text-center font-semibold text-ink bg-surface p-3 rounded-control border border-line">
                 {setupData.plainRecoveryCodes.map((code, idx) => (
                   <div key={idx} className="p-1 bg-bg rounded select-all">
                     {code}
@@ -1189,7 +1189,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   onClick={handleCopyCodes}
                   className="px-3 py-1.5 bg-surface border border-line text-ink text-xs font-semibold rounded-control hover:bg-line/20 min-h-touch transition-colors"
                 >
-                  {copiedCodes ? 'Códigos copiados!' : 'Copiar todos'}
+                  {copiedCodes ? 'Códigos copiados' : 'Copiar todos'}
                 </button>
                 <button
                   type="button"
@@ -1204,7 +1204,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
             {/* Passo 3 */}
             <form onSubmit={handleConfirmEnableMfa} className="space-y-4">
               <div className="space-y-1.5">
-                <span className="text-xs font-bold text-primary uppercase tracking-wider block">
+                <span className="text-xs font-semibold text-primary block">
                   Passo 3: Digite o código de 6 dígitos gerado
                 </span>
                 <p className="text-xs text-ink-muted">
@@ -1252,11 +1252,11 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
           role="dialog"
           aria-modal="true"
           aria-label="Desativar verificação em duas etapas"
-          className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
         >
           <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div>
-              <h3 className="font-display font-bold text-lg text-ink">
+              <h3 className="font-display font-semibold text-lg text-ink">
                 Desativar verificação em duas etapas
               </h3>
               <p className="text-xs text-ink-muted mt-1 leading-relaxed">
@@ -1310,11 +1310,11 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
           role="dialog"
           aria-modal="true"
           aria-label="Eliminar Dados da Conta (LGPD)"
-          className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
         >
           <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div>
-              <h3 className="font-display font-bold text-lg text-danger">
+              <h3 className="font-display font-semibold text-lg text-danger">
                 Eliminar Dados da Conta (LGPD)
               </h3>
               <p className="text-xs text-ink-muted mt-1 leading-relaxed">

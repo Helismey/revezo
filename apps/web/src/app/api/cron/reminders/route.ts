@@ -4,12 +4,151 @@ import { prisma, createConfirmationTokenWithAudit } from '@revezo/db';
 import {
   identifyPendingReminders,
   renderReminderMessage,
+  buildReminderDedupeKey,
+  buildOpenSlotDedupeKey,
+  identifyPendingOpenSlotAlerts,
+  renderOpenSlotAlertMessage,
+  OPEN_SLOT_ALERT_WINDOW_HOURS,
+  OpenSlotCandidate,
+  OpenSlotManager,
   AssignmentForReminder,
   ExistingNotificationLog,
 } from '@revezo/domain';
 import { notificationDispatcher } from '@/services/notifications/dispatcher';
 
 export const maxDuration = 60;
+
+/**
+ * Cron diário de lembretes (D-7, D-2, D-1) e alerta de vaga aberta (OPEN_SLOT) aos gestores.
+ *
+ * Dois agendadores independentes chamam esta rota (Vercel Cron às 11:00 UTC e GitHub Actions às
+ * 11:30 UTC) e isso é seguro: a idempotência é garantida NO BANCO (ADR-022). Cada envio reserva
+ * uma `dedupeKey` única em NotificationLog antes de sair por qualquer canal; execuções
+ * concorrentes ou repetidas perdem a reserva (P2002) e não enviam. Não remover nenhum agendador.
+ */
+
+/**
+ * Vaga aberta = slot futuro, dentro da janela de alerta, com menos escalas ativas (PENDING ou
+ * CONFIRMED) que `requiredCount`. Não é idêntica ao painel de vagas abertas, que também considera
+ * aberto o slot com escala recusada (DECLINED); aqui PENDING_APPROVAL não conta como ativa.
+ * Avisa só gestores ativos do departamento, da mesma igreja do departamento. Regras puras em
+ * `@revezo/domain`.
+ */
+async function processOpenSlotAlerts(baseUrl: string, now: Date) {
+  const summary = { processed: 0, successCount: 0, failureCount: 0, skippedDuplicateCount: 0 };
+  try {
+    const windowEnd = new Date(now.getTime() + OPEN_SLOT_ALERT_WINDOW_HOURS * 60 * 60 * 1000);
+    const slots = await prisma.programSlot.findMany({
+      where: {
+        startsAt: { gt: now, lte: windowEnd },
+        department: { churchId: { not: null } },
+      },
+      include: {
+        program: true,
+        department: true,
+        function: true,
+        assignments: { where: { status: { in: ['PENDING', 'CONFIRMED'] } }, select: { id: true } },
+      },
+    });
+
+    const candidates: OpenSlotCandidate[] = slots
+      .filter((s) => s.assignments.length < s.requiredCount)
+      .map((s) => ({
+        slotId: s.id,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        requiredCount: s.requiredCount,
+        activeAssignmentsCount: s.assignments.length,
+        departmentId: s.departmentId,
+        departmentName: s.department.name,
+        churchId: s.department.churchId,
+        programTitle: s.program.title,
+        slotTitle: s.title,
+        functionName: s.function?.name,
+      }));
+    if (candidates.length === 0) return summary;
+
+    const departmentIds = [...new Set(candidates.map((c) => c.departmentId))];
+    const memberships = await prisma.departmentMember.findMany({
+      where: { departmentId: { in: departmentIds }, role: 'MANAGER', user: { status: 'ACTIVE' } },
+      include: { user: true },
+    });
+    const managers: OpenSlotManager[] = memberships.map((m) => ({
+      userId: m.user.id,
+      name: m.user.name,
+      email: m.user.email,
+      phonePrimary: m.user.phonePrimary,
+      preferredChannel: m.user.preferredChannel as OpenSlotManager['preferredChannel'],
+      optOutWhatsapp: m.user.optOutWhatsapp,
+      optOutEmail: m.user.optOutEmail,
+      optOutPush: m.user.optOutPush,
+      optOutSms: m.user.optOutSms,
+      status: m.user.status,
+      churchId: m.user.churchId,
+      departmentId: m.departmentId,
+    }));
+
+    // Chaves já detidas (enviadas ou em andamento): pré-filtro; a garantia final é o índice único.
+    const possibleKeys = candidates.flatMap((c) =>
+      managers
+        .filter((m) => m.departmentId === c.departmentId)
+        .map((m) => buildOpenSlotDedupeKey(c.slotId, m.userId))
+    );
+    const heldKeys = await prisma.notificationLog.findMany({
+      where: { dedupeKey: { in: possibleKeys } },
+      select: { dedupeKey: true },
+    });
+    const pending = identifyPendingOpenSlotAlerts(
+      candidates,
+      managers,
+      heldKeys.map((k) => k.dedupeKey as string),
+      now
+    );
+    summary.processed = pending.length;
+
+    for (const alert of pending) {
+      try {
+        const message = renderOpenSlotAlertMessage({
+          managerName: alert.manager.name,
+          departmentName: alert.slot.departmentName,
+          programTitle: alert.slot.programTitle,
+          slotTitle: alert.slot.slotTitle,
+          functionName: alert.slot.functionName,
+          startsAt: alert.slot.startsAt,
+          endsAt: alert.slot.endsAt,
+          missingCount: alert.missingCount,
+          openSlotsUrl: `${baseUrl}/slots-abertos`,
+        });
+        const res = await notificationDispatcher.dispatch({
+          recipient: {
+            userId: alert.manager.userId,
+            name: alert.manager.name,
+            email: alert.manager.email,
+            phonePrimary: alert.manager.phonePrimary,
+            preferredChannel: alert.manager.preferredChannel,
+            optOutWhatsapp: alert.manager.optOutWhatsapp,
+            optOutEmail: alert.manager.optOutEmail,
+            optOutPush: alert.manager.optOutPush,
+            optOutSms: alert.manager.optOutSms,
+          },
+          message,
+          kind: 'OPEN_SLOT',
+          dedupeKey: alert.dedupeKey,
+        });
+        if (res.duplicate) summary.skippedDuplicateCount++;
+        else if (res.success) summary.successCount++;
+        else summary.failureCount++;
+      } catch (err) {
+        summary.failureCount++;
+        console.error('Erro ao enviar alerta de vaga aberta:', err instanceof Error ? err.message : err);
+      }
+    }
+  } catch (err) {
+    // Falha no alerta de vagas não pode derrubar os lembretes já processados
+    console.error('Erro ao processar alertas de vaga aberta:', err instanceof Error ? err.message : err);
+  }
+  return summary;
+}
 
 async function handleReminders(request: Request) {
   try {
@@ -106,6 +245,7 @@ async function handleReminders(request: Request) {
 
     let successCount = 0;
     let failureCount = 0;
+    let skippedDuplicateCount = 0;
     const results: { assignmentId: string; kind: string; success: boolean; channel?: string; error?: string }[] = [];
 
     // 4. Busca configurações da igreja uma única vez para o lote (evita N+1 no loop de tokens)
@@ -162,7 +302,14 @@ async function handleReminders(request: Request) {
           message,
           assignmentId: item.assignment.id,
           kind: item.kind,
+          dedupeKey: buildReminderDedupeKey(item.kind, item.assignment.id),
         });
+
+        if (dispatchResult.duplicate) {
+          // Outra execução já enviou (ou está enviando) este lembrete
+          skippedDuplicateCount++;
+          continue;
+        }
 
         if (dispatchResult.success) {
           successCount++;
@@ -188,12 +335,17 @@ async function handleReminders(request: Request) {
       }
     }
 
+    // 6. Alertas de vaga aberta para os gestores (uma vez por vaga e gestor)
+    const openSlots = await processOpenSlotAlerts(baseUrl, now);
+
     return NextResponse.json({
       success: true,
       processed: pendingReminders.length,
       successCount,
       failureCount,
+      skippedDuplicateCount,
       results,
+      openSlots,
     });
   } catch (err: unknown) {
     console.error('Erro na rota de cron de lembretes:', err);

@@ -20,6 +20,8 @@ A auditoria de segurança das Fases 1 a 3 confirmou que o sistema opera em confo
 | **Auditoria de Dependências** | ✅ Conforme | `pnpm audit --audit-level=high` com **0 vulnerabilidades** conhecidas após overrides |
 | **Segredos & CI** | ✅ Conforme | Nenhum segredo no repositório, CI automatizado com Node 24 e validação de types |
 
+> **Nota de correção (2026-12-09):** onde este documento cita "Argon2id/bcrypt" para senhas, o algoritmo efetivamente implementado e decidido no ADR-009 é **scrypt** (`crypto.scryptSync`, N=16384, r=8, p=1, chave de 64 bytes, salt aleatório e comparação com `timingSafeEqual`; ver `packages/domain/src/auth/password.ts`). Não há uso de Argon2id nem de bcrypt no código. O texto original foi mantido para preservar o histórico da auditoria.
+
 ---
 
 ## 2. Achados e Correções Aplicadas nesta Auditoria

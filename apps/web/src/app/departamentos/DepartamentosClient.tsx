@@ -86,7 +86,7 @@ export function DepartamentosClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Departamento criado com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Departamento criado com sucesso.' });
       setShowDeptModal(false);
       setNewDeptName('');
       router.refresh();
@@ -119,7 +119,7 @@ export function DepartamentosClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Função criada com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Função criada com sucesso.' });
       setActiveDeptIdForFunction(null);
       setNewFunctionName('');
       router.refresh();
@@ -155,7 +155,7 @@ export function DepartamentosClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Voluntário vinculado ao departamento com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Voluntário vinculado ao departamento com sucesso.' });
       setAddMemberDeptId(null);
       setSelectedUserId('');
       setSelectedRole('MEMBER');
@@ -193,7 +193,7 @@ export function DepartamentosClient({
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Funções e atribuições atualizadas com sucesso!' });
+      setMessage({ type: 'sucesso', text: 'Funções e atribuições atualizadas com sucesso.' });
       setEditingMember(null);
       router.refresh();
     } catch {
@@ -248,7 +248,7 @@ export function DepartamentosClient({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Departamentos e Equipes</h1>
+          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Departamentos e Equipes</h1>
           <p className="text-sm text-ink-muted mt-1">
             Organize os ministérios da igreja, suas funções especializadas e os voluntários de cada equipe.
           </p>
@@ -278,7 +278,7 @@ export function DepartamentosClient({
                 {/* Cabeçalho do Departamento */}
                 <div className="flex items-start justify-between">
                   <div>
-                    <h3 className="font-display font-bold text-xl text-ink">{dept.name}</h3>
+                    <h3 className="font-display font-semibold text-xl text-ink">{dept.name}</h3>
                     <span className="text-xs text-ink-muted">
                       {dept.members.length} voluntário(s) na equipe
                     </span>
@@ -323,7 +323,7 @@ export function DepartamentosClient({
 
                 {/* Funções do Departamento */}
                 <div>
-                  <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider block mb-1.5">
+                  <span className="text-[11px] font-semibold text-ink-muted block mb-1.5">
                     Funções Internas
                   </span>
                   {dept.functions.length === 0 ? (
@@ -345,7 +345,7 @@ export function DepartamentosClient({
                 {/* Equipe / Voluntários Vinculados */}
                 <div className="border-t border-line pt-4">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
+                    <span className="text-[11px] font-semibold text-ink-muted">
                       Equipe do Departamento
                     </span>
                     {userCanManage && (
@@ -379,7 +379,7 @@ export function DepartamentosClient({
                             <div className="flex items-center space-x-2">
                               <span className="text-sm font-semibold text-ink">{member.userName}</span>
                               {member.role === 'MANAGER' && (
-                                <span className="text-[10px] bg-primary/10 text-primary font-bold px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] bg-primary/10 text-primary font-semibold px-1.5 py-0.5 rounded">
                                   GESTOR
                                 </span>
                               )}
@@ -447,11 +447,11 @@ export function DepartamentosClient({
       {showDeptModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
           <div className="bg-surface rounded-surface border border-line max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-bold text-lg text-ink">Novo Departamento</h2>
+            <h2 className="font-display font-semibold text-lg text-ink">Novo Departamento</h2>
 
             <form onSubmit={handleCreateDept} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Nome do Departamento *
                 </label>
                 <input
@@ -489,13 +489,13 @@ export function DepartamentosClient({
       {addMemberDeptId && activeDeptForAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
           <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-bold text-lg text-ink">
+            <h2 className="font-display font-semibold text-lg text-ink">
               Adicionar à Equipe: {activeDeptForAdd.name}
             </h2>
 
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1">
                   Selecione o Voluntário Ativo *
                 </label>
                 <select
@@ -517,7 +517,7 @@ export function DepartamentosClient({
 
               {isAdmin && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Papel no Departamento
                   </label>
                   <select
@@ -533,7 +533,7 @@ export function DepartamentosClient({
 
               {activeDeptForAdd.functions.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Funções que desempenha
                   </label>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -594,7 +594,7 @@ export function DepartamentosClient({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40"
         >
           <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-bold text-lg text-ink">
+            <h2 className="font-display font-semibold text-lg text-ink">
               Editar: {editingMember.userName}
             </h2>
             <p className="text-xs text-ink-muted">
@@ -604,7 +604,7 @@ export function DepartamentosClient({
             <form onSubmit={handleUpdateMember} className="space-y-4">
               {isAdmin && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Papel no Departamento
                   </label>
                   <select
@@ -626,7 +626,7 @@ export function DepartamentosClient({
 
               {activeDeptForEdit.functions.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1">
+                  <label className="block text-xs font-semibold text-ink-muted mb-1">
                     Funções Internas
                   </label>
                   <div className="flex flex-wrap gap-2 pt-1">

@@ -39,6 +39,7 @@ export * from './member/profile.js';
 // Notificações & Lembretes
 export * from './notifications/reminder-calculator.js';
 export * from './notifications/message-templates.js';
+export * from './notifications/open-slot-alert.js';
 export * from './notifications/webhook-security.js';
 
 // Calendário (.ics)

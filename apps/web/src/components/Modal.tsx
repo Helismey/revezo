@@ -72,7 +72,7 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="font-display font-bold text-lg sm:text-xl text-ink">
+            <h2 id={titleId} className="font-display font-semibold text-lg sm:text-xl text-ink">
               {title}
             </h2>
             {subtitle && <p className="text-xs text-ink-muted mt-0.5">{subtitle}</p>}
@@ -140,7 +140,7 @@ export function ConfirmDialog({
 
       {withInput && (
         <div>
-          <label htmlFor={inputId} className="block text-xs font-semibold text-ink-muted uppercase mb-1.5">
+          <label htmlFor={inputId} className="block text-xs font-semibold text-ink-muted mb-1.5">
             {inputLabel}
           </label>
           <input

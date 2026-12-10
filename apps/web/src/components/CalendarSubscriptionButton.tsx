@@ -62,7 +62,7 @@ export function CalendarSubscriptionButton() {
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
                 <Calendar size={20} className="text-primary flex-shrink-0" />
-                <h3 className="font-display font-bold text-lg text-ink">
+                <h3 className="font-display font-semibold text-lg text-ink">
                   Sincronizar Escalas com o Calendário
                 </h3>
               </div>
@@ -88,7 +88,7 @@ export function CalendarSubscriptionButton() {
                   </p>
 
                   <div className="space-y-2 p-3 bg-bg border border-line rounded-control">
-                    <span className="block text-xs font-semibold text-ink uppercase tracking-wider">
+                    <span className="block text-xs font-semibold text-ink">
                       Link de Assinatura Automática (Recomendado)
                     </span>
                     <div className="flex items-center space-x-2">
@@ -106,7 +106,7 @@ export function CalendarSubscriptionButton() {
                       >
                         {copiedWebcal ? (
                           <>
-                            <Check size={14} weight="bold" /> Copiado!
+                            <Check size={14} weight="bold" /> Copiado
                           </>
                         ) : (
                           <>
@@ -118,7 +118,7 @@ export function CalendarSubscriptionButton() {
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-line">
-                    <span className="block text-xs font-semibold text-ink uppercase tracking-wider">
+                    <span className="block text-xs font-semibold text-ink">
                       Ou baixe o arquivo avulso:
                     </span>
                     <a
@@ -131,7 +131,7 @@ export function CalendarSubscriptionButton() {
                     </a>
                   </div>
 
-                  <div className="text-[11px] text-ink-muted bg-info-soft/40 p-3 rounded-control space-y-1">
+                  <div className="text-xs text-ink-muted bg-info-soft/40 p-3 rounded-control space-y-1">
                     <p className="font-semibold text-ink">Como assinar no celular:</p>
                     <p>• <strong>iPhone (Apple Calendar):</strong> Abra o app Calendário &gt; Contas &gt; Adicionar Assinatura de Calendário e cole o link.</p>
                     <p>• <strong>Android / Google Agenda:</strong> Acesse calendar.google.com no computador &gt; Outros calendários (+) &gt; Do URL e cole o link copiado.</p>

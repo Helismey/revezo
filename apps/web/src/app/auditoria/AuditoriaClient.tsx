@@ -184,7 +184,7 @@ export default function AuditoriaClient({
             <span className="p-2 bg-primary-soft text-primary rounded-control">
               <ShieldCheck size={24} weight="bold" />
             </span>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
               Trilha de Auditoria
             </h1>
           </div>
@@ -217,7 +217,7 @@ export default function AuditoriaClient({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Busca por Usuário */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Usuário (Ator ou Alvo)
             </label>
             <input
@@ -231,7 +231,7 @@ export default function AuditoriaClient({
 
           {/* Categoria de Ação */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Categoria da Ação
             </label>
             <select
@@ -252,7 +252,7 @@ export default function AuditoriaClient({
 
           {/* Resultado */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Resultado
             </label>
             <select
@@ -269,7 +269,7 @@ export default function AuditoriaClient({
 
           {/* Período */}
           <div>
-            <label className="block text-[11px] font-bold text-ink-muted uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-medium text-ink-muted mb-1">
               Período
             </label>
             <select
@@ -302,7 +302,7 @@ export default function AuditoriaClient({
       <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
         <div className="p-4 border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="font-display font-bold text-base text-ink">Registros de Auditoria</h2>
+            <h2 className="font-display font-semibold text-base text-ink">Registros de Auditoria</h2>
             <span className="text-xs bg-bg px-2 py-0.5 rounded text-ink-muted font-mono">
               Total: {pagination.totalCount}
             </span>
@@ -321,7 +321,7 @@ export default function AuditoriaClient({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-bg text-ink-muted uppercase text-[11px] font-bold tracking-wider border-b border-line">
+              <thead className="bg-bg text-ink-muted text-[11px] font-medium border-b border-line">
                 <tr>
                   <th className="py-3 px-4">Data e Hora</th>
                   <th className="py-3 px-4">Ação</th>
@@ -372,7 +372,7 @@ export default function AuditoriaClient({
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                          className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded ${
                             log.result === 'SUCCESS'
                               ? 'bg-success-soft text-success-ink'
                               : log.result === 'DENIED'
@@ -435,12 +435,12 @@ export default function AuditoriaClient({
 
       {/* Modal de Inspeção de Metadados Sanitizados */}
       {selectedLog && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-surface rounded-surface border border-line shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in duration-200">
             <div className="p-4 border-b border-line flex items-center justify-between bg-bg">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={20} className="text-primary" />
-                <h3 className="font-display font-bold text-sm text-ink">
+                <h3 className="font-display font-semibold text-sm text-ink">
                   Metadados do Evento de Auditoria
                 </h3>
               </div>
@@ -455,29 +455,29 @@ export default function AuditoriaClient({
             <div className="p-4 space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 bg-bg p-3 rounded border border-line">
                 <div>
-                  <span className="text-ink-muted block text-[10px] uppercase font-bold">Ação</span>
+                  <span className="text-ink-muted block text-[10px] font-medium">Ação</span>
                   <span className="font-mono font-semibold text-ink">{selectedLog.action}</span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[10px] uppercase font-bold">Data/Hora</span>
+                  <span className="text-ink-muted block text-[10px] font-medium">Data/Hora</span>
                   <span className="text-ink">
                     {new Date(selectedLog.createdAt).toLocaleString('pt-BR')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[10px] uppercase font-bold">Ator</span>
+                  <span className="text-ink-muted block text-[10px] font-medium">Ator</span>
                   <span className="text-ink">
                     {selectedLog.actor ? `${selectedLog.actor.name} (${selectedLog.actor.email})` : 'Sistema'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-ink-muted block text-[10px] uppercase font-bold">IP de Origem</span>
+                  <span className="text-ink-muted block text-[10px] font-medium">IP de Origem</span>
                   <span className="font-mono text-ink">{selectedLog.ip || 'Não registrado'}</span>
                 </div>
               </div>
 
               <div>
-                <span className="text-ink-muted block text-[10px] uppercase font-bold mb-1">
+                <span className="text-ink-muted block text-[10px] font-medium mb-1">
                   Metadados JSON (Higienizados conforme LGPD / Regra 19)
                 </span>
                 <pre className="p-3 bg-bg border border-line rounded font-mono text-[11px] text-ink overflow-x-auto max-h-60">

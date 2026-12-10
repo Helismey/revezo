@@ -1,7 +1,7 @@
 # Segurança: autenticação e sessão (sempre ativa)
 
 **Senhas**
-- Hash com Argon2id (ou bcrypt custo 12+). Nunca armazenar, logar ou enviar senha em texto.
+- Hash com scrypt (KDF memory-hard, ADR-009; parâmetros no código). Nunca armazenar, logar ou enviar senha em texto.
 - Mínimo de 12 caracteres; checar contra lista de senhas vazadas comuns; sem regras de composição absurdas.
 - Troca e recuperação de senha por link de uso único, expira em 30 minutos, guardado apenas como hash.
 

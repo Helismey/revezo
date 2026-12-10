@@ -15,7 +15,7 @@ export default function GlobalError({
       className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center"
     >
       <div className="bg-surface border border-line rounded-surface p-8 max-w-md w-full space-y-4 shadow-sm">
-        <h1 className="font-display font-bold text-xl sm:text-2xl text-ink">
+        <h1 className="font-display font-semibold text-xl sm:text-2xl text-ink">
           Ocorreu um imprevisto ao carregar esta página
         </h1>
         <p className="text-sm text-ink-muted leading-relaxed">

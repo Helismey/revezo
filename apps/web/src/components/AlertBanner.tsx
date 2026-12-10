@@ -45,7 +45,7 @@ export function AlertBanner({ type, title, message, className = '' }: AlertBanne
       className={`p-3.5 rounded-control ${containerClasses} ${borderClasses} ${className} flex items-start space-x-3`}
     >
       <div className="flex-1 text-sm">
-        {title && <span className="font-bold block mb-0.5">{title}</span>}
+        {title && <span className="font-semibold block mb-0.5">{title}</span>}
         <span className={textClasses}>{message}</span>
       </div>
     </div>

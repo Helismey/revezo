@@ -2,7 +2,7 @@
 
 Objetivo: dar confiança de que as escalas respeitam as regras, que cada pessoa só vê e faz o que pode e que o sistema continua correto quando usado por várias pessoas ao mesmo tempo, sem custo extra de ferramentas.
 
-Autenticação: **própria** (Argon2id, sessões e tokens conforme regras 10 e 11). Os testes de login rodam contra o banco de teste; sem provedor externo.
+Autenticação: **própria** (senhas com scrypt, sessões e tokens conforme regras 10 e 11). Os testes de login rodam contra o banco de teste; sem provedor externo.
 
 ## 1. Pirâmide
 | Camada | Ferramenta | Escopo | Meta | Onde roda |

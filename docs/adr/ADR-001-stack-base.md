@@ -1,6 +1,6 @@
 # ADR-001: Stack base (Next.js + PostgreSQL + Prisma, PWA)
 
-**Status:** Proposta | **Data:** 2026-09-29
+**Status:** Aceita | **Data:** 2026-09-29
 
 ## Contexto
 Sistema web/mobile de baixo custo, uma base de código para celular e desktop, mantido por poucas pessoas.

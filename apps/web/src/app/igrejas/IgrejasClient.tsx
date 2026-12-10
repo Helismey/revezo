@@ -162,7 +162,7 @@ export function IgrejasClient({
       const data = await res.json();
       if (res.ok && data.success) {
         setActiveChurchId(churchId);
-        setMessage({ type: 'sucesso', text: 'Congregação ativa alterada com sucesso!' });
+        setMessage({ type: 'sucesso', text: 'Congregação ativa alterada com sucesso.' });
         router.refresh();
       } else {
         setMessage({ type: 'erro', text: data.error || 'Erro ao alternar congregação' });
@@ -234,7 +234,7 @@ export function IgrejasClient({
           )
         );
 
-        setMessage({ type: 'sucesso', text: `Congregação '${name}' atualizada com sucesso!` });
+        setMessage({ type: 'sucesso', text: `Congregação '${name}' atualizada com sucesso.` });
         setShowModal(false);
       } else {
         // Criação
@@ -278,7 +278,7 @@ export function IgrejasClient({
         };
 
         setChurches((prev) => [...prev, newChurchItem]);
-        setMessage({ type: 'sucesso', text: `Congregação '${name}' cadastrada com sucesso!` });
+        setMessage({ type: 'sucesso', text: `Congregação '${name}' cadastrada com sucesso.` });
         setShowModal(false);
       }
     } catch (err: unknown) {
@@ -295,7 +295,7 @@ export function IgrejasClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Congregações</h1>
+            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Congregações</h1>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
               {churches.length} {churches.length === 1 ? 'igreja' : 'igrejas'}
             </span>
@@ -330,7 +330,7 @@ export function IgrejasClient({
           return (
             <div
               key={church.id}
-              className={`bg-surface rounded-xl border transition-all duration-200 shadow-sm flex flex-col justify-between overflow-hidden ${
+              className={`bg-surface rounded-xl border transition-colors duration-200 shadow-sm flex flex-col justify-between overflow-hidden ${
                 isActive ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-border-hover'
               }`}
             >
@@ -348,7 +348,7 @@ export function IgrejasClient({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="font-display font-bold text-lg text-ink line-clamp-1">
+                        <h2 className="font-display font-semibold text-lg text-ink line-clamp-1">
                           {church.name}
                         </h2>
                       </div>
@@ -396,7 +396,7 @@ export function IgrejasClient({
 
                   {/* Pastores Responsáveis */}
                   <div className="pt-2 border-t border-border">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                    <span className="text-xs font-semibold text-ink-muted">
                       Pastores Vinculados
                     </span>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -424,24 +424,24 @@ export function IgrejasClient({
                       <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
                         <UsersThree size={14} />
                       </div>
-                      <span className="font-bold text-sm text-ink">{church.counts.members}</span>
-                      <p className="text-[10px] text-ink-muted">Membros</p>
+                      <span className="font-semibold text-sm text-ink">{church.counts.members}</span>
+                      <p className="text-xs text-ink-muted">Membros</p>
                     </div>
 
                     <div className="bg-surface-elevated/50 p-2 rounded-lg">
                       <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
                         <SquaresFour size={14} />
                       </div>
-                      <span className="font-bold text-sm text-ink">{church.counts.departments}</span>
-                      <p className="text-[10px] text-ink-muted">Depts</p>
+                      <span className="font-semibold text-sm text-ink">{church.counts.departments}</span>
+                      <p className="text-xs text-ink-muted">Depts</p>
                     </div>
 
                     <div className="bg-surface-elevated/50 p-2 rounded-lg">
                       <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
                         <CalendarBlank size={14} />
                       </div>
-                      <span className="font-bold text-sm text-ink">{church.counts.programs}</span>
-                      <p className="text-[10px] text-ink-muted">Programas</p>
+                      <span className="font-semibold text-sm text-ink">{church.counts.programs}</span>
+                      <p className="text-xs text-ink-muted">Programas</p>
                     </div>
                   </div>
                 </div>
@@ -479,11 +479,11 @@ export function IgrejasClient({
 
       {/* Modal de Criação / Edição de Congregação */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-xs overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 overflow-y-auto">
           <div className="bg-surface rounded-2xl border border-border shadow-xl max-w-xl w-full p-6 space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h2 className="font-display font-bold text-xl text-ink">
+                <h2 className="font-display font-semibold text-xl text-ink">
                   {editingChurch ? 'Editar Congregação' : 'Nova Congregação'}
                 </h2>
                 <p className="text-xs text-ink-muted mt-0.5">
@@ -549,7 +549,7 @@ export function IgrejasClient({
 
               {/* Endereço */}
               <div className="border-t border-border pt-3 space-y-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted block">
+                <span className="text-xs font-semibold text-ink-muted block">
                   Endereço da Igreja
                 </span>
 
@@ -639,7 +639,7 @@ export function IgrejasClient({
 
               {/* Identidade Visual */}
               <div className="border-t border-border pt-3 space-y-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted block">
+                <span className="text-xs font-semibold text-ink-muted block">
                   Identidade Visual e Cores
                 </span>
 
@@ -696,7 +696,7 @@ export function IgrejasClient({
               {/* Equipe Pastoral Responsável (Visível apenas para ADMIN_MASTER) */}
               {isMaster && (
                 <div className="border-t border-border pt-3 space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted block">
+                  <span className="text-xs font-semibold text-ink-muted block">
                     Equipe Pastoral Responsável
                   </span>
                   <p className="text-xs text-ink-muted">
@@ -717,7 +717,7 @@ export function IgrejasClient({
                             className="rounded border-border text-primary focus:ring-primary"
                           />
                           <span className="font-medium">{pastor.name}</span>
-                          <span className="text-ink-muted text-[11px]">({pastor.email})</span>
+                          <span className="text-ink-muted text-xs">({pastor.email})</span>
                         </label>
                       ))
                     ) : (

@@ -21,14 +21,14 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: parsed.error.errors[0]?.message || 'Dados inválidos' },
+        { success: false, error: parsed.error.issues[0]?.message || 'Dados inválidos' },
         { status: 400 }
       );
     }
 
     const { email, password, totpCode } = parsed.data;
 
-    // Autentica com toda a lógica de rate limiting, MFA e scrypt/Argon2id blindada em authenticateUser
+    // Autentica com toda a lógica de rate limiting, MFA e scrypt blindada em authenticateUser
     const authResult = await authenticateUser(email, password, totpCode, clientIp);
 
     if (!authResult.success) {

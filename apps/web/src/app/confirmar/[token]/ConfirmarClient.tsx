@@ -45,7 +45,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
     data?.status === 'CONFIRMED'
       ? {
           type: 'success',
-          message: 'Sua presença já está confirmada! Agradecemos por sua dedicação.',
+          message: 'Sua presença já está confirmada. Agradecemos por sua dedicação.',
         }
       : data?.status === 'DECLINED'
       ? {
@@ -78,7 +78,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       setData((prev) => (prev ? { ...prev, status: 'CONFIRMED' } : null));
       setActionFeedback({
         type: 'success',
-        message: 'Presença confirmada com sucesso! Que Deus abençoe seu ministério.',
+        message: 'Presença confirmada com sucesso. Que Deus abençoe seu ministério.',
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
@@ -119,7 +119,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       );
       setActionFeedback({
         type: 'declined',
-        message: 'Agradecemos por nos avisar com antecedência! O gestor da sua equipe foi notificado.',
+        message: 'Agradecemos por nos avisar com antecedência. O gestor da sua equipe foi notificado.',
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
@@ -143,11 +143,11 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
               className="h-14 w-auto mx-auto object-contain drop-shadow-sm"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-primary text-white font-display font-black text-xl flex items-center justify-center mx-auto shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-primary text-white font-display font-semibold text-xl flex items-center justify-center mx-auto shadow-md">
               {church.name.charAt(0)}
             </div>
           )}
-          <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">
+          <h2 className="text-xs font-medium text-ink-muted">
             {church.name}
           </h2>
         </div>
@@ -160,7 +160,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 <Warning size={24} className="text-danger" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display font-bold text-lg text-ink">Link indisponível</h3>
+                <h3 className="font-display font-semibold text-lg text-ink">Link indisponível</h3>
                 <p className="text-sm text-ink-muted">{error}</p>
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -180,10 +180,10 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
             <>
               {/* Saudação calorosa */}
               <div className="space-y-1 border-b border-line pb-4">
-                <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                <span className="text-xs font-medium text-primary">
                   Escala de Voluntariado
                 </span>
-                <h1 className="font-display font-bold text-2xl text-ink">
+                <h1 className="font-display font-semibold text-2xl text-ink">
                   Olá, {data.memberFirstName}!
                 </h1>
                 <p className="text-sm text-ink-muted">
@@ -194,17 +194,17 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
               {/* Detalhes da Escala */}
               <div className="bg-bg rounded-control p-4 border border-line space-y-3">
                 <div>
-                  <span className="text-xs text-ink-muted uppercase tracking-wider font-semibold block">
+                  <span className="text-xs text-ink-muted font-semibold block">
                     Culto / Evento
                   </span>
-                  <span className="font-display font-bold text-lg text-ink">
+                  <span className="font-display font-semibold text-lg text-ink">
                     {data.programTitle}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-line/60">
                   <div>
-                    <span className="text-xs text-ink-muted uppercase tracking-wider font-semibold block">
+                    <span className="text-xs text-ink-muted font-semibold block">
                       Ministério
                     </span>
                     <span className="text-sm font-semibold text-ink">
@@ -212,7 +212,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-ink-muted uppercase tracking-wider font-semibold block">
+                    <span className="text-xs text-ink-muted font-semibold block">
                       Função
                     </span>
                     <span className="text-sm font-semibold text-ink">
@@ -222,10 +222,10 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 </div>
 
                 <div className="pt-1 border-t border-line/60">
-                  <span className="text-xs text-ink-muted uppercase tracking-wider font-semibold block">
+                  <span className="text-xs text-ink-muted font-semibold block">
                     Data e Horário
                   </span>
-                  <p className="text-sm font-bold text-ink">
+                  <p className="text-sm font-semibold text-ink">
                     {startsAt.toLocaleDateString('pt-BR', {
                       weekday: 'long',
                       day: 'numeric',
@@ -274,7 +274,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                       type="button"
                       onClick={handleConfirm}
                       disabled={loading}
-                      className="w-full py-3.5 px-4 bg-success text-white font-bold rounded-control hover:opacity-95 active:scale-[0.99] transition-all min-h-touch text-base shadow-sm disabled:opacity-50 flex items-center justify-center space-x-2"
+                      className="w-full py-3.5 px-4 bg-success text-white font-semibold rounded-control hover:opacity-95 active:scale-[0.99] transition-colors min-h-touch text-base shadow-sm disabled:opacity-50 flex items-center justify-center space-x-2"
                     >
                       {loading ? (
                         <span>Salvando...</span>
@@ -307,7 +307,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 <form onSubmit={handleDecline} className="space-y-4 pt-2 border-t border-line">
                   <div className="space-y-1">
                     <h3 className="font-semibold text-ink text-sm">
-                      Sentiremos sua falta! Pode nos contar o motivo?
+                      Sentiremos sua falta. Pode nos contar o motivo?
                     </h3>
                     <p className="text-xs text-ink-muted">
                       Isso ajuda o gestor a reorganizar a equipe e encontrar um substituto.
@@ -357,7 +357,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                     <button
                       type="submit"
                       disabled={loading}
-                      className="flex-1 py-3 px-4 bg-danger text-white font-bold rounded-control hover:opacity-95 text-sm min-h-touch disabled:opacity-50"
+                      className="flex-1 py-3 px-4 bg-danger text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch disabled:opacity-50"
                     >
                       {loading ? 'Enviando...' : 'Confirmar desmarcação'}
                     </button>

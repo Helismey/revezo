@@ -176,15 +176,15 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'CONFIRMED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-success-soft text-success-ink">Confirmado</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-success-soft text-success-ink">Confirmado</span>;
       case 'PENDING':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-warning-soft text-warning-ink">Aguardando Voluntário</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-warning-soft text-warning-ink">Aguardando Voluntário</span>;
       case 'PENDING_APPROVAL':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-warning-soft text-warning-ink border border-warning/40">Aguardando Líder</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-warning-soft text-warning-ink border border-warning/40">Aguardando Líder</span>;
       case 'DECLINED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-danger-soft text-danger-ink">Recusado</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-danger-soft text-danger-ink">Recusado</span>;
       case 'SUBSTITUTED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-info-soft text-primary">Substituído</span>;
+        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-info-soft text-primary">Substituído</span>;
       default:
         return null;
     }
@@ -220,14 +220,14 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
               <CaretRight size={18} weight="bold" />
             </button>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold font-display text-ink">
+          <h2 className="text-xl sm:text-2xl font-semibold font-display text-ink">
             {MONTH_NAMES[month]} <span className="text-ink-muted font-normal">{year}</span>
           </h2>
         </div>
 
         {departments && departments.length > 0 && onSelectDepartmentId && (
           <div className="flex items-center gap-2">
-            <label htmlFor="calendar-dept-filter" className="text-xs font-semibold text-ink-muted uppercase tracking-wider hidden sm:inline">
+            <label htmlFor="calendar-dept-filter" className="text-xs font-semibold text-ink-muted hidden sm:inline">
               Departamento:
             </label>
             <select
@@ -248,9 +248,9 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
       </div>
 
       {/* Grade do Calendário */}
-      <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center font-semibold text-xs text-ink-muted uppercase tracking-wider py-1">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center font-semibold text-xs text-ink-muted py-1">
         {WEEKDAY_NAMES.map((w, idx) => (
-          <div key={w} className={idx === 0 || idx === 6 ? 'text-primary font-bold' : ''}>
+          <div key={w} className={idx === 0 || idx === 6 ? 'text-primary font-semibold' : ''}>
             {w}
           </div>
         ))}
@@ -263,11 +263,11 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
             <div
               key={day.dateKey}
               onClick={() => handleOpenDayModal(day)}
-              className={`min-h-[75px] sm:min-h-[105px] p-1.5 sm:p-2 rounded-control border transition-all cursor-pointer flex flex-col justify-between ${
+              className={`min-h-[76px] sm:min-h-[104px] p-1.5 sm:p-2 rounded-control border transition-colors cursor-pointer flex flex-col justify-between ${
                 day.isCurrentMonth
                   ? 'bg-surface hover:border-primary/50 hover:shadow-sm'
                   : 'bg-bg/60 opacity-40 hover:opacity-70'
-              } ${day.isToday ? 'border-primary ring-2 ring-primary/20 font-bold' : 'border-line'}`}
+              } ${day.isToday ? 'border-primary ring-2 ring-primary/20 font-semibold' : 'border-line'}`}
             >
               {/* Número do dia */}
               <div className="flex items-center justify-between">
@@ -285,7 +285,7 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
 
                 {/* Indicador mobile de quantidade */}
                 {hasEvents && (
-                  <span className="sm:hidden inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary tabular-nums">
+                  <span className="sm:hidden inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary tabular-nums">
                     {day.events.length}
                   </span>
                 )}
@@ -301,16 +301,16 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                       if (onEventClick) onEventClick(ev);
                       else handleOpenDayModal(day);
                     }}
-                    className="truncate text-[11px] px-1.5 py-0.5 rounded font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-colors"
+                    className="truncate text-xs px-1.5 py-0.5 rounded font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-colors"
                     title={`${ev.time ? `[${ev.time}] ` : ''}${ev.title}${ev.departmentName ? ` - ${ev.departmentName}` : ''}`}
                   >
-                    {ev.time ? <span className="opacity-75 mr-1 font-mono text-[10px] tabular-nums">{ev.time.split(' ')[0]}</span> : null}
+                    {ev.time ? <span className="opacity-75 mr-1 font-mono text-xs tabular-nums">{ev.time.split(' ')[0]}</span> : null}
                     {ev.title}
                   </div>
                 ))}
 
                 {day.events.length > 2 && (
-                  <div className="text-[10px] text-ink-muted font-semibold pl-1">
+                  <div className="text-xs text-ink-muted font-semibold pl-1">
                     +{day.events.length - 2} mais
                   </div>
                 )}
@@ -334,13 +334,13 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
 
       {/* Modal de Detalhes do Dia */}
       {selectedDayEvents && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
           <div className="bg-surface border border-line rounded-surface w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
             {/* Cabeçalho do Modal */}
             <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between bg-bg/50">
               <div>
-                <span className="text-xs font-semibold text-primary uppercase tracking-wider">Programação & Escalas</span>
-                <h3 className="text-lg font-bold font-display text-ink">{selectedDayEvents.formattedDate}</h3>
+                <span className="text-xs font-semibold text-primary">Programação & Escalas</span>
+                <h3 className="text-lg font-semibold font-display text-ink">{selectedDayEvents.formattedDate}</h3>
               </div>
               <button
                 type="button"
@@ -365,7 +365,7 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                         setSelectedDayEvents(null);
                         onAddEventClick(dateKey);
                       }}
-                      className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-bold shadow hover:bg-primary/90 transition-all"
+                      className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-semibold shadow hover:bg-primary/90 transition-colors"
                     >
                       <Plus size={16} weight="bold" /> Criar Compromisso Neste Dia
                     </button>
@@ -381,12 +381,12 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                         onEventClick(ev);
                       }
                     }}
-                    className={`p-3.5 rounded-control border border-line bg-surface hover:border-primary/50 transition-all ${
+                    className={`p-3.5 rounded-control border border-line bg-surface hover:border-primary/50 transition-colors ${
                       onEventClick ? 'cursor-pointer hover:shadow-md' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1">
-                      <h4 className="font-bold text-ink text-sm leading-snug">{ev.title}</h4>
+                      <h4 className="font-semibold text-ink text-sm leading-snug">{ev.title}</h4>
                       {getStatusBadge(ev.status)}
                     </div>
 
@@ -425,7 +425,7 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                     setSelectedDayEvents(null);
                     onAddEventClick(dateKey);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors shadow-sm"
                 >
                   <Plus size={16} weight="bold" /> Novo Compromisso
                 </button>

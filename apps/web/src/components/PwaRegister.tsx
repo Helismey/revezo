@@ -98,7 +98,7 @@ export function PwaRegister() {
       <button
         type="button"
         onClick={handleUpdate}
-        className="px-3.5 py-1.5 bg-white text-primary text-xs font-bold rounded-control hover:bg-neutral-light transition-colors min-h-touch self-end sm:self-center"
+        className="px-3.5 py-1.5 bg-white text-primary text-xs font-semibold rounded-control hover:bg-neutral-light transition-colors min-h-touch self-end sm:self-center"
       >
         Atualizar agora
       </button>

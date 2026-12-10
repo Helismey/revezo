@@ -126,7 +126,7 @@ export default function RegisterPage() {
         return;
       }
 
-      setSuccessMessage(data.message || 'Cadastro enviado com sucesso!');
+      setSuccessMessage(data.message || 'Cadastro enviado com sucesso.');
     } catch {
       setError('Erro de conexão. Verifique sua internet e tente novamente.');
     } finally {
@@ -141,7 +141,7 @@ export default function RegisterPage() {
           <div className="w-16 h-16 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto mb-4">
             <Check size={32} />
           </div>
-          <h1 className="font-display font-bold text-2xl text-ink mb-2">Cadastro Enviado!</h1>
+          <h1 className="font-display font-semibold text-2xl text-ink mb-2">Cadastro enviado</h1>
           <p className="text-sm text-ink-muted mb-6 leading-relaxed">
             {successMessage}
           </p>
@@ -161,7 +161,7 @@ export default function RegisterPage() {
       <div className="bg-surface p-6 sm:p-8 rounded-surface border border-line shadow-sm">
         <div className="text-center mb-8">
           <Logo type="icon" variant="light" className="h-12 w-auto mx-auto mb-3" />
-          <h1 className="font-display font-bold text-2xl text-ink">Cadastro de Voluntário</h1>
+          <h1 className="font-display font-semibold text-2xl text-ink">Cadastro de Voluntário</h1>
           <p className="text-sm text-ink-muted mt-1">Preencha seus dados para servir nos departamentos</p>
         </div>
 
@@ -174,7 +174,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Seção 1: Dados de Acesso e Congregação */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-bold font-display text-ink mb-4">Dados de Acesso e Congregação</h2>
+            <h2 className="text-base font-semibold font-display text-ink mb-4">Dados de Acesso e Congregação</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {churches.length > 0 && (
                 <div className="sm:col-span-2">
@@ -252,7 +252,7 @@ export default function RegisterPage() {
 
           {/* Seção 2: Contatos */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-bold font-display text-ink mb-4">Telefones e Comunicação</h2>
+            <h2 className="text-base font-semibold font-display text-ink mb-4">Telefones e Comunicação</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-semibold text-ink mb-1" htmlFor="phonePrimary">
@@ -320,7 +320,7 @@ export default function RegisterPage() {
 
           {/* Seção 3: Contato de Emergência */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-bold font-display text-ink mb-4">Contato de Emergência</h2>
+            <h2 className="text-base font-semibold font-display text-ink mb-4">Contato de Emergência</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-sm font-semibold text-ink mb-1" htmlFor="emergencyName">

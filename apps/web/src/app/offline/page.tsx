@@ -14,7 +14,7 @@ export default function OfflinePage() {
           <WifiSlash size={32} className="text-warning-ink" />
         </div>
 
-        <h1 className="font-display font-bold text-xl sm:text-2xl text-ink">
+        <h1 className="font-display font-semibold text-xl sm:text-2xl text-ink">
           Você está sem conexão
         </h1>
 

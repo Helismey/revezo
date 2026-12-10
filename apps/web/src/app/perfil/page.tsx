@@ -92,7 +92,7 @@ export default async function PerfilPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Meu Perfil</h1>
+        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Meu Perfil</h1>
         <p className="text-sm text-ink-muted mt-1">
           Gerencie seus dados pessoais, contatos, preferências de notificação e privacidade.
         </p>

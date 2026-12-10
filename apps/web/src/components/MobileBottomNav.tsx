@@ -84,7 +84,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={`flex flex-col items-center justify-center flex-1 h-full min-h-touch relative ${
-                active ? 'text-primary font-bold' : 'text-ink-muted'
+                active ? 'text-primary font-semibold' : 'text-ink-muted'
               }`}
             >
               <div className="relative">
@@ -94,12 +94,12 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                   className="w-6 h-6"
                 />
                 {badge !== undefined && badge > 0 && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-[10px] font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-xs font-semibold rounded-full flex items-center justify-center">
                     {badge}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] mt-1 leading-none">{item.label}</span>
+              <span className="text-xs mt-1 leading-none">{item.label}</span>
               {active && <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />}
             </Link>
           );
@@ -110,7 +110,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
           type="button"
           onClick={() => setSheetOpen(true)}
           className={`flex flex-col items-center justify-center flex-1 h-full min-h-touch relative ${
-            sheetOpen ? 'text-primary font-bold' : 'text-ink-muted'
+            sheetOpen ? 'text-primary font-semibold' : 'text-ink-muted'
           }`}
           aria-expanded={sheetOpen}
           aria-label="Mais opções de menu"
@@ -118,12 +118,12 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
           <div className="relative">
             <DotsThree size={24} weight={sheetOpen ? 'fill' : 'regular'} className="w-6 h-6" />
             {moreBadgeSum > 0 && (
-              <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-xs font-semibold rounded-full flex items-center justify-center">
                 {moreBadgeSum}
               </span>
             )}
           </div>
-          <span className="text-[11px] mt-1 leading-none">Mais</span>
+          <span className="text-xs mt-1 leading-none">Mais</span>
         </button>
       </nav>
 
@@ -141,7 +141,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
           <div className="relative bg-surface rounded-t-surface p-5 border-t border-line shadow-2xl max-h-[80vh] overflow-y-auto z-10">
             <div className="w-12 h-1.5 bg-line rounded-full mx-auto mb-4" />
 
-            <h3 className="font-display font-bold text-base text-ink mb-3 px-2">Opções adicionais</h3>
+            <h3 className="font-display font-semibold text-base text-ink mb-3 px-2">Opções adicionais</h3>
 
             <div className="space-y-1">
               {moreItems.map((item) => {
@@ -168,7 +168,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                     </div>
 
                     {badge !== undefined && badge > 0 && (
-                      <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-warning text-ink">
+                      <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-warning text-ink">
                         {badge}
                       </span>
                     )}

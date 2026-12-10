@@ -64,22 +64,20 @@ export const registerSchema = z
     isMinor: z.boolean().optional(),
     guardianName: z.string().trim().max(100).optional(),
     guardianPhone: z.string().trim().regex(phoneRegex, 'Telefone do responsável deve estar no padrão internacional (+55...)').optional().or(z.literal('')),
-    termsAccepted: z.literal(true, {
-      errorMap: () => ({ message: 'Você precisa aceitar os termos de privacidade para continuar' }),
-    }),
+    termsAccepted: z.literal(true, { error: 'Você precisa aceitar os termos de privacidade para continuar' }),
   })
   .superRefine((val, ctx) => {
     if (val.isMinor) {
       if (!val.guardianName || val.guardianName.trim().length < 3) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['guardianName'],
           message: 'Para voluntários menores de idade, o nome do responsável legal é obrigatório',
         });
       }
       if (!val.guardianPhone || !phoneRegex.test(val.guardianPhone.trim())) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['guardianPhone'],
           message: 'Para voluntários menores de idade, o telefone do responsável legal (+55...) é obrigatório',
         });

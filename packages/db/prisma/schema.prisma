@@ -324,6 +324,10 @@ model NotificationLog {
   success      Boolean
   error        String?
   sentAt       DateTime     @default(now())
+  // Chave de idempotência (ADR-022): só UMA linha pode ser dona da entrega de um
+  // (tipo, alvo[, destinatário]). Reservada antes do envio; liberada (linha apagada) se todos os
+  // canais falharem. NULL em tentativas com falha e em linhas históricas duplicadas.
+  dedupeKey    String?      @unique
   assignment   Assignment?  @relation(fields: [assignmentId], references: [id])
   @@index([assignmentId, kind])
 }

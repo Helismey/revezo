@@ -120,7 +120,7 @@ export function Navbar({
           <div className="flex items-center space-x-4">
             <div className="text-right hidden sm:block">
               <span className="block text-sm font-semibold text-ink leading-tight">{userName}</span>
-              <span className="text-xs text-ink-muted uppercase tracking-wider font-semibold">
+              <span className="text-xs text-ink-muted font-semibold">
                 {formatRole(userRole)}
               </span>
             </div>
@@ -152,7 +152,7 @@ export function Navbar({
       <aside className="hidden md:flex flex-col w-64 fixed left-0 top-16 bottom-0 bg-surface border-r border-line p-4 overflow-y-auto">
         {meuEspacoItems.length > 0 && (
           <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-3 mb-2 block">
+            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
               Meu espaço
             </span>
             <div className="space-y-1">
@@ -165,7 +165,7 @@ export function Navbar({
 
         {gestaoItems.length > 0 && (
           <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-3 mb-2 block">
+            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
               Gestão
             </span>
             <div className="space-y-1">
@@ -178,7 +178,7 @@ export function Navbar({
 
         {administracaoItems.length > 0 && (
           <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-3 mb-2 block">
+            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
               Administração
             </span>
             <div className="space-y-1">
@@ -192,7 +192,7 @@ export function Navbar({
           <Link href="/" className="inline-flex items-center hover:opacity-80 transition-opacity">
             <Logo type="full" variant="light" className="h-5 w-auto" />
           </Link>
-          <span className="text-[10px] text-ink-muted font-mono">v0.1</span>
+          <span className="text-xs text-ink-muted font-mono">v0.1</span>
         </div>
       </aside>
     </>
@@ -223,7 +223,7 @@ function NavItem({ item, active, badgeCount }: { item: MenuItem; active: boolean
 
       {badgeCount !== undefined && badgeCount > 0 && (
         <span
-          className={`px-2 py-0.5 text-xs font-bold rounded-full ${
+          className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
             item.badge === 'open-slots'
               ? 'bg-warning text-ink'
               : item.badge === 'pending-approvals'

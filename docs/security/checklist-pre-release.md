@@ -3,7 +3,7 @@
 **Data:** 30/09/2026 | **Versão:** 1.0.0-rc1 | **Responsável:** Equipe Revezo
 
 ## Autenticação e sessão
-- [x] Senhas com Argon2id/bcrypt/scrypt (ADR-009); política mínima de 12 caracteres
+- [x] Senhas com scrypt (ADR-009); política mínima de 12 caracteres
 - [x] Rate limit e bloqueio no login, cadastro e recuperação
 - [x] MFA ativo e compulsório para ADMIN_MASTER (bloqueio de desativação e alerta obrigatório)
 - [x] Cookies HttpOnly, Secure, SameSite; sessão expira; rotação no login

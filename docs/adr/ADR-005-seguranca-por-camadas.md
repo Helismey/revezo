@@ -1,6 +1,6 @@
 # ADR-005: Segurança em camadas e privilégio mínimo
 
-**Status:** Proposta | **Data:** 2026-09-30
+**Status:** Aceita | **Data:** 2026-09-30
 
 ## Contexto
 O sistema guarda dados pessoais de membros (telefone, endereço, aniversário, foto, contato de emergência, possivelmente menores) e será operado com apoio de agente de IA. Vazamento tem custo alto para as pessoas e para a igreja.

@@ -1,7 +1,6 @@
 # ADR-012 — Ciclo de Trocas de Escala (SwapRequest) e Substituição Automática Atômica
 
-## Status
-Aceito
+**Status:** Aceita | **Data:** 2026-09-30 (implementada: rotas `/api/trocas/*`, modelo `SwapRequest`, `findAndAssignSubstituteInternal` em `packages/db`)
 
 ## Contexto
 No voluntariado eclesiástico, imprevistos de última hora e necessidades de permuta entre membros de ministério são frequentes. Duas necessidades operacionais críticas emergiram:
