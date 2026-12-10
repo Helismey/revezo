@@ -124,7 +124,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
                   aria-label="Selecionar cor primária"
                   value={primaryColor}
                   onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 />
                 <input
                   id="igreja-cor-primaria"
@@ -148,7 +148,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
                   aria-label="Selecionar cor secundária"
                   value={secondaryColor}
                   onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 />
                 <input
                   id="igreja-cor-secundaria"

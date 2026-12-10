@@ -177,7 +177,7 @@ export default function AuditoriaClient({
           onClick={handleExportCsv}
           className="btn btn-secondary self-start sm:self-auto"
         >
-          <DownloadSimple size={18} className="flex-shrink-0" />
+          <DownloadSimple size={18} className="shrink-0" />
           Exportar Auditoria (CSV)
         </button>
       </div>
@@ -410,7 +410,7 @@ export default function AuditoriaClient({
             <div className="panel-soft grid grid-cols-2 gap-3 p-4 text-sm">
               <div>
                 <span className="meta-text block">Ação</span>
-                <span className="break-words font-medium text-ink">{selectedLog.action}</span>
+                <span className="wrap-break-word font-medium text-ink">{selectedLog.action}</span>
               </div>
               <div>
                 <span className="meta-text block">Data/Hora</span>
@@ -442,7 +442,7 @@ export default function AuditoriaClient({
             </div>
 
             <div className="meta-text flex items-center gap-1.5">
-              <Clock size={14} className="flex-shrink-0" />
+              <Clock size={14} className="shrink-0" />
               Este registro é imutável e retido para conformidade técnica e LGPD.
             </div>
 

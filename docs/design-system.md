@@ -1,6 +1,6 @@
 # Design system
 
-Linguagem visual inspirada em interfaces de reserva claras e espaçosas (referência: DESIGN-airbnb), adaptada ao Revezo. Fonte da verdade dos tokens: `apps/web/src/app/globals.css` e `apps/web/tailwind.config.ts`.
+Linguagem visual inspirada em interfaces de reserva claras e espaçosas (referência: DESIGN-airbnb), adaptada ao Revezo. Fonte da verdade dos tokens: `apps/web/src/app/globals.css` (bloco `@theme` do Tailwind 4).
 
 ## Decisões
 

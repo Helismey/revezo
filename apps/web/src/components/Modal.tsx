@@ -68,7 +68,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`max-h-[90vh] w-full ${maxWidthClass} space-y-4 overflow-y-auto rounded-t-sheet border border-line bg-surface p-6 focus:outline-none sm:rounded-surface`}
+        className={`max-h-[90vh] w-full ${maxWidthClass} space-y-4 overflow-y-auto rounded-t-sheet border border-line bg-surface p-6 focus:outline-hidden sm:rounded-surface`}
       >
         <div className="flex items-start justify-between gap-3">
           <div>

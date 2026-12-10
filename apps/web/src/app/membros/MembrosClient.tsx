@@ -683,7 +683,7 @@ export function MembrosClient({
                 type="checkbox"
                 checked={filterMinorsOnly}
                 onChange={(e) => setFilterMinorsOnly(e.target.checked)}
-                className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
               />
               <span>Menores de 18 anos</span>
             </label>
@@ -956,7 +956,7 @@ export function MembrosClient({
                               setCreateFunctionIds(createFunctionIds.filter((id) => id !== func.id));
                             }
                           }}
-                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                          className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                         />
                         <span>{func.name}</span>
                       </label>
@@ -972,7 +972,7 @@ export function MembrosClient({
                     type="checkbox"
                     checked={createIsMinor}
                     onChange={(e) => setCreateIsMinor(e.target.checked)}
-                    className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                    className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                   />
                   <span className="text-sm font-semibold text-ink">
                     Voluntário menor de 18 anos
@@ -1028,7 +1028,7 @@ export function MembrosClient({
                       value="ACTIVE"
                       checked={createStatus === 'ACTIVE'}
                       onChange={() => setCreateStatus('ACTIVE')}
-                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     />
                     <span>Ativo (Pronto para escalas)</span>
                   </label>
@@ -1039,7 +1039,7 @@ export function MembrosClient({
                       value="PENDING"
                       checked={createStatus === 'PENDING'}
                       onChange={() => setCreateStatus('PENDING')}
-                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     />
                     <span>Pendente de Aprovação</span>
                   </label>
@@ -1216,7 +1216,7 @@ export function MembrosClient({
                           value="ACTIVE"
                           checked={importDefaultStatus === 'ACTIVE'}
                           onChange={() => setImportDefaultStatus('ACTIVE')}
-                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                          className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         />
                         <span className="text-ink">Ativo</span>
                       </label>
@@ -1227,7 +1227,7 @@ export function MembrosClient({
                           value="PENDING"
                           checked={importDefaultStatus === 'PENDING'}
                           onChange={() => setImportDefaultStatus('PENDING')}
-                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                          className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         />
                         <span className="text-ink">Pendente</span>
                       </label>
@@ -1240,7 +1240,7 @@ export function MembrosClient({
                         type="checkbox"
                         checked={importUpdateExisting}
                         onChange={(e) => setImportUpdateExisting(e.target.checked)}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-ink">
                         Atualizar dados dos {importPreview.duplicateCount} voluntários já existentes (telefone, WhatsApp, etc.)
@@ -1466,7 +1466,7 @@ export function MembrosClient({
                         value="ACTIVE"
                         checked={editStatus === 'ACTIVE'}
                         onChange={() => setEditStatus('ACTIVE')}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
                       <span className="font-medium text-success-ink">Ativo</span>
                     </label>
@@ -1477,7 +1477,7 @@ export function MembrosClient({
                         value="PENDING"
                         checked={editStatus === 'PENDING'}
                         onChange={() => setEditStatus('PENDING')}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
                       <span className="font-medium text-warning-ink">Pendente</span>
                     </label>
@@ -1488,7 +1488,7 @@ export function MembrosClient({
                         value="INACTIVE"
                         checked={editStatus === 'INACTIVE'}
                         onChange={() => setEditStatus('INACTIVE')}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
                       <span className="font-medium text-ink-muted">Inativo (Desativar sem excluir histórico)</span>
                     </label>
@@ -1561,7 +1561,7 @@ export function MembrosClient({
                       type="checkbox"
                       checked={editIsMinor}
                       onChange={(e) => setEditIsMinor(e.target.checked)}
-                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                      className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                     />
                     <span className="text-sm font-semibold text-ink">
                       Voluntário menor de 18 anos
@@ -1784,7 +1784,7 @@ export function MembrosClient({
                                     setAddDeptFunctionIds(addDeptFunctionIds.filter((id) => id !== func.id));
                                   }
                                 }}
-                                className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                                className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                               />
                               <span>{func.name}</span>
                             </label>

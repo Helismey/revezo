@@ -103,7 +103,7 @@ function LoginForm() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="field-label !mb-0" htmlFor="password">
+              <label className="field-label mb-0!" htmlFor="password">
                 Senha
               </label>
               <Link
@@ -128,7 +128,7 @@ function LoginForm() {
           {requiresMfa && (
             <div className="panel-soft space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <label className="field-label !mb-0" htmlFor="totp">
+                <label className="field-label mb-0!" htmlFor="totp">
                   {useRecoveryCode ? 'Código de recuperação' : 'Código de verificação (2FA)'}
                 </label>
                 <button

@@ -228,7 +228,7 @@ export function SchedulePrintModal({
                   });
 
                   return (
-                    <div key={prog.id} className="program-page-block border border-gray-300 rounded-sm overflow-hidden">
+                    <div key={prog.id} className="program-page-block border border-gray-300 rounded-xs overflow-hidden">
                       {/* Subcabeçalho do Culto */}
                       <div className="bg-gray-100 px-4 py-2.5 border-b border-gray-300 flex items-center justify-between">
                         <div>
@@ -299,16 +299,16 @@ export function SchedulePrintModal({
                                 <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                   {hasAssignment ? (
                                     slot.assignments.some((a) => a.status === 'CONFIRMED') ? (
-                                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+                                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-sm">
                                         <Check size={11} className="text-emerald-700" /> Confirmado
                                       </span>
                                     ) : (
-                                      <span className="inline-block text-xs font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                                      <span className="inline-block text-xs font-medium text-gray-600 bg-gray-100 px-2 py-0.5 rounded-sm">
                                         Pendente
                                       </span>
                                     )
                                   ) : (
-                                    <span className="inline-block text-xs font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                                    <span className="inline-block text-xs font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-sm">
                                       Vago
                                     </span>
                                   )}

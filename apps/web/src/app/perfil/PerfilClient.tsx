@@ -713,7 +713,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                         type="checkbox"
                         checked={!optOutWhatsapp}
                         onChange={(e) => setOptOutWhatsapp(!e.target.checked)}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-sm text-ink">Receber avisos e lembretes por WhatsApp</span>
                     </label>
@@ -723,7 +723,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                         type="checkbox"
                         checked={!optOutEmail}
                         onChange={(e) => setOptOutEmail(!e.target.checked)}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-sm text-ink">Receber avisos e escalas por E-mail</span>
                     </label>
@@ -733,7 +733,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                         type="checkbox"
                         checked={!optOutPush}
                         onChange={(e) => setOptOutPush(!e.target.checked)}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-sm text-ink">Receber notificações Push no celular/navegador</span>
                     </label>
@@ -749,7 +749,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                         type="checkbox"
                         checked={!optOutSms}
                         onChange={(e) => setOptOutSms(!e.target.checked)}
-                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                        className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-sm text-ink">Receber alertas de emergência por SMS</span>
                     </label>
@@ -929,7 +929,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                 {/* Aviso para ADMIN_MASTER caso MFA não esteja ativo */}
                 {initialData.globalRole === 'ADMIN_MASTER' && !mfaEnabled && (
                   <div className="p-4 bg-danger-soft border border-danger/30 rounded-control flex items-start space-x-3">
-                    <Warning size={20} className="text-danger flex-shrink-0 mt-0.5" />
+                    <Warning size={20} className="text-danger shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-sm font-semibold text-danger-ink">Ação recomendada para Administradores</h4>
                       <p className="text-sm text-danger-ink mt-0.5 leading-relaxed">

@@ -288,7 +288,7 @@ export default function HistoricoClient({
           onClick={handleExportCsv}
           className="btn btn-secondary btn-sm self-start sm:self-auto"
         >
-          <DownloadSimple size={18} className="flex-shrink-0" />
+          <DownloadSimple size={18} className="shrink-0" />
           {activeTab === 'participacao' ? 'Exportar Relatório (CSV)' : 'Exportar Histórico (CSV)'}
         </button>
       </div>

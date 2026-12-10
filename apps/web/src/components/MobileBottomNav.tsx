@@ -88,7 +88,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
   }, [sheetOpen]);
 
   const tabClass = (active: boolean) =>
-    `relative flex h-full min-h-touch flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+    `relative flex h-full min-h-touch flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
       active ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
     }`;
 
@@ -150,7 +150,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
             aria-modal="true"
             aria-label="Opções adicionais"
             tabIndex={-1}
-            className="max-h-[80vh] w-full overflow-y-auto rounded-t-sheet border-t border-line bg-surface p-5 focus:outline-none"
+            className="max-h-[80vh] w-full overflow-y-auto rounded-t-sheet border-t border-line bg-surface p-5 focus:outline-hidden"
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
 
@@ -168,7 +168,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => setSheetOpen(false)}
-                    className={`flex min-h-touch items-center justify-between rounded-control px-3 py-3 transition-colors hover:bg-surface-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                    className={`flex min-h-touch items-center justify-between rounded-control px-3 py-3 transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
                       active ? 'font-semibold text-ink' : 'font-medium text-body'
                     }`}
                   >
@@ -198,7 +198,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
               >
                 <button
                   type="submit"
-                  className="flex min-h-touch w-full items-center gap-3 rounded-control px-3 py-3 text-left font-medium text-danger transition-colors hover:bg-danger-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+                  className="flex min-h-touch w-full items-center gap-3 rounded-control px-3 py-3 text-left font-medium text-danger transition-colors hover:bg-danger-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                 >
                   <SignOut size={20} weight="regular" className="h-5 w-5" aria-hidden="true" />
                   <span className="text-base">Encerrar sessão</span>

@@ -1,13 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-:root {
-  /* Marca: substituível pela igreja em runtime (única cor de destaque do sistema) */
+/*
+  Tokens do tema. `static` garante que todas as variáveis sejam emitidas, pois também
+  são lidas por CSS próprio (color-mix, sombras) e sobrescritas em runtime pela igreja.
+*/
+@theme static {
   --color-primary: #0F4C5C;
   --color-on-primary: #FFFFFF;
-
-  /* Neutros: base branca, texto em grafite, divisores em hairline */
   --color-ink: #222222;
   --color-body: #3F3F3F;
   --color-ink-muted: #6A6A6A;
@@ -19,8 +18,6 @@
   --color-line-soft: #EBEBEB;
   /* Borda de campos de formulário: mantém contraste mínimo de 3:1 (WCAG 1.4.11) */
   --color-field-border: #80868D;
-
-  /* Sinalização (Fixas - não alteradas pelo tema da igreja) */
   --color-success: #1B6E45;
   --color-success-soft: #E4F2EA;
   --color-success-ink: #14532F;
@@ -32,18 +29,37 @@
   --color-warning-ink: #6A4700;
   --color-info-soft: #E3EEF1;
 
-  /* Tipografia: família variável hospedada no próprio projeto (sem rede no build) */
-  --font-body: 'Inter Variable';
-
-  /* Formas e raios */
   --radius-control: 8px;
   --radius-surface: 14px;
+  --radius-sheet: 32px;
 
-  /* Elevação: uma única camada de sombra, usada em hover de card e em menus flutuantes */
+  /* Elevação: uma única camada de sombra (hover de card, menus e selos flutuantes) */
   --shadow-card:
     rgba(0, 0, 0, 0.02) 0 0 0 1px,
     rgba(0, 0, 0, 0.04) 0 2px 6px 0,
     rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+
+  /* Uma família só: a hierarquia vem de tamanho e cor. Fonte hospedada no projeto */
+  --font-display: 'Inter Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+
+  --spacing-section: 64px;
+  --container-page: 1280px;
+}
+
+/* O Tailwind 4 usa currentcolor como cor de borda padrão; o projeto esperava o cinza do v3 */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+}
+
+/* Alvos de toque mínimos (no v3 vinham de minHeight/minWidth do tema) */
+@utility min-h-touch {
+  min-height: 48px;
+}
+@utility min-w-touch {
+  min-width: 48px;
 }
 
 body {
@@ -75,7 +91,7 @@ button, a, input, select, textarea {
   /* ---------- Botões ---------- */
   .btn {
     @apply inline-flex min-h-touch cursor-pointer select-none items-center justify-center gap-2 rounded-control px-6 py-3.5 text-base font-medium leading-tight transition-colors;
-    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
     @apply disabled:cursor-not-allowed;
   }
   .btn-primary {
@@ -117,7 +133,7 @@ button, a, input, select, textarea {
   }
   /* Tamanho pequeno: 14px, ainda com alvo de toque de 44px */
   .btn-sm {
-    @apply min-h-[44px] px-5 py-2.5 text-sm;
+    @apply min-h-[44px] px-5 py-2.5 text-sm leading-5;
   }
   /* Variante pílula (ações em destaque e filtros) */
   .btn-pill {
@@ -126,7 +142,7 @@ button, a, input, select, textarea {
   /* Botão de ícone circular */
   .btn-icon {
     @apply inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-surface-strong text-ink transition-colors hover:bg-line;
-    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
   }
 
   /* ---------- Campos ---------- */
@@ -135,7 +151,7 @@ button, a, input, select, textarea {
   }
   .input {
     @apply min-h-[56px] w-full rounded-control border border-field-border bg-surface px-3 py-3.5 text-base text-ink placeholder:text-ink-muted;
-    @apply focus:border-ink focus:outline-none;
+    @apply focus:border-ink focus:outline-hidden;
     @apply disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-muted;
   }
   /* No foco a borda engrossa para 2px em grafite (sem brilho) */
@@ -169,7 +185,7 @@ button, a, input, select, textarea {
   /* ---------- Navegação ---------- */
   .tab {
     @apply inline-flex min-h-[48px] items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink;
-    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
   }
   .tab[aria-selected='true'],
   .tab[aria-current='page'] {
