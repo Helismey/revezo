@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AlertBanner } from '@/components/AlertBanner';
 import { Modal, ConfirmDialog } from '@/components/Modal';
+import { ScrollTabs } from '@/components/ScrollTabs';
 
 interface PotentialTarget {
   id: string;
@@ -304,7 +305,7 @@ export default function TrocasClient({
       {success && <AlertBanner type="sucesso" message={success} />}
 
       {/* Abas */}
-      <div role="tablist" aria-label="Seções de trocas" className="flex gap-4 overflow-x-auto border-b border-line">
+      <ScrollTabs ariaLabel="Seções de trocas">
         {(isManager || isAdmin) && (
           <button
             type="button"
@@ -351,7 +352,7 @@ export default function TrocasClient({
             </span>
           )}
         </button>
-      </div>
+      </ScrollTabs>
 
       {loading ? (
         <div className="meta-text py-12 text-center">Carregando trocas...</div>
