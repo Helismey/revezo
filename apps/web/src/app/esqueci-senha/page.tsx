@@ -52,13 +52,13 @@ export default function EsqueciSenhaPage() {
 
   return (
     <div className="min-h-[80vh] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm">
+      <div className="card w-full max-w-md p-8">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-primary/10 text-primary rounded-control flex items-center justify-center mx-auto mb-4 border border-primary/20">
-            <Key size={24} className="text-primary" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-surface-strong text-ink">
+            <Key size={24} aria-hidden="true" />
           </div>
-          <h1 className="font-display font-semibold text-2xl text-ink">Recuperar Senha</h1>
-          <p className="text-sm text-ink-muted mt-2 leading-relaxed">
+          <h1 className="page-title">Recuperar Senha</h1>
+          <p className="meta-text mt-2 leading-relaxed">
             Informe seu e-mail cadastrado. Enviaremos um link de uso único válido por 30 minutos para você redefinir sua senha com segurança.
           </p>
         </div>
@@ -72,7 +72,7 @@ export default function EsqueciSenhaPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1" htmlFor="email">
+            <label className="field-label" htmlFor="email">
               E-mail cadastrado
             </label>
             <input
@@ -82,7 +82,7 @@ export default function EsqueciSenhaPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
+              className="input"
               placeholder="seu.email@exemplo.com"
               disabled={loading}
             />
@@ -91,7 +91,7 @@ export default function EsqueciSenhaPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-primary text-white font-semibold rounded-control hover:opacity-95 transition-opacity disabled:opacity-50 text-base shadow-sm min-h-touch flex items-center justify-center"
+            className="btn btn-primary w-full"
           >
             {loading ? 'Processando envio...' : 'Enviar link de recuperação'}
           </button>
@@ -100,7 +100,7 @@ export default function EsqueciSenhaPage() {
         <div className="mt-6 text-center border-t border-line pt-4">
           <Link
             href="/login"
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-sm font-medium text-ink underline underline-offset-2"
           >
             ← Voltar para o login
           </Link>

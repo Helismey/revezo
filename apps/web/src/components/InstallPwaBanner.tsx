@@ -48,18 +48,18 @@ export function InstallPwaBanner() {
   // Se tiver prompt do Chrome/Android
   if (deferredPrompt) {
     return (
-      <div className="bg-primary/5 border border-primary/20 rounded-surface p-3 sm:p-4 mb-4 flex items-center justify-between gap-3 text-sm">
+      <div className="card mb-4 flex items-center justify-between gap-3 p-4 text-sm">
         <div className="flex items-center gap-2.5">
-          <Logo type="icon" variant="light" className="h-7 w-auto flex-shrink-0" />
+          <Logo type="icon" variant="light" className="h-7 w-auto shrink-0" />
           <div>
-            <p className="font-semibold text-ink">Instalar aplicativo</p>
-            <p className="text-xs text-ink-muted">Acesse suas escalas mais rápido direto da sua tela inicial.</p>
+            <p className="font-medium text-ink">Instalar aplicativo</p>
+            <p className="meta-text">Acesse suas escalas mais rápido direto da sua tela inicial.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setDismissed(true)}
-            className="px-2 py-1 text-xs text-ink-muted hover:text-ink min-h-touch flex items-center"
+            className="btn btn-ghost btn-sm"
           >
             Depois
           </button>
@@ -71,7 +71,7 @@ export function InstallPwaBanner() {
                 setDeferredPrompt(null);
               }
             }}
-            className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-control min-h-touch flex items-center shadow-subtle hover:bg-primary-hover active:scale-[0.98] transition-colors"
+            className="btn btn-primary btn-sm"
           >
             Instalar
           </button>
@@ -83,22 +83,22 @@ export function InstallPwaBanner() {
   // Dica para iOS Safari
   if (isIos) {
     return (
-      <div className="bg-info-soft/40 border border-info/30 rounded-surface p-3 mb-4 flex items-start justify-between gap-3 text-xs text-ink">
+      <div className="card mb-4 flex items-start justify-between gap-3 p-4 text-sm text-ink">
         <div className="flex items-start gap-2">
-          <Phone size={20} className="text-primary flex-shrink-0 mt-0.5" />
+          <Phone size={20} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
           <div>
-            <p className="font-semibold">Instale no iPhone</p>
-            <p className="text-ink-muted mt-0.5">
+            <p className="font-medium">Instale no iPhone</p>
+            <p className="meta-text mt-0.5">
               Toque no botão de <strong>Compartilhar</strong> (ícone do quadrado com seta) e escolha <strong>&quot;Adicionar à Tela de Início&quot;</strong>.
             </p>
           </div>
         </div>
         <button
           onClick={() => setDismissed(true)}
-          className="text-ink-muted hover:text-ink p-1 min-h-touch min-w-touch flex items-center justify-center"
+          className="btn-icon shrink-0"
           aria-label="Fechar dica"
         >
-          <X size={16} />
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
     );

@@ -137,17 +137,17 @@ export default function RegisterPage() {
   if (successMessage) {
     return (
       <div className="min-h-[80vh] flex flex-col justify-center items-center py-12 px-4">
-        <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm text-center">
+        <div className="card w-full max-w-md p-8 text-center">
           <div className="w-16 h-16 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto mb-4">
-            <Check size={32} />
+            <Check size={32} aria-hidden="true" />
           </div>
-          <h1 className="font-display font-semibold text-2xl text-ink mb-2">Cadastro enviado</h1>
-          <p className="text-sm text-ink-muted mb-6 leading-relaxed">
+          <h1 className="page-title mb-2">Cadastro enviado</h1>
+          <p className="meta-text mb-6 leading-relaxed">
             {successMessage}
           </p>
           <Link
             href="/login"
-            className="inline-block w-full py-3 px-4 bg-primary text-on-primary font-semibold rounded-control hover:opacity-95 text-center min-h-touch"
+            className="btn btn-primary w-full"
           >
             Voltar para o Login
           </Link>
@@ -157,12 +157,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 sm:px-6">
-      <div className="bg-surface p-6 sm:p-8 rounded-surface border border-line shadow-sm">
+    <div className="mx-auto w-full max-w-2xl py-4">
+      <div className="card p-6 sm:p-8">
         <div className="text-center mb-8">
-          <Logo type="icon" variant="light" className="h-12 w-auto mx-auto mb-3" />
-          <h1 className="font-display font-semibold text-2xl text-ink">Cadastro de Voluntário</h1>
-          <p className="text-sm text-ink-muted mt-1">Preencha seus dados para servir nos departamentos</p>
+          <Logo type="icon" variant="light" className="mx-auto mb-3 h-12 w-auto" />
+          <h1 className="page-title">Cadastro de Voluntário</h1>
+          <p className="meta-text mt-1">Preencha seus dados para servir nos departamentos</p>
         </div>
 
         {error && (
@@ -174,11 +174,11 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Seção 1: Dados de Acesso e Congregação */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-semibold font-display text-ink mb-4">Dados de Acesso e Congregação</h2>
+            <h2 className="section-title mb-4">Dados de Acesso e Congregação</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {churches.length > 0 && (
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-semibold text-ink mb-1" htmlFor="churchId">
+                  <label className="field-label" htmlFor="churchId">
                     Sua Congregação / Igreja Local *
                   </label>
                   <select
@@ -187,7 +187,7 @@ export default function RegisterPage() {
                     required
                     value={formData.churchId}
                     onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                    className="input"
                   >
                     <option value="">Selecione sua congregação</option>
                     {churches.map((c) => (
@@ -200,7 +200,7 @@ export default function RegisterPage() {
               )}
 
               <div className="sm:col-span-2">
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="name">
+                <label className="field-label" htmlFor="name">
                   Nome Completo *
                 </label>
                 <input
@@ -210,13 +210,13 @@ export default function RegisterPage() {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="Seu nome completo"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="email">
+                <label className="field-label" htmlFor="email">
                   E-mail *
                 </label>
                 <input
@@ -226,13 +226,13 @@ export default function RegisterPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="exemplo@igreja.org.br"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="password">
+                <label className="field-label" htmlFor="password">
                   Senha (mínimo 12 caracteres) *
                 </label>
                 <input
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                   minLength={12}
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="••••••••••••"
                 />
               </div>
@@ -252,10 +252,10 @@ export default function RegisterPage() {
 
           {/* Seção 2: Contatos */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-semibold font-display text-ink mb-4">Telefones e Comunicação</h2>
+            <h2 className="section-title mb-4">Telefones e Comunicação</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="phonePrimary">
+                <label className="field-label" htmlFor="phonePrimary">
                   Telefone Principal (com DDD) *
                 </label>
                 <input
@@ -265,13 +265,13 @@ export default function RegisterPage() {
                   required
                   value={formData.phonePrimary}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="+5562999990000"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="whatsapp">
+                <label className="field-label" htmlFor="whatsapp">
                   WhatsApp (com DDD)
                 </label>
                 <input
@@ -280,13 +280,13 @@ export default function RegisterPage() {
                   type="text"
                   value={formData.whatsapp}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="+5562999990000"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="preferredChannel">
+                <label className="field-label" htmlFor="preferredChannel">
                   Canal de Notificação Preferido
                 </label>
                 <select
@@ -294,7 +294,7 @@ export default function RegisterPage() {
                   name="preferredChannel"
                   value={formData.preferredChannel}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                 >
                   <option value="WHATSAPP">WhatsApp</option>
                   <option value="EMAIL">E-mail</option>
@@ -303,7 +303,7 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="birthDate">
+                <label className="field-label" htmlFor="birthDate">
                   Data de Nascimento
                 </label>
                 <input
@@ -312,7 +312,7 @@ export default function RegisterPage() {
                   type="date"
                   value={formData.birthDate}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                 />
               </div>
             </div>
@@ -320,10 +320,10 @@ export default function RegisterPage() {
 
           {/* Seção 3: Contato de Emergência */}
           <div className="border-b border-line pb-6">
-            <h2 className="text-base font-semibold font-display text-ink mb-4">Contato de Emergência</h2>
+            <h2 className="section-title mb-4">Contato de Emergência</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="emergencyName">
+                <label className="field-label" htmlFor="emergencyName">
                   Nome do Contato
                 </label>
                 <input
@@ -332,13 +332,13 @@ export default function RegisterPage() {
                   type="text"
                   value={formData.emergencyName}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="Nome do parente"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="emergencyRelationship">
+                <label className="field-label" htmlFor="emergencyRelationship">
                   Parentesco
                 </label>
                 <input
@@ -347,13 +347,13 @@ export default function RegisterPage() {
                   type="text"
                   value={formData.emergencyRelationship}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="Ex: Cônjuge, Mãe, Irmão"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-ink mb-1" htmlFor="emergencyPhone">
+                <label className="field-label" htmlFor="emergencyPhone">
                   Telefone de Emergência
                 </label>
                 <input
@@ -362,7 +362,7 @@ export default function RegisterPage() {
                   type="text"
                   value={formData.emergencyPhone}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                  className="input"
                   placeholder="+5562988880000"
                 />
               </div>
@@ -371,15 +371,15 @@ export default function RegisterPage() {
 
           {/* Consentimento de Menor de Idade (LGPD Art. 14) */}
           <div className="border-b border-line pb-6 space-y-4">
-            <label className="flex items-start space-x-3 cursor-pointer">
+            <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 name="isMinor"
                 checked={formData.isMinor}
                 onChange={handleChange}
-                className="mt-1 h-5 w-5 text-primary rounded border-field-border focus:ring-primary"
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[4px] border-field-border accent-[var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
-              <span className="text-sm font-semibold text-ink">
+              <span className="text-sm font-medium text-ink">
                 Sou menor de 18 anos (requer ciência e consentimento de responsável legal)
               </span>
             </label>
@@ -387,7 +387,7 @@ export default function RegisterPage() {
             {formData.isMinor && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
                 <div>
-                  <label className="block text-sm font-semibold text-ink mb-1" htmlFor="guardianName">
+                  <label className="field-label" htmlFor="guardianName">
                     Nome do Responsável Legal *
                   </label>
                   <input
@@ -397,13 +397,13 @@ export default function RegisterPage() {
                     required={formData.isMinor}
                     value={formData.guardianName}
                     onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                    className="input"
                     placeholder="Nome completo do pai, mãe ou tutor"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-ink mb-1" htmlFor="guardianPhone">
+                  <label className="field-label" htmlFor="guardianPhone">
                     Telefone do Responsável (com DDD) *
                   </label>
                   <input
@@ -413,7 +413,7 @@ export default function RegisterPage() {
                     required={formData.isMinor}
                     value={formData.guardianPhone}
                     onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:ring-2 focus:ring-primary min-h-touch"
+                    className="input"
                     placeholder="+5562999990000"
                   />
                 </div>
@@ -423,14 +423,14 @@ export default function RegisterPage() {
 
           {/* Termos de Privacidade e Consentimento LGPD */}
           <div className="pt-2">
-            <label className="flex items-start space-x-3 cursor-pointer">
+            <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 name="termsAccepted"
                 required
                 checked={formData.termsAccepted}
                 onChange={handleChange}
-                className="mt-1 h-5 w-5 text-primary rounded border-field-border focus:ring-primary"
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[4px] border-field-border accent-[var(--color-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
               <span className="text-sm text-ink-muted leading-relaxed">
                 Concordo em disponibilizar meus dados para fins exclusivos de escala e organização dos ministérios da igreja, em conformidade com a Lei Geral de Proteção de Dados (LGPD).
@@ -441,16 +441,16 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-primary text-on-primary font-semibold rounded-control hover:opacity-95 transition-opacity disabled:opacity-50 min-h-touch text-base"
+            className="btn btn-primary w-full"
           >
             {loading ? 'Enviando cadastro...' : 'Enviar cadastro para aprovação'}
           </button>
         </form>
 
         <div className="mt-6 pt-6 border-t border-line text-center">
-          <p className="text-sm text-ink-muted">
+          <p className="meta-text">
             Já possui cadastro aprovado?{' '}
-            <Link href="/login" className="font-semibold text-primary hover:underline">
+            <Link href="/login" className="font-medium text-ink underline underline-offset-2">
               Fazer login
             </Link>
           </p>

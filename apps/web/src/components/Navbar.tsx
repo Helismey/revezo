@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MenuItem, MenuBadgeCounts } from '@revezo/domain';
@@ -22,6 +22,8 @@ import {
   ArrowsLeftRight,
   ChartBar,
   Church,
+  DotsThree,
+  SignOut,
   type IconProps,
 } from './Icons';
 
@@ -58,6 +60,66 @@ interface NavbarProps {
   onLogout: () => Promise<void>;
 }
 
+function formatRole(role: string) {
+  switch (role) {
+    case 'ADMIN_MASTER':
+      return 'Administrador';
+    case 'PASTOR':
+      return 'Pastor Master';
+    case 'ELDER':
+      return 'Ancião';
+    case 'MANAGER':
+      return 'Gestor';
+    default:
+      return 'Voluntário';
+  }
+}
+
+/** Quantidade de abas visíveis na barra conforme a largura; o excedente vai para o menu Mais. */
+function visibleCountForWidth(width: number): number {
+  if (width >= 1280) return 7;
+  if (width >= 1024) return 5;
+  return 3;
+}
+
+/**
+ * Menu flutuante acessível: aria-expanded, Esc fecha e devolve o foco ao gatilho,
+ * clique fora fecha.
+ */
+function useFloatingMenu() {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [open]);
+
+  return { open, setOpen, close, rootRef, triggerRef };
+}
+
 export function Navbar({
   churchName,
   currentChurch,
@@ -70,21 +132,16 @@ export function Navbar({
   onLogout,
 }: NavbarProps) {
   const pathname = usePathname();
+  const [visibleCount, setVisibleCount] = useState(3);
+  const moreMenu = useFloatingMenu();
+  const accountMenu = useFloatingMenu();
 
-  const formatRole = (role: string) => {
-    switch (role) {
-      case 'ADMIN_MASTER':
-        return 'Administrador';
-      case 'PASTOR':
-        return 'Pastor Master';
-      case 'ELDER':
-        return 'Ancião';
-      case 'MANAGER':
-        return 'Gestor';
-      default:
-        return 'Voluntário';
-    }
-  };
+  useEffect(() => {
+    const update = () => setVisibleCount(visibleCountForWidth(window.innerWidth));
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   const getBadgeValue = (badgeKind?: string): number | undefined => {
     if (badgeKind === 'pending-approvals') return badgeCounts.pendingApprovals;
@@ -93,147 +150,160 @@ export function Navbar({
     return undefined;
   };
 
-  const meuEspacoItems = items.filter((i) => i.group === 'meu-espaco');
-  const gestaoItems = items.filter((i) => i.group === 'gestao');
-  const administracaoItems = items.filter((i) => i.group === 'administracao');
+  // Mantém a ordem dos grupos: meu espaço, gestão e administração
+  const orderedItems = [
+    ...items.filter((i) => i.group === 'meu-espaco'),
+    ...items.filter((i) => i.group === 'gestao'),
+    ...items.filter((i) => i.group === 'administracao'),
+  ];
+  const visibleItems = orderedItems.slice(0, visibleCount);
+  const overflowItems = orderedItems.slice(visibleCount);
+  const overflowBadgeSum = overflowItems.reduce((acc, item) => acc + (getBadgeValue(item.badge) ?? 0), 0);
+  const overflowActive = overflowItems.some((item) => item.href === pathname);
+
+  const initial = userName.trim().charAt(0).toUpperCase() || '?';
+
+  const handleLogoutSubmit = async () => {
+    clearClientUserCache();
+    if (isCapacitorNative()) {
+      try {
+        await removeSecureToken();
+      } catch {
+        // Ignora falha de limpeza local
+      }
+    }
+  };
 
   return (
-    <>
-      {/* Barra superior fixa desktop e mobile */}
-      <header className="sticky top-0 z-40 bg-surface border-b border-line shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Link href="/" className="flex items-center shrink-0" title="Revezo — Início">
-              <Logo type="icon" variant="light" className="h-8 w-auto hover:opacity-85 transition-opacity" />
-            </Link>
-            <div className="h-6 w-px bg-line hidden sm:block" />
-            <div>
-              <ChurchSelector
-                currentChurch={currentChurch || { id: '', name: churchName, slug: '' }}
-                availableChurches={availableChurches}
-                canSwitch={canSwitchChurch}
-              />
-              <span className="text-xs text-ink-muted block mt-0.5">Escala de Voluntários</span>
-            </div>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-line bg-surface">
+      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
+        <Link href="/" className="flex shrink-0 items-center rounded-control" title="Revezo — Início">
+          <Logo type="icon" variant="light" className="h-8 w-auto" />
+        </Link>
 
-          <div className="flex items-center space-x-4">
-            <div className="text-right hidden sm:block">
-              <span className="block text-sm font-semibold text-ink leading-tight">{userName}</span>
-              <span className="text-xs text-ink-muted font-semibold">
-                {formatRole(userRole)}
-              </span>
+        {/* Abas de navegação (desktop) */}
+        <nav aria-label="Navegação principal" className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-4 md:flex lg:gap-6">
+          {visibleItems.map((item) => (
+            <NavTab
+              key={item.id}
+              item={item}
+              active={pathname === item.href}
+              badgeCount={getBadgeValue(item.badge)}
+            />
+          ))}
+
+          {overflowItems.length > 0 && (
+            <div ref={moreMenu.rootRef} className="relative flex items-stretch">
+              <button
+                ref={moreMenu.triggerRef}
+                type="button"
+                className="tab"
+                aria-expanded={moreMenu.open}
+                aria-haspopup="menu"
+                aria-controls="menu-mais"
+                aria-current={overflowActive ? 'page' : undefined}
+                onClick={() => {
+                  accountMenu.close();
+                  moreMenu.setOpen((v) => !v);
+                }}
+              >
+                <DotsThree size={20} weight={moreMenu.open || overflowActive ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                <span>Mais</span>
+                {overflowBadgeSum > 0 && <span className="badge-count tabular-nums">{overflowBadgeSum}</span>}
+              </button>
+
+              {moreMenu.open && (
+                <div id="menu-mais" role="menu" aria-label="Mais opções de navegação" className="menu-panel absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 p-2">
+                  {overflowItems.map((item) => {
+                    const active = pathname === item.href;
+                    const badge = getBadgeValue(item.badge);
+                    const Icon = ICON_MAP[item.icon] ?? House;
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        role="menuitem"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={moreMenu.close}
+                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-control px-3 py-2 text-sm transition-colors hover:bg-surface-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                          active ? 'font-semibold text-ink' : 'font-medium text-body'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                          {item.label}
+                        </span>
+                        {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <form
-              action={onLogout}
-              onSubmit={async () => {
-                clearClientUserCache();
-                if (isCapacitorNative()) {
-                  try {
-                    await removeSecureToken();
-                  } catch {
-                    // Ignora falha de limpeza local
-                  }
-                }
+          )}
+        </nav>
+
+        {/* Congregação e conta */}
+        <div className="ml-auto flex min-w-0 items-center gap-3 md:ml-0">
+          <ChurchSelector
+            currentChurch={currentChurch || { id: '', name: churchName, slug: '' }}
+            availableChurches={availableChurches}
+            canSwitch={canSwitchChurch}
+          />
+
+          <div ref={accountMenu.rootRef} className="relative shrink-0">
+            <button
+              ref={accountMenu.triggerRef}
+              type="button"
+              className="btn-icon"
+              aria-label="Menu da conta"
+              aria-expanded={accountMenu.open}
+              aria-haspopup="menu"
+              aria-controls="menu-conta"
+              onClick={() => {
+                moreMenu.close();
+                accountMenu.setOpen((v) => !v);
               }}
             >
-              <button
-                type="submit"
-                className="text-xs font-semibold px-3 py-2 rounded-control border border-line text-ink-muted hover:text-danger hover:border-danger transition-colors min-h-touch flex items-center"
-              >
-                Sair
-              </button>
-            </form>
+              <span aria-hidden="true" className="text-sm font-semibold">
+                {initial}
+              </span>
+            </button>
+
+            {accountMenu.open && (
+              <div id="menu-conta" role="menu" aria-label="Conta" className="menu-panel absolute right-0 top-full z-50 mt-2 w-64 p-2">
+                <div className="px-3 py-2">
+                  <span className="block truncate text-sm font-semibold text-ink">{userName}</span>
+                  <span className="meta-text">{formatRole(userRole)}</span>
+                </div>
+                <div className="divider my-1" />
+                <form action={onLogout} onSubmit={handleLogoutSubmit}>
+                  <button
+                    type="submit"
+                    role="menuitem"
+                    className="flex min-h-[44px] w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+                  >
+                    <SignOut size={20} weight="regular" className="h-5 w-5" aria-hidden="true" />
+                    Sair
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
         </div>
-      </header>
-
-      {/* Barra lateral desktop */}
-      <aside className="hidden md:flex flex-col w-64 fixed left-0 top-16 bottom-0 bg-surface border-r border-line p-4 overflow-y-auto">
-        {meuEspacoItems.length > 0 && (
-          <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
-              Meu espaço
-            </span>
-            <div className="space-y-1">
-              {meuEspacoItems.map((item) => (
-                <NavItem key={item.id} item={item} active={pathname === item.href} badgeCount={getBadgeValue(item.badge)} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {gestaoItems.length > 0 && (
-          <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
-              Gestão
-            </span>
-            <div className="space-y-1">
-              {gestaoItems.map((item) => (
-                <NavItem key={item.id} item={item} active={pathname === item.href} badgeCount={getBadgeValue(item.badge)} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {administracaoItems.length > 0 && (
-          <div className="mb-6">
-            <span className="text-xs font-semibold text-ink-muted px-3 mb-2 block">
-              Administração
-            </span>
-            <div className="space-y-1">
-              {administracaoItems.map((item) => (
-                <NavItem key={item.id} item={item} active={pathname === item.href} badgeCount={getBadgeValue(item.badge)} />
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="mt-auto pt-6 border-t border-line/60 flex items-center justify-between px-3 text-ink-muted">
-          <Link href="/" className="inline-flex items-center hover:opacity-80 transition-opacity">
-            <Logo type="full" variant="light" className="h-5 w-auto" />
-          </Link>
-          <span className="text-xs text-ink-muted font-mono">v0.1</span>
-        </div>
-      </aside>
-    </>
+      </div>
+    </header>
   );
 }
 
-function NavItem({ item, active, badgeCount }: { item: MenuItem; active: boolean; badgeCount?: number }) {
+function NavTab({ item, active, badgeCount }: { item: MenuItem; active: boolean; badgeCount?: number }) {
   const IconComponent = ICON_MAP[item.icon] ?? House;
 
   return (
-    <Link
-      href={item.href}
-      aria-current={active ? 'page' : undefined}
-      className={`flex items-center justify-between px-3 py-2.5 rounded-control text-sm font-medium transition-colors ${
-        active
-          ? 'bg-primary/10 text-primary border-l-4 border-primary font-semibold'
-          : 'text-ink hover:bg-bg hover:text-ink'
-      }`}
-    >
-      <div className="flex items-center space-x-3">
-        <IconComponent
-          size={20}
-          weight={active ? 'fill' : 'regular'}
-          className={`w-5 h-5 ${active ? 'text-primary' : 'text-ink-muted'}`}
-        />
-        <span>{item.label}</span>
-      </div>
-
-      {badgeCount !== undefined && badgeCount > 0 && (
-        <span
-          className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
-            item.badge === 'open-slots'
-              ? 'bg-warning text-ink'
-              : item.badge === 'pending-approvals'
-              ? 'bg-info-soft text-primary'
-              : 'bg-warning-soft text-warning-ink'
-          }`}
-        >
-          {badgeCount}
-        </span>
-      )}
+    <Link href={item.href} aria-current={active ? 'page' : undefined} className="tab whitespace-nowrap">
+      <IconComponent size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+      <span>{item.label}</span>
+      {badgeCount !== undefined && badgeCount > 0 && <span className="badge-count tabular-nums">{badgeCount}</span>}
     </Link>
   );
 }
