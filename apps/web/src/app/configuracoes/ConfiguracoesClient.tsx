@@ -78,93 +78,103 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
     <div className="max-w-2xl space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
 
-      <div className="bg-surface rounded-surface border border-line p-6 shadow-sm">
-        <h2 className="font-display font-semibold text-xl text-ink mb-4">Identidade Visual da Igreja</h2>
-        <p className="text-sm text-ink-muted mb-6">
+      <div className="card p-6">
+        <h2 className="section-title mb-2">Identidade Visual da Igreja</h2>
+        <p className="meta-text mb-6">
           Personalize o nome e as cores principais do sistema. As cores de sinalização (sucesso, erro, advertência) permanecem fixas para garantir clareza e acessibilidade.
         </p>
 
         <form onSubmit={handleSave} className="space-y-6">
           <div>
-            <label className="block text-xs font-semibold text-ink-muted mb-1">
+            <label htmlFor="igreja-nome" className="field-label">
               Nome da Igreja *
             </label>
             <input
+              id="igreja-nome"
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-sm text-ink min-h-touch"
+              className="input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink-muted mb-1">
+            <label htmlFor="igreja-logo" className="field-label">
               URL da Logomarca (opcional)
             </label>
             <input
+              id="igreja-logo"
               type="url"
               placeholder="https://sua-igreja.com/logo.png"
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-sm text-ink min-h-touch"
+              className="input"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-ink-muted mb-1">
+              <label htmlFor="igreja-cor-primaria" className="field-label">
                 Cor Primária da Igreja (Hexadecimal) *
               </label>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label="Selecionar cor primária"
                   value={primaryColor}
                   onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="w-10 h-10 rounded border border-field-border cursor-pointer p-0.5"
+                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 />
                 <input
+                  id="igreja-cor-primaria"
                   type="text"
                   required
                   maxLength={7}
                   value={primaryColor}
                   onChange={(e) => setPrimaryColor(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink font-mono"
+                  className="input flex-1 tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-muted mb-1">
+              <label htmlFor="igreja-cor-secundaria" className="field-label">
                 Cor Secundária (Destaque) *
               </label>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label="Selecionar cor secundária"
                   value={secondaryColor}
                   onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="w-10 h-10 rounded border border-field-border cursor-pointer p-0.5"
+                  className="h-14 w-14 shrink-0 cursor-pointer rounded-control border border-field-border bg-surface p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 />
                 <input
+                  id="igreja-cor-secundaria"
                   type="text"
                   required
                   maxLength={7}
                   value={secondaryColor}
                   onChange={(e) => setSecondaryColor(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink font-mono"
+                  className="input flex-1 tabular-nums"
                 />
               </div>
             </div>
           </div>
 
-          {/* Verificador de Acessibilidade e Contraste WCAG 2.1 */}
-          <div className="p-4 bg-bg rounded-control border border-line space-y-2">
-            <span className="text-xs font-medium text-ink block">
+          {/* Verificador de acessibilidade e contraste WCAG 2.1 */}
+          <div className="panel-soft space-y-2 p-4">
+            <span className="block text-sm font-medium text-ink">
               Verificador de Acessibilidade (WCAG AA)
             </span>
-            <p className="text-xs text-ink-muted">
+            <p className="meta-text">
               Razão de contraste com texto branco:{' '}
-              <strong className={contrastReport.passesWhiteText ? 'text-success' : 'text-danger'}>
+              <strong
+                className={`font-semibold tabular-nums ${
+                  contrastReport.passesWhiteText ? 'text-success-ink' : 'text-danger-ink'
+                }`}
+              >
                 {contrastReport.contrastWithWhite}:1
               </strong>{' '}
               (Mínimo exigido: 4.5:1)
@@ -180,7 +190,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
                   <button
                     type="button"
                     onClick={() => setPrimaryColor(contrastReport.suggestedHex!)}
-                    className="mt-2 text-xs font-semibold text-primary underline"
+                    className="btn btn-ghost btn-sm mt-2 underline"
                   >
                     Aplicar tom acessível sugerido ({contrastReport.suggestedHex})
                   </button>
@@ -189,23 +199,19 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
             )}
 
             {/* Pré-visualização ao vivo */}
-            <div className="pt-3 flex items-center space-x-3">
-              <span className="text-xs text-ink-muted">Prévia do Botão:</span>
-              <button
-                type="button"
+            <div className="flex items-center gap-3 pt-3">
+              <span className="meta-text">Prévia do Botão:</span>
+              <span
+                aria-hidden="true"
                 style={{ backgroundColor: primaryColor }}
-                className="px-4 py-2 text-white font-semibold text-xs rounded-control shadow-sm"
+                className="btn btn-sm pointer-events-none text-white"
               >
                 Confirmar Presença
-              </button>
+              </span>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 px-4 bg-primary text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch disabled:opacity-50"
-          >
+          <button type="submit" disabled={loading} className="btn btn-primary w-full">
             {loading ? 'Salvando...' : 'Salvar Alterações'}
           </button>
         </form>

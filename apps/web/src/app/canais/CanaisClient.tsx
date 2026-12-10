@@ -120,105 +120,98 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
     }
   };
 
+  const whatsappOn = flags['whatsapp_enabled'] ?? true;
+  const smsOn = flags['sms_enabled'] ?? false;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {message && <AlertBanner type={message.type} message={message.text} />}
 
-      {/* Cartões de Status dos Canais e Feature Flags */}
+      {/* Cartões de status dos canais e feature flags */}
       <section className="space-y-4">
-        <h2 className="font-display font-semibold text-xl text-ink">Status dos Canais e Controle de Recursos</h2>
+        <h2 className="section-title">Status dos Canais e Controle de Recursos</h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* E-mail */}
-          <div className="bg-surface rounded-surface border border-line p-5 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <EnvelopeSimple size={24} className="text-primary flex-shrink-0" />
-                <h3 className="font-semibold text-ink text-base">E-mail (Resend / SMTP)</h3>
+          <div className="card space-y-3 p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <EnvelopeSimple size={24} className="flex-shrink-0 text-ink" />
+                <h3 className="text-base font-semibold text-ink">E-mail (Resend / SMTP)</h3>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
-                Canal Ativo
-              </span>
+              <span className="badge-soft shrink-0">Canal Ativo</span>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">
+            <p className="meta-text leading-relaxed">
               Canal primário estável e gratuito. Utilizado como fallback padrão para voluntários com endereço de e-mail.
             </p>
           </div>
 
           {/* Web Push */}
-          <div className="bg-surface rounded-surface border border-line p-5 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <Bell size={24} className="text-primary flex-shrink-0" />
-                <h3 className="font-semibold text-ink text-base">Web Push (Navegador e PWA)</h3>
+          <div className="card space-y-3 p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Bell size={24} className="flex-shrink-0 text-ink" />
+                <h3 className="text-base font-semibold text-ink">Web Push (Navegador e PWA)</h3>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
-                Canal Ativo
-              </span>
+              <span className="badge-soft shrink-0">Canal Ativo</span>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">
+            <p className="meta-text leading-relaxed">
               Notificações diretas na tela do celular para voluntários que autorizarem alertas no navegador ou no PWA.
             </p>
           </div>
 
           {/* WhatsApp */}
-          <div className="bg-surface rounded-surface border border-line p-5 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <WhatsappLogo size={24} className="text-primary flex-shrink-0" />
-                <h3 className="font-semibold text-ink text-base">WhatsApp (Adaptador Plugável)</h3>
+          <div className="card space-y-3 p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <WhatsappLogo size={24} className="flex-shrink-0 text-ink" />
+                <h3 className="text-base font-semibold text-ink">WhatsApp (Adaptador Plugável)</h3>
               </div>
               <button
                 type="button"
+                aria-pressed={whatsappOn}
                 disabled={savingFlag === 'whatsapp_enabled'}
-                onClick={() => handleToggleFlag('whatsapp_enabled', flags['whatsapp_enabled'] ?? true)}
-                className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors min-h-touch ${
-                  (flags['whatsapp_enabled'] ?? true)
-                    ? 'bg-success text-white hover:opacity-95'
-                    : 'bg-bg text-ink-muted border border-line'
-                }`}
+                onClick={() => handleToggleFlag('whatsapp_enabled', whatsappOn)}
+                className={`btn btn-sm btn-pill shrink-0 ${whatsappOn ? 'btn-primary' : 'btn-secondary'}`}
               >
-                {(flags['whatsapp_enabled'] ?? true) ? 'Habilitado' : 'Desabilitado'}
+                {whatsappOn ? 'Habilitado' : 'Desabilitado'}
               </button>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">
+            <p className="meta-text leading-relaxed">
               Dispara mensagens formatadas com link direto de confirmação. Desative a flag a qualquer momento sem necessidade de novo deploy.
             </p>
           </div>
 
           {/* SMS */}
-          <div className="bg-surface rounded-surface border border-line p-5 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <Phone size={24} className="text-primary flex-shrink-0" />
-                <h3 className="font-semibold text-ink text-base">SMS</h3>
+          <div className="card space-y-3 p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Phone size={24} className="flex-shrink-0 text-ink" />
+                <h3 className="text-base font-semibold text-ink">SMS</h3>
               </div>
               <button
                 type="button"
+                aria-pressed={smsOn}
                 disabled={savingFlag === 'sms_enabled'}
                 onClick={() => handleToggleFlag('sms_enabled', flags['sms_enabled'] ?? false)}
-                className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors min-h-touch ${
-                  flags['sms_enabled']
-                    ? 'bg-success text-white hover:opacity-95'
-                    : 'bg-bg text-ink-muted border border-line'
-                }`}
+                className={`btn btn-sm btn-pill shrink-0 ${smsOn ? 'btn-primary' : 'btn-secondary'}`}
               >
-                {flags['sms_enabled'] ? 'Habilitado' : 'Desabilitado'}
+                {smsOn ? 'Habilitado' : 'Desabilitado'}
               </button>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">
+            <p className="meta-text leading-relaxed">
               Desativado por padrão conforme diretriz de custo zero do projeto (Regra 01). Ative apenas se contratar provedor de SMS dedicado.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Disparo Manual de Lembretes & Teste de Canais */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Acionador de Cron */}
-        <div className="bg-surface rounded-surface border border-line p-5 space-y-4 shadow-sm">
-          <h3 className="font-semibold text-ink text-base">Rotina Automática de Lembretes (D-7, D-2 e D-1)</h3>
-          <p className="text-xs text-ink-muted leading-relaxed">
+      {/* Disparo manual de lembretes e teste de canais */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {/* Acionador de cron */}
+        <div className="card space-y-4 p-6">
+          <h3 className="text-base font-semibold text-ink">Rotina Automática de Lembretes (D-7, D-2 e D-1)</h3>
+          <p className="meta-text leading-relaxed">
             A rotina diária verifica todas as escalas que acontecem nos próximos dias e dispara os lembretes pendentes respeitando a idempotência.
           </p>
 
@@ -226,31 +219,32 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
             type="button"
             disabled={runningCron}
             onClick={handleRunRemindersCronNow}
-            className="px-4 py-2.5 bg-primary text-white font-semibold rounded-control text-sm hover:opacity-95 disabled:opacity-50 min-h-touch inline-flex items-center justify-center transition-colors"
+            className="btn btn-primary"
           >
             {runningCron ? (
               'Processando lembretes...'
             ) : (
               <>
-                <Sparkle size={16} className="mr-1.5" /> Executar rotina de lembretes agora
+                <Sparkle size={16} /> Executar rotina de lembretes agora
               </>
             )}
           </button>
         </div>
 
-        {/* Formulário de Teste de Disparo */}
-        <div className="bg-surface rounded-surface border border-line p-5 space-y-4 shadow-sm">
-          <h3 className="font-semibold text-ink text-base">Disparar Teste de Notificação</h3>
-          <form onSubmit={handleSendTest} className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Formulário de teste de disparo */}
+        <div className="card space-y-4 p-6">
+          <h3 className="text-base font-semibold text-ink">Disparar Teste de Notificação</h3>
+          <form onSubmit={handleSendTest} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-ink-muted mb-1">
+                <label htmlFor="teste-canal" className="field-label">
                   Canal
                 </label>
                 <select
+                  id="teste-canal"
                   value={testChannel}
                   onChange={(e) => setTestChannel(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink min-h-touch"
+                  className="input"
                 >
                   <option value="EMAIL">E-mail</option>
                   <option value="WHATSAPP">WhatsApp</option>
@@ -260,13 +254,14 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-muted mb-1">
+                <label htmlFor="teste-destinatario" className="field-label">
                   Destinatário de Teste
                 </label>
                 <select
+                  id="teste-destinatario"
                   value={testUserId}
                   onChange={(e) => setTestUserId(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink min-h-touch"
+                  className="input"
                 >
                   {activeUsers.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -277,63 +272,51 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={sendingTest}
-              className="px-4 py-2 bg-bg border border-line text-ink font-semibold rounded-control text-sm hover:bg-surface disabled:opacity-50 min-h-touch inline-flex items-center justify-center transition-colors"
-            >
+            <button type="submit" disabled={sendingTest} className="btn btn-secondary">
               {sendingTest ? 'Enviando teste...' : 'Enviar mensagem de teste'}
             </button>
           </form>
         </div>
       </div>
 
-      {/* Histórico Recente de Entregas (NotificationLog) */}
-      <section className="space-y-3">
-        <h3 className="font-semibold text-ink text-base">Últimas Notificações Registradas</h3>
-        <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+      {/* Histórico recente de entregas (NotificationLog) */}
+      <section className="space-y-4">
+        <h2 className="section-title">Últimas Notificações Registradas</h2>
+        <div className="card overflow-hidden">
           {recentLogs.length === 0 ? (
-            <div className="p-8 text-center text-ink-muted text-sm">
+            <div className="meta-text p-8 text-center">
               Nenhuma notificação registrada recentemente.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-bg text-ink-muted text-xs">
+                <thead className="border-b border-line text-sm text-ink-muted">
                   <tr>
-                    <th className="px-4 py-3">Data e Hora</th>
-                    <th className="px-4 py-3">Canal</th>
-                    <th className="px-4 py-3">Tipo</th>
-                    <th className="px-4 py-3">Destinatário</th>
-                    <th className="px-4 py-3">Escala / Alvo</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Data e Hora</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Canal</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Tipo</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Destinatário</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Escala / Alvo</th>
+                    <th scope="col" className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line-soft">
                   {recentLogs.map((log) => {
                     const date = new Date(log.sentAt);
                     return (
-                      <tr key={log.id} className="hover:bg-bg/50">
-                        <td className="px-4 py-3 font-mono text-xs text-ink-muted whitespace-nowrap">
+                      <tr key={log.id}>
+                        <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-ink-muted">
                           {date.toLocaleDateString('pt-BR')} {date.toLocaleTimeString('pt-BR')}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-xs text-ink">{log.channel}</td>
-                        <td className="px-4 py-3 text-xs text-ink font-mono">{log.kind}</td>
-                        <td className="px-4 py-3 text-xs text-ink">
-                          <span className="block font-semibold">{log.recipientName}</span>
-                          <span className="text-[11px] text-ink-muted">{log.recipientContact}</span>
+                        <td className="px-4 py-3 text-sm font-medium text-ink">{log.channel}</td>
+                        <td className="px-4 py-3 text-sm text-ink">{log.kind}</td>
+                        <td className="px-4 py-3 text-sm text-ink">
+                          <span className="block font-medium">{log.recipientName}</span>
+                          <span className="meta-text">{log.recipientContact}</span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-ink-muted">{log.slotDescription}</td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span
-                            className={`text-[10px] font-medium px-2 py-0.5 rounded ${
-                              log.success
-                                ? 'bg-success-soft text-success-ink'
-                                : 'bg-danger-soft text-danger-ink'
-                            }`}
-                          >
-                            {log.success ? 'Entregue' : 'Falha'}
-                          </span>
+                        <td className="px-4 py-3 text-sm text-ink-muted">{log.slotDescription}</td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <span className="badge-soft">{log.success ? 'Entregue' : 'Falha'}</span>
                         </td>
                       </tr>
                     );
