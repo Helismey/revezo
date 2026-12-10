@@ -429,6 +429,15 @@ describe('Cobertura Exaustiva de Hierarquia, Escopo Multi-Departamento (departme
     departmentMemberships: [],
   };
 
+  const adminSemVinculo: UserContext = {
+    id: 'admin-x',
+    globalRole: 'ADMIN_MASTER',
+    status: 'ACTIVE',
+    churchId: null,
+    pastorChurchIds: [],
+    departmentMemberships: [],
+  };
+
   const elder: UserContext = {
     id: 'elder-1',
     globalRole: 'ELDER',
@@ -494,8 +503,28 @@ describe('Cobertura Exaustiva de Hierarquia, Escopo Multi-Departamento (departme
   });
 
   it('valida escopo de PASTOR e promoção de outros usuários até PASTOR', () => {
-    // Pastor com lista vazia não sofre bloqueio de escopo por lista
-    expect(can(pastorSemLista, 'program:create', { churchId: 'qualquer' })).toBe(true);
+    // Pastor SEM vínculos (lista vazia) não acessa recurso de nenhuma igreja (fail closed)
+    expect(can(pastorSemLista, 'program:create', { churchId: 'qualquer' })).toBe(false);
+    expect(can(pastorSemLista, 'church:settings:update', { churchId: 'c-1' })).toBe(false);
+    // Pastor sem lista definida (undefined) também é negado
+    const pastorSemCampo: UserContext = { id: 'p-3', globalRole: 'PASTOR', status: 'ACTIVE', departmentMemberships: [] };
+    expect(can(pastorSemCampo, 'program:create', { churchId: 'c-1' })).toBe(false);
+    // Sem recurso de igreja, ações não escopadas continuam como antes
+    expect(can(pastorSemLista, 'program:view')).toBe(true);
+
+    // ELDER e USER sem churchId (campo opcional nulo) não acessam recurso de igreja (fail closed)
+    const elderSemIgreja: UserContext = { id: 'e-2', globalRole: 'ELDER', status: 'ACTIVE', churchId: null, departmentMemberships: [] };
+    const userSemIgreja: UserContext = {
+      id: 'u-2', globalRole: 'USER', status: 'ACTIVE', churchId: null,
+      departmentMemberships: [{ departmentId: 'dept-a', role: 'MANAGER' }],
+    };
+    const userSemCampo: UserContext = { id: 'u-3', globalRole: 'USER', status: 'ACTIVE', departmentMemberships: [] };
+    expect(can(elderSemIgreja, 'program:create', { churchId: 'c-1' })).toBe(false);
+    expect(can(userSemIgreja, 'program:create', { churchId: 'c-1', departmentId: 'dept-a' })).toBe(false);
+    expect(can(userSemCampo, 'program:view', { churchId: 'c-1' })).toBe(false);
+    // Igreja correta continua permitida; ADMIN_MASTER segue global
+    expect(can(elder, 'program:create', { churchId: 'c-1' })).toBe(true);
+    expect(can(adminSemVinculo, 'program:create', { churchId: 'qualquer' })).toBe(true);
 
     // Pastor pode promover outro usuário para ELDER ou PASTOR, mas não ADMIN_MASTER
     expect(can(pastorComIgrejas, 'profile:update:other', { targetUserId: 'outro', newRole: 'ELDER' })).toBe(true);

@@ -78,6 +78,7 @@ export type Action =
   | 'assignment:view:department'
   | 'assignment:view:own'
   | 'schedule:approve'
+  | 'swap:approve'
   // Disponibilidade
   | 'availability:manage:own'
   // Multi-Igreja, Gestão Pastoral e Configurações
@@ -142,22 +143,36 @@ export function can(
     return false;
   }
 
-  // 3. Verificação de Escopo de Igreja (Anti-IDOR)
-  // Usuários com igreja única (ELDER e USER) só podem acessar recursos da sua própria igreja
+  // 2.1 Aprovação/rejeição de trocas (Q-17/M-06, ADR-012 + ADR-016): decisão fechada por escopo.
+  // Fail closed: exige departamento; Pastor/Ancião só aprovam dentro da própria igreja, e a igreja
+  // do recurso e a do usuário precisam existir (departamento ou usuário sem igreja => negado).
+  if (action === 'swap:approve') {
+    if (!resource?.departmentId) return false;
+    if (user.globalRole === 'PASTOR') {
+      return !!resource.churchId && !!user.pastorChurchIds?.includes(resource.churchId);
+    }
+    if (user.globalRole === 'ELDER') {
+      return !!resource.churchId && !!user.churchId && user.churchId === resource.churchId;
+    }
+    if (resource.churchId && user.churchId && resource.churchId !== user.churchId) return false;
+    return user.departmentMemberships.some(
+      (m) => m.departmentId === resource.departmentId && m.role === 'MANAGER'
+    );
+  }
+
+  // 3. Verificação de Escopo de Igreja (Anti-IDOR) — falha fechado:
+  // sem vínculo com a igreja do recurso, nega. Só ADMIN_MASTER (já tratado acima) é global.
+  // Usuários com igreja única (ELDER e USER) só acessam recursos da sua própria igreja;
+  // churchId nulo/ausente significa "sem igreja" e NÃO desliga a checagem.
   if (user.globalRole === 'ELDER' || user.globalRole === 'USER') {
-    if (resource?.churchId && user.churchId && resource.churchId !== user.churchId) {
+    if (resource?.churchId && resource.churchId !== user.churchId) {
       return false;
     }
   }
 
-  // Pastores com congregações atribuídas só podem acessar suas congregações
+  // Pastores só acessam as congregações atribuídas (PastorChurch); sem vínculos, nenhuma.
   if (user.globalRole === 'PASTOR') {
-    if (
-      resource?.churchId &&
-      user.pastorChurchIds &&
-      user.pastorChurchIds.length > 0 &&
-      !user.pastorChurchIds.includes(resource.churchId)
-    ) {
+    if (resource?.churchId && !user.pastorChurchIds?.includes(resource.churchId)) {
       return false;
     }
   }

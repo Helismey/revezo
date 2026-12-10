@@ -7,6 +7,7 @@ import {
   decryptSensitiveJson,
   decryptEmergencyContact,
   decryptOptionalString,
+  getFieldDecryptionKeys,
 } from '@revezo/domain';
 import { PerfilClient } from './PerfilClient';
 
@@ -39,7 +40,7 @@ export default async function PerfilPage() {
     redirect('/login');
   }
 
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || process.env.AUTH_SECRET || null;
+  const encryptionKey = getFieldDecryptionKeys();
   const decryptedAddress = decryptSensitiveJson<Record<string, string>>(user.address, encryptionKey);
   const decryptedEmergencyContact = decryptEmergencyContact(user.emergencyContact, encryptionKey);
   const decryptedNotes = decryptOptionalString(user.notes, encryptionKey);

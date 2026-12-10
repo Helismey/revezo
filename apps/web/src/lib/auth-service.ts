@@ -11,6 +11,7 @@ import {
   verifyTotp,
   encryptField,
   decryptField,
+  getFieldEncryptionKey,
   encryptSensitiveJson,
   encryptEmergencyContact,
   encryptOptionalString,
@@ -293,13 +294,10 @@ export const getCurrentUserContext = cache(async function getCurrentUserContext(
       },
     });
 
+    // Falha fechado: sessão de usuário que não existe mais no banco não gera contexto
+    // (um contexto sem churchId/vínculos desligaria a checagem de escopo por igreja).
     if (!dbUser) {
-      return {
-        id: session.userId,
-        globalRole: session.globalRole,
-        status: session.status,
-        departmentMemberships: [],
-      };
+      return null;
     }
 
     return {
@@ -314,12 +312,9 @@ export const getCurrentUserContext = cache(async function getCurrentUserContext(
       })),
     };
   } catch {
-    return {
-      id: session.userId,
-      globalRole: session.globalRole,
-      status: session.status,
-      departmentMemberships: [],
-    };
+    // Falha fechado: erro ao carregar o usuário ⇒ tratado como não autenticado.
+    // Nunca devolver contexto montado só com a sessão (sem churchId, o escopo some).
+    return null;
   }
 });
 
@@ -818,7 +813,7 @@ export async function registerVolunteer(data: RegisterInput, clientIp = '127.0.0
 
   // 3. Hash de senha e criptografia de campos sensíveis (LGPD)
   const passwordHash = hashPassword(data.password);
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || SESSION_SECRET;
+  const encryptionKey = getFieldEncryptionKey({ nonProductionFallback: SESSION_SECRET });
 
   const addressData = data.address
     ? encryptSensitiveJson(data.address, encryptionKey)

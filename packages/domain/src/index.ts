@@ -18,6 +18,7 @@ export * from './authz/scope.js';
 
 // Criptografia
 export * from './crypto/aes.js';
+export * from './crypto/field-key.js';
 
 // Autenticação & Segurança
 export * from './auth/password.js';
@@ -48,3 +49,5 @@ export * from './calendar/ics-generator.js';
 // Segurança Web & OWASP (Regra 12)
 export * from './security/web-security.js';
 
+// Limites de importação de membros (fonte única em @revezo/contracts; reexportado para @revezo/db)
+export { MAX_IMPORT_ROWS } from '@revezo/contracts';
