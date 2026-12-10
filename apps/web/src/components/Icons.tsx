@@ -57,4 +57,4 @@ export { Lock } from '@phosphor-icons/react/dist/ssr/Lock';
 export { Key } from '@phosphor-icons/react/dist/ssr/Key';
 export { WifiSlash } from '@phosphor-icons/react/dist/ssr/WifiSlash';
 export { Printer } from '@phosphor-icons/react/dist/ssr/Printer';
-
+export { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';

@@ -15,3 +15,6 @@ playwright-report
 test-results
 .stryker-tmp
 reports
+
+# Gerado pelo `next dev` com instruções de agente de terceiros (não faz parte do projeto)
+apps/web/AGENTS.md

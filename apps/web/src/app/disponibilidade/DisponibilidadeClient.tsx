@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertBanner } from '@/components/AlertBanner';
+import { useConfirm } from '@/components/Modal';
 import { formatWeekdayPtBr } from '@revezo/domain';
 
 export interface UnavailablePeriodItem {
@@ -29,6 +30,7 @@ export function DisponibilidadeClient({
   initialPreferredWeekdays,
   initialUnavailablePeriods,
 }: DisponibilidadeClientProps) {
+  const { confirm, confirmDialog } = useConfirm();
   const [preferredWeekdays, setPreferredWeekdays] = useState<number[]>(initialPreferredWeekdays);
   const [unavailablePeriods, setUnavailablePeriods] = useState<UnavailablePeriodItem[]>(
     initialUnavailablePeriods
@@ -148,9 +150,12 @@ export function DisponibilidadeClient({
   };
 
   const handleRemovePeriod = async (id: string) => {
-    if (!confirm('Deseja realmente remover este período de ausência?')) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Remover ausência',
+      description: 'Deseja realmente remover este período de ausência?',
+      confirmLabel: 'Remover',
+    });
+    if (!ok) return;
 
     setMessage(null);
     setRemovingPeriodId(id);
@@ -189,6 +194,7 @@ export function DisponibilidadeClient({
   return (
     <div className="space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
+      {confirmDialog}
 
       {/* Seção 1: Dias da Semana Preferidos */}
       <div className="card space-y-4 p-5 sm:p-6">

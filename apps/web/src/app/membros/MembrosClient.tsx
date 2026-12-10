@@ -3,8 +3,8 @@
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
+import { useConfirm } from '@/components/Modal';
 import { maskPhoneNumber, maskEmail } from '@revezo/domain';
-import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import {
   DownloadSimple,
   UploadSimple,
@@ -20,6 +20,7 @@ import {
   CaretLeft,
   UserCircle,
   ArrowsClockwise,
+  MagnifyingGlass,
 } from '@/components/Icons';
 
 export interface MemberListItem {
@@ -75,6 +76,7 @@ export function MembrosClient({
   managedDepartmentIds,
 }: MembrosClientProps) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const [, startTransition] = useTransition();
 
   // Membros em estado reativo
@@ -292,12 +294,15 @@ export function MembrosClient({
   const handleUnlinkDepartment = async (departmentId: string, departmentName: string) => {
     if (!editingMember) return;
 
-    const confirmed = window.confirm(
-      `Tem certeza que deseja desvincular "${editingMember.name}" do departamento "${departmentName}"?\n\n` +
+    const confirmed = await confirm({
+      title: 'Desvincular do departamento',
+      description:
+        `Tem certeza que deseja desvincular "${editingMember.name}" do departamento "${departmentName}"?\n\n` +
         `ATENÇÃO: Todas as escalas futuras deste voluntário no departamento serão reprocessadas automaticamente:\n` +
         `• O sistema tentará alocar o melhor substituto disponível;\n` +
-        `• Caso não haja substituto qualificado, a vaga será aberta em aberto para outros voluntários.`
-    );
+        `• Caso não haja substituto qualificado, a vaga será aberta em aberto para outros voluntários.`,
+      confirmLabel: 'Desvincular',
+    });
     if (!confirmed) return;
 
     setLoading(true);
@@ -410,9 +415,12 @@ export function MembrosClient({
       return;
     }
 
-    const confirmed = window.confirm(
-      `Deseja vincular "${memberName}" como Ancião responsável pela congregação ${currentChurchName || 'atual'}?`
-    );
+    const confirmed = await confirm({
+      title: 'Vincular ancião',
+      description: `Deseja vincular "${memberName}" como Ancião responsável pela congregação ${currentChurchName || 'atual'}?`,
+      confirmLabel: 'Vincular',
+      variant: 'primary',
+    });
     if (!confirmed) return;
 
     setLoading(true);
@@ -579,6 +587,7 @@ export function MembrosClient({
   return (
     <div className="space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
+      {confirmDialog}
 
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
