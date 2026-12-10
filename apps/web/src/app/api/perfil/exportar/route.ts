@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
-import { can, exportMemberData } from '@revezo/domain';
+import { can, exportMemberData, getFieldDecryptionKeys } from '@revezo/domain';
 
 export async function GET() {
   try {
@@ -53,7 +53,7 @@ export async function GET() {
     }
 
     // Geração do arquivo seguro em conformidade com o Art. 18 da LGPD
-    const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || process.env.AUTH_SECRET;
+    const encryptionKey = getFieldDecryptionKeys();
     const exportedPayload = exportMemberData(user as any, encryptionKey);
 
     // Trilha de auditoria

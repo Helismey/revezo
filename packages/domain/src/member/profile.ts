@@ -5,6 +5,7 @@ import {
   decryptSensitiveJson,
   decryptEmergencyContact,
   decryptOptionalString,
+  type DecryptionKeys,
 } from '../crypto/aes.js';
 
 export interface ProfileDateValidationResult {
@@ -106,7 +107,7 @@ export interface MemberExportSource {
  * Prepara os dados pessoais do membro para exportação/portabilidade (Art. 18 da LGPD).
  * NUNCA exporta hashes de senha, segredos TOTP/MFA ou tokens de autenticação.
  */
-export function exportMemberData(user: MemberExportSource, encryptionKey?: string | null) {
+export function exportMemberData(user: MemberExportSource, encryptionKey?: DecryptionKeys) {
   const decryptedAddress =
     user.address && typeof user.address === 'object'
       ? decryptSensitiveJson(user.address, encryptionKey) ?? user.address

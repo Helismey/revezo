@@ -11,6 +11,7 @@ import {
   verifyTotp,
   encryptField,
   decryptField,
+  getFieldEncryptionKey,
   encryptSensitiveJson,
   encryptEmergencyContact,
   encryptOptionalString,
@@ -818,7 +819,7 @@ export async function registerVolunteer(data: RegisterInput, clientIp = '127.0.0
 
   // 3. Hash de senha e criptografia de campos sensíveis (LGPD)
   const passwordHash = hashPassword(data.password);
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || SESSION_SECRET;
+  const encryptionKey = getFieldEncryptionKey({ nonProductionFallback: SESSION_SECRET });
 
   const addressData = data.address
     ? encryptSensitiveJson(data.address, encryptionKey)

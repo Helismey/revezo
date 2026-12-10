@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { prisma } from './client.js';
 import { Prisma } from '@prisma/client';
 import {
+  getFieldEncryptionKey,
   findConflictingAssignment,
   wouldExceedDailyLimit,
   UserAssignmentTime,
@@ -376,8 +377,6 @@ export async function updateUserProfileWithAudit(params: UpdateUserProfileParams
     throw new Error(dateCheck.error || 'Datas de perfil inconsistentes.');
   }
 
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || null;
-
   return await prisma.$transaction(async (tx) => {
     const existingUser = await tx.user.findUnique({
       where: { id: userId },
@@ -394,19 +393,19 @@ export async function updateUserProfileWithAudit(params: UpdateUserProfileParams
     const encryptedAddress =
       data.address !== undefined
         ? data.address
-          ? (encryptSensitiveJson(data.address, encryptionKey) as Prisma.InputJsonValue)
+          ? (encryptSensitiveJson(data.address, getFieldEncryptionKey()) as Prisma.InputJsonValue)
           : Prisma.JsonNull
         : undefined;
 
     const encryptedEmergencyContact =
       data.emergencyContact !== undefined
         ? data.emergencyContact
-          ? (encryptEmergencyContact(data.emergencyContact, encryptionKey) as Prisma.InputJsonValue)
+          ? (encryptEmergencyContact(data.emergencyContact, getFieldEncryptionKey()) as Prisma.InputJsonValue)
           : Prisma.JsonNull
         : undefined;
 
     const encryptedNotes =
-      data.notes !== undefined ? encryptOptionalString(data.notes, encryptionKey) : undefined;
+      data.notes !== undefined ? encryptOptionalString(data.notes, getFieldEncryptionKey()) : undefined;
 
     const updated = await tx.user.update({
       where: { id: userId },
@@ -3424,8 +3423,6 @@ export async function createMemberWithAudit(params: CreateMemberParams) {
   } = params;
 
   const normalizedEmail = email.toLowerCase().trim();
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || null;
-
   return await prisma.$transaction(async (tx) => {
     const existing = await tx.user.findUnique({
       where: { email: normalizedEmail },
@@ -3453,7 +3450,7 @@ export async function createMemberWithAudit(params: CreateMemberParams) {
         whatsapp: whatsapp?.trim() || null,
         isMinor,
         guardianName: isMinor ? guardianName?.trim() || null : null,
-        guardianPhone: isMinor ? encryptOptionalString(guardianPhone, encryptionKey) : null,
+        guardianPhone: isMinor ? encryptOptionalString(guardianPhone, getFieldEncryptionKey()) : null,
         guardianConsentAt: isMinor ? new Date() : null,
         churchId: churchId || null,
       },
@@ -3557,8 +3554,6 @@ export async function batchImportMembersWithAudit(
     ip,
   } = params;
 
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || null;
-
   return await prisma.$transaction(
     async (tx) => {
       // Carrega todos os departamentos e funções da igreja para mapeamento por nome
@@ -3618,7 +3613,7 @@ export async function batchImportMembersWithAudit(
           if (existing) {
             if (updateExisting) {
               const updatedGuardianPhone = row.guardianPhone?.trim()
-                ? encryptOptionalString(row.guardianPhone, encryptionKey)
+                ? encryptOptionalString(row.guardianPhone, getFieldEncryptionKey())
                 : existing.guardianPhone;
               await tx.user.update({
                 where: { id: existing.id },
@@ -3652,7 +3647,7 @@ export async function batchImportMembersWithAudit(
                 isMinor: Boolean(row.isMinor),
                 guardianName: row.isMinor ? row.guardianName?.trim() || null : null,
                 guardianPhone: row.isMinor
-                  ? encryptOptionalString(row.guardianPhone, encryptionKey)
+                  ? encryptOptionalString(row.guardianPhone, getFieldEncryptionKey())
                   : null,
                 guardianConsentAt: row.isMinor ? new Date() : null,
                 churchId: churchId || null,
@@ -3789,8 +3784,6 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
     ip,
   } = params;
 
-  const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || null;
-
   return await prisma.$transaction(async (tx) => {
     const targetUser = await tx.user.findUnique({
       where: { id: userId },
@@ -3837,12 +3830,12 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
     if (isMinor !== undefined) {
       dataToUpdate.isMinor = isMinor;
       dataToUpdate.guardianName = isMinor ? guardianName?.trim() || null : null;
-      dataToUpdate.guardianPhone = isMinor ? encryptOptionalString(guardianPhone, encryptionKey) : null;
+      dataToUpdate.guardianPhone = isMinor ? encryptOptionalString(guardianPhone, getFieldEncryptionKey()) : null;
     }
     if (birthDate !== undefined) {
       dataToUpdate.birthDate = birthDate ? new Date(`${birthDate}T00:00:00Z`) : null;
     }
-    if (notes !== undefined) dataToUpdate.notes = encryptOptionalString(notes, encryptionKey);
+    if (notes !== undefined) dataToUpdate.notes = encryptOptionalString(notes, getFieldEncryptionKey());
 
     // Regra 11: Ninguém altera o próprio papel
     if (actorId === userId && globalRole !== undefined && globalRole !== targetUser.globalRole) {
