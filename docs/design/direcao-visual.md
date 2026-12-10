@@ -1,5 +1,7 @@
 # Direção visual
 
+> **Atualização (2026-12-10):** as fontes (Bricolage Grotesque e Public Sans) e a barra lateral descritas abaixo foram substituídas por Inter Variable hospedada e barra superior com abas (menu inferior no celular). Vale o [ADR-024](../adr/ADR-024-linguagem-visual-e-navegacao-superior.md) e o `docs/design-system.md`; o restante deste documento (princípios, paleta de apoio, tom) segue como referência.
+
 **Produto:** sistema de escalas para igreja (PWA, depois app).
 **Quem usa:** voluntários de todas as idades, muitos no celular e com pouca paciência para tecnologia; gestores de departamento que montam a escala; um administrador.
 **Trabalho principal da interface:** responder rápido "quando eu sirvo?" e "o que preciso resolver?", e deixar confirmar ou desmarcar em um toque.
