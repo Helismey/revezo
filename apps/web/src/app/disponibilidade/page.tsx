@@ -38,10 +38,10 @@ export default async function DisponibilidadePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+        <h1 className="page-title">
           Minha Disponibilidade
         </h1>
-        <p className="text-sm text-ink-muted mt-1">
+        <p className="meta-text mt-1">
           Informe seus dias preferidos e registre períodos de ausência para auxiliar na montagem das escalas.
         </p>
       </div>

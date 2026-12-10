@@ -133,8 +133,8 @@ export default async function MinhaEscalaPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Minha Escala</h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <h1 className="page-title">Minha Escala</h1>
+          <p className="meta-text mt-1">
             Confira seus compromissos no calendário, confirme sua presença ou avise sobre imprevistos.
           </p>
         </div>
@@ -143,13 +143,13 @@ export default async function MinhaEscalaPage() {
       </div>
 
       {overloadAlert.isOverloaded && (
-        <div className="bg-warning-soft border border-warning/40 rounded-surface p-4 flex items-start gap-3">
+        <div className="rounded-surface bg-warning-soft p-4 flex items-start gap-3">
           <HandsPraying size={22} weight="fill" className="text-warning-ink flex-shrink-0 mt-0.5" />
           <div>
-            <h3 className="font-semibold text-sm text-warning-ink">
+            <h3 className="text-sm font-medium text-warning-ink">
               Atenção para o seu descanso
             </h3>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="meta-text mt-0.5">
               Você serviu em {overloadAlert.consecutiveWeekends} fins de semana seguidos ({overloadAlert.assignmentsIn30Days} escalas no mês). Lembre-se de reservar momentos de descanso e culto com sua família.
             </p>
           </div>

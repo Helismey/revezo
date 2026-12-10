@@ -155,16 +155,16 @@ export default async function EscalasPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Montagem de Escalas</h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <h1 className="page-title">Montagem de Escalas</h1>
+          <p className="meta-text mt-1">
             Atribua os voluntários respeitando o limite de 2 por dia e sem conflitos de horário.
           </p>
         </div>
       </div>
 
       {serializedPrograms.length === 0 ? (
-        <div className="bg-surface rounded-surface border border-line p-8 text-center">
-          <p className="text-ink-muted text-sm">
+        <div className="card p-8 text-center">
+          <p className="meta-text">
             Nenhum programa ainda. Crie o primeiro para montar a escala.
           </p>
         </div>
