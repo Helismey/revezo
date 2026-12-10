@@ -20,6 +20,6 @@ Aplicar a rule 12. Mapa rápido:
 | A09 Logs | `AuditLog` e logs sem PII |
 | A10 SSRF | Lista de permissão de destinos, bloquear IPs internos |
 
-**Cabeçalhos** (em `next.config` ou middleware): CSP com nonce, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`.
+**Cabeçalhos** (em `next.config` ou proxy; o middleware do Next foi renomeado para proxy no Next 16): CSP com nonce, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`.
 **Upload**: validar magic bytes, limitar tamanho, reprocessar imagem e remover EXIF, nome gerado pelo servidor, URL assinada, SVG proibido.
 **Checklist de revisão**: entrada validada no servidor? saída escapada? autorização verificada? erro genérico? limite de taxa? segredo fora do código?
