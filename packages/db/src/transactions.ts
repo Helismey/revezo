@@ -2903,13 +2903,10 @@ export async function getDepartmentParticipationReport(params: {
       ...(departmentId ? { id: departmentId } : {}),
       ...(churchId ? { churchId } : {}),
     },
-    include: {
-      functions: true,
-      members: {
-        include: {
-          user: true,
-        },
-      },
+    // Apenas id e nome são usados no retorno; evita carregar funções e membros (com usuários).
+    select: {
+      id: true,
+      name: true,
     },
   });
 
