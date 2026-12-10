@@ -47,6 +47,10 @@ export const eraseUserDataSchema = z.object({
 
 export type EraseUserDataInput = z.infer<typeof eraseUserDataSchema>;
 
+// Limites da importação de membros por planilha (fonte única: prévia, confirmação e banco)
+export const MAX_IMPORT_ROWS = 1000;
+export const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 // Validação de cada linha da planilha importada (CSV / Excel)
 export const importMemberRowSchema = z.object({
   name: z.string().trim().min(3, 'Nome deve ter pelo menos 3 caracteres').max(100, 'Nome muito longo'),
@@ -64,7 +68,10 @@ export type ImportMemberRowInput = z.infer<typeof importMemberRowSchema>;
 
 // Confirmação de importação em lote
 export const confirmImportMembersSchema = z.object({
-  rows: z.array(importMemberRowSchema).min(1, 'Pelo menos uma linha deve ser importada'),
+  rows: z
+    .array(importMemberRowSchema)
+    .min(1, 'Pelo menos uma linha deve ser importada')
+    .max(MAX_IMPORT_ROWS, `A importação excede o limite de ${MAX_IMPORT_ROWS} linhas`),
   defaultStatus: z.enum(['ACTIVE', 'PENDING']).default('ACTIVE'),
   updateExisting: z.boolean().default(false),
 });

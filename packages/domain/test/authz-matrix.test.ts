@@ -271,3 +271,45 @@ describe('Matriz Completa de Autorização (docs/testing/matriz-autorizacao.md)'
     });
   });
 });
+
+describe('6. Escopo de igreja falha fechado (Q-13/M-05)', () => {
+  const base = { status: 'ACTIVE' as const, departmentMemberships: [] };
+  const recursoDeIgreja: ResourceContext = { churchId: 'igreja-x' };
+
+  it('PASTOR sem vínculos em PastorChurch é negado em recurso de igreja, em ações escopadas', () => {
+    const pastor: UserContext = { id: 'p', globalRole: 'PASTOR', pastorChurchIds: [], ...base };
+    for (const action of ['program:create', 'member:list', 'church:settings:update', 'church:elder:assign', 'department:create'] as Action[]) {
+      expect(can(pastor, action, recursoDeIgreja)).toBe(false);
+    }
+  });
+
+  it('ELDER com churchId nulo/ausente é negado em recurso de igreja', () => {
+    for (const churchId of [null, undefined]) {
+      const elder: UserContext = { id: 'e', globalRole: 'ELDER', churchId, ...base };
+      expect(can(elder, 'program:create', recursoDeIgreja)).toBe(false);
+      expect(can(elder, 'registration:approve', recursoDeIgreja)).toBe(false);
+    }
+  });
+
+  it('USER com churchId nulo/ausente é negado em recurso de igreja', () => {
+    for (const churchId of [null, undefined]) {
+      const user: UserContext = { id: 'u', globalRole: 'USER', churchId, ...base };
+      expect(can(user, 'program:view', recursoDeIgreja)).toBe(false);
+      expect(can(user, 'department:view', recursoDeIgreja)).toBe(false);
+    }
+  });
+
+  it('ADMIN_MASTER continua global, mesmo sem churchId e sem vínculos', () => {
+    const admin: UserContext = { id: 'a', globalRole: 'ADMIN_MASTER', churchId: null, pastorChurchIds: [], ...base };
+    expect(can(admin, 'program:create', recursoDeIgreja)).toBe(true);
+  });
+
+  it('fluxos legítimos permanecem: igreja vinculada permitida, outra negada', () => {
+    const pastor: UserContext = { id: 'p', globalRole: 'PASTOR', pastorChurchIds: ['igreja-x'], ...base };
+    expect(can(pastor, 'program:create', recursoDeIgreja)).toBe(true);
+    expect(can(pastor, 'program:create', { churchId: 'igreja-y' })).toBe(false);
+    const elder: UserContext = { id: 'e', globalRole: 'ELDER', churchId: 'igreja-x', ...base };
+    expect(can(elder, 'program:create', recursoDeIgreja)).toBe(true);
+    expect(can(elder, 'program:create', { churchId: 'igreja-y' })).toBe(false);
+  });
+});

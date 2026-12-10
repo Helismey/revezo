@@ -37,6 +37,7 @@ import {
   encryptOptionalString,
   can,
   type UserContext,
+  MAX_IMPORT_ROWS,
 } from '@revezo/domain';
 import {
   acquireUserLock,
@@ -3618,6 +3619,11 @@ export async function batchImportMembersWithAudit(
     actorId,
     ip,
   } = params;
+
+  // Guarda defensiva (Q-16/M-03): o teto vale também fora da rota/schema
+  if (rows.length > MAX_IMPORT_ROWS) {
+    throw new Error(`A importação excede o limite de ${MAX_IMPORT_ROWS} linhas`);
+  }
 
   const encryptionKey = process.env.FIELD_ENCRYPTION_KEY || null;
 
