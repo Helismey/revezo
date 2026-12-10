@@ -35,7 +35,7 @@ graph TD
 
     subgraph Fronteira_DMZ [Fronteira de Confiança 1: Borda e Aplicação Next.js]
         WAF[Cabeçalhos HTTP / CSP / HSTS / CORS]
-        AuthGuard[Middleware de Sessão & Rate Limiter Híbrido]
+        AuthGuard[Proxy (antigo middleware) de Sessão & Rate Limiter Híbrido]
         RouteHandlers[App Router / Server Actions com Zod & can()]
     end
 

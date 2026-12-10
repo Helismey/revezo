@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { middleware } from '../src/middleware';
+import { proxy as middleware } from '../src/proxy';
 import { POST as handleUploadPost } from '../src/app/api/upload/route';
 import { NextRequest } from 'next/server';
 import * as authService from '../src/lib/auth-service';

@@ -82,7 +82,7 @@ function isCookiePayloadActiveAndFresh(cookieValue: string): boolean {
   }
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get('host') || '';
   const origin = request.headers.get('origin');
