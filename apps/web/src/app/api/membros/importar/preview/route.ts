@@ -4,7 +4,12 @@ import { readSheet } from 'read-excel-file/node';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
-import { importMemberRowSchema, ImportMemberRowInput } from '@revezo/contracts';
+import {
+  importMemberRowSchema,
+  ImportMemberRowInput,
+  MAX_IMPORT_ROWS,
+  MAX_IMPORT_FILE_SIZE_BYTES,
+} from '@revezo/contracts';
 
 function normalizeKey(key: string): string {
   return key
@@ -96,7 +101,7 @@ export async function POST(request: Request) {
     }
 
     // Limite de 5MB
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) {
       return NextResponse.json(
         { success: false, error: 'O arquivo não pode exceder 5 MB' },
         { status: 400 }
@@ -156,10 +161,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'A planilha enviada está vazia' }, { status: 400 });
     }
 
-    // Limite de 1000 linhas por importação
-    if (rawRecords.length > 1000) {
+    // Limite de linhas por importação (constante compartilhada com a confirmação)
+    if (rawRecords.length > MAX_IMPORT_ROWS) {
       return NextResponse.json(
-        { success: false, error: 'A planilha excede o limite de 1000 linhas por importação' },
+        { success: false, error: `A planilha excede o limite de ${MAX_IMPORT_ROWS} linhas por importação` },
         { status: 400 }
       );
     }
