@@ -15,3 +15,6 @@ playwright-report
 test-results
 .stryker-tmp
 reports
+
+# Cliente do Prisma 7 gerado por `prisma generate`
+packages/db/src/generated

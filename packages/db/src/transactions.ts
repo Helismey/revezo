@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import { prisma } from './client.js';
 import { recordAudit } from './audit.js';
-import { Prisma } from '@prisma/client';
+import { Prisma } from './generated/prisma/client.js';
 import {
   getFieldEncryptionKey,
   findConflictingAssignment,

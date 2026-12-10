@@ -37,6 +37,8 @@ Configure no painel da Vercel (*Settings > Environment Variables*) para os ambie
 | `DATABASE_URL` | Conexão via **Transaction Pooler** (porta 6543) com `pgbouncer=true` e `connection_limit=1` | `postgres://postgres.[ref]:[pwd]@aws-0-[region].pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1` |
 | `DIRECT_URL` | Conexão direta ao banco (porta 5432), usada para migrations | `postgres://postgres.[ref]:[pwd]@aws-0-[region].supabase.com:5432/postgres` |
 
+> **Prisma 7:** o app conecta pelo adaptador `@prisma/adapter-pg` usando `DATABASE_URL`; o `connection_limit` dessa URL vira o tamanho máximo do pool (mantenha `connection_limit=1` no pooler serverless). O CLI (`migrate deploy`) lê `DIRECT_URL` pelo `packages/db/prisma.config.ts` e cai para `DATABASE_URL` se ela não existir. O client é gerado em `packages/db/src/generated` por `prisma generate` (feito no build) e não é versionado.
+
 ### 2.2 Autenticação e Segurança
 | Variável | Descrição | Como gerar |
 |---|---|---|

@@ -1,5 +1,5 @@
 import { prisma } from './client.js';
-import { Prisma } from '@prisma/client';
+import { Prisma } from './generated/prisma/client.js';
 
 /**
  * Mascara números de telefone para logs/auditoria: +55 62 9****-1234
