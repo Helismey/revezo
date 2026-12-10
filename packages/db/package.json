@@ -17,6 +17,7 @@
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "pnpm --filter @revezo/domain... build && tsx src/seed.ts",
+    "reencrypt:fields": "pnpm --filter @revezo/domain... build && tsx src/scripts/reencrypt-sensitive-fields.ts",
     "build": "prisma generate && tsc -b",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"

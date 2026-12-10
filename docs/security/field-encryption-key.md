@@ -20,7 +20,38 @@
 2. Manter `AUTH_SECRET` inalterado (é a chave dos dados legados e do MFA).
 3. Nunca rotacionar a chave sem migração de re-cifragem.
 
-## Migração pendente (fora deste PR)
-- Re-cifrar com `FIELD_ENCRYPTION_KEY` os registros em texto claro (`notes`, `guardianPhone`, `address`,
-  `emergencyContact`) e os cifrados com `AUTH_SECRET`; depois o fallback de leitura pode ser removido.
-- Rotação futura exige a mesma ferramenta de re-cifragem.
+## Migração de re-cifragem (Q-18)
+Ferramenta: `packages/db/src/reencrypt.ts` (percorredor) e `packages/domain/src/crypto/reencrypt.ts` (regra pura).
+Cobre `User.address`, `User.emergencyContact`, `User.notes` e `User.guardianPhone`. O segredo MFA não entra
+(continua com `SESSION_SECRET`).
+
+O que faz, por campo:
+
+| Situação encontrada | Resultado |
+|---|---|
+| Vazio | nada |
+| Cifrado com `FIELD_ENCRYPTION_KEY` | nada |
+| Cifrado com chave legada (`AUTH_SECRET`, `SESSION_SECRET`, chave extra) | re-cifrado com a chave atual |
+| Texto claro (inclui `phone` solto no contato de emergência e campos soltos ao lado de `encryptedPayload`) | cifrado com a chave atual; o texto claro é removido |
+| Nenhuma chave decifra | **não é alterado**; o ID do usuário é listado |
+
+Garantias: idempotente (a segunda execução não altera nada); simulação por padrão; uma transação por usuário, com
+trava por usuário e releitura dentro da transação (não sobrescreve edição concorrente do perfil); a saída traz só
+contagens e IDs, nunca valores nem chaves; ao aplicar, registra um `AuditLog` `FIELD_REENCRYPTION` apenas com contagens.
+
+### Execução em produção
+1. Fazer backup do banco (ver `database-backup.yml`) e confirmar que o backup restaura.
+2. Definir `FIELD_ENCRYPTION_KEY` e manter `AUTH_SECRET` e `SESSION_SECRET` com os valores atuais.
+3. Simulação (não grava): `pnpm --filter @revezo/db reencrypt:fields`
+4. Conferir a tabela: `UNDECRYPTABLE` deve ser 0. Se não for, informar a chave anterior em
+   `FIELD_ENCRYPTION_LEGACY_KEYS` (separadas por vírgula) e repetir a simulação.
+5. Aplicar: `pnpm --filter @revezo/db reencrypt:fields -- --apply`
+6. Repetir a simulação: `ENCRYPT_PLAIN` e `REENCRYPT` devem ser 0 (idempotência).
+7. Só depois, em uma mudança separada, remover o fallback de leitura com `AUTH_SECRET`
+   (`getFieldDecryptionKeys`).
+
+Códigos de saída: `0` ok; `1` configuração inválida ou falha; `2` há campos indecifráveis (não alterados).
+
+### Rotação futura
+Para trocar `FIELD_ENCRYPTION_KEY`: definir a nova em `FIELD_ENCRYPTION_KEY`, a antiga em
+`FIELD_ENCRYPTION_LEGACY_KEYS` e rodar a mesma ferramenta. Nunca trocar a chave sem rodá-la.
