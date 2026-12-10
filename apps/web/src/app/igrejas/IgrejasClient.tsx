@@ -295,19 +295,19 @@ export function IgrejasClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Congregações</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+            <h1 className="page-title">Congregações</h1>
+            <span className="badge-soft">
               {churches.length} {churches.length === 1 ? 'igreja' : 'igrejas'}
             </span>
           </div>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="mt-1 meta-text">
             Gerencie congregações, identidade visual, endereços e a equipe pastoral responsável.
           </p>
         </div>
 
         <button
           onClick={handleOpenCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-primary-dark transition-colors"
+          className="btn btn-primary btn-sm justify-center"
         >
           <Church size={18} weight="bold" />
           <span>Nova Congregação</span>
@@ -323,54 +323,52 @@ export function IgrejasClient({
       )}
 
       {/* Grid de Congregações */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {churches.map((church) => {
           const isActive = church.id === activeChurchId;
 
           return (
             <div
               key={church.id}
-              className={`bg-surface rounded-xl border transition-colors duration-200 shadow-sm flex flex-col justify-between overflow-hidden ${
-                isActive ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-border-hover'
+              className={`card card-hover flex flex-col justify-between overflow-hidden ${
+                isActive ? 'border-ink ring-1 ring-ink' : ''
               }`}
             >
               <div>
-                {/* Faixa decorativa com as cores da igreja */}
-                <div
-                  className="h-3 w-full"
-                  style={{
-                    background: `linear-gradient(90deg, ${church.primaryColor} 0%, ${church.secondaryColor} 100%)`,
-                  }}
-                />
-
                 <div className="p-5 space-y-4">
                   {/* Topo do Card */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="font-display font-semibold text-lg text-ink line-clamp-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        aria-hidden="true"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-strong text-base font-medium text-ink"
+                      >
+                        {church.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="line-clamp-1 text-lg font-semibold text-ink">
                           {church.name}
                         </h2>
+                        <span className="font-mono meta-text">
+                          /{church.slug}
+                        </span>
                       </div>
-                      <span className="text-xs text-ink-muted font-mono">
-                        /{church.slug}
-                      </span>
                     </div>
 
                     {isActive ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="badge-soft bg-success-soft text-success-ink inline-flex">
                         <CheckCircle size={12} weight="fill" />
                         <span>Ativa</span>
                       </span>
                     ) : (
-                      <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-surface-elevated text-ink-muted border border-border">
+                      <span className="badge-soft">
                         {church.active ? 'Habilitada' : 'Inativa'}
                       </span>
                     )}
                   </div>
 
                   {/* Informações de Endereço e Contato */}
-                  <div className="text-xs text-ink-muted space-y-1.5 pt-1 border-t border-border">
+                  <div className="space-y-1.5 pt-1 border-t border-line meta-text">
                     {church.address ? (
                       <div className="flex items-start gap-1.5">
                         <MapPin size={15} className="text-ink-muted shrink-0 mt-0.5" />
@@ -380,7 +378,7 @@ export function IgrejasClient({
                         </span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 text-ink-muted/60 italic">
+                      <div className="flex items-center gap-1.5 text-ink-muted italic">
                         <MapPin size={14} />
                         <span>Endereço não informado</span>
                       </div>
@@ -395,8 +393,8 @@ export function IgrejasClient({
                   </div>
 
                   {/* Pastores Responsáveis */}
-                  <div className="pt-2 border-t border-border">
-                    <span className="text-xs font-semibold text-ink-muted">
+                  <div className="pt-2 border-t border-line">
+                    <span className="text-sm font-semibold text-ink-muted">
                       Pastores Vinculados
                     </span>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -404,14 +402,14 @@ export function IgrejasClient({
                         church.pastors.map((p) => (
                           <span
                             key={p.id}
-                            className="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-control bg-bg text-ink border border-line"
+                            className="badge-soft inline-flex"
                           >
-                            <Cross size={12} className="text-primary flex-shrink-0" />
+                            <Cross size={12} className="text-ink-muted shrink-0" />
                             <span>{p.name}</span>
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-ink-muted/70 italic">
+                        <span className="italic meta-text">
                           Nenhum pastor vinculado
                         </span>
                       )}
@@ -419,53 +417,53 @@ export function IgrejasClient({
                   </div>
 
                   {/* Estatísticas Rápidas */}
-                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-border text-center">
-                    <div className="bg-surface-elevated/50 p-2 rounded-lg">
-                      <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
+                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line text-center">
+                    <div className="panel-soft p-2">
+                      <div className="flex items-center justify-center gap-1 meta-text">
                         <UsersThree size={14} />
                       </div>
-                      <span className="font-semibold text-sm text-ink">{church.counts.members}</span>
-                      <p className="text-xs text-ink-muted">Membros</p>
+                      <span className="font-semibold text-sm text-ink tabular-nums">{church.counts.members}</span>
+                      <p className="meta-text">Membros</p>
                     </div>
 
-                    <div className="bg-surface-elevated/50 p-2 rounded-lg">
-                      <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
+                    <div className="panel-soft p-2">
+                      <div className="flex items-center justify-center gap-1 meta-text">
                         <SquaresFour size={14} />
                       </div>
-                      <span className="font-semibold text-sm text-ink">{church.counts.departments}</span>
-                      <p className="text-xs text-ink-muted">Depts</p>
+                      <span className="font-semibold text-sm text-ink tabular-nums">{church.counts.departments}</span>
+                      <p className="meta-text">Depts</p>
                     </div>
 
-                    <div className="bg-surface-elevated/50 p-2 rounded-lg">
-                      <div className="flex items-center justify-center gap-1 text-ink-muted text-xs">
+                    <div className="panel-soft p-2">
+                      <div className="flex items-center justify-center gap-1 meta-text">
                         <CalendarBlank size={14} />
                       </div>
-                      <span className="font-semibold text-sm text-ink">{church.counts.programs}</span>
-                      <p className="text-xs text-ink-muted">Programas</p>
+                      <span className="font-semibold text-sm text-ink tabular-nums">{church.counts.programs}</span>
+                      <p className="meta-text">Programas</p>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Ações do Card */}
-              <div className="p-4 bg-surface-elevated/30 border-t border-border flex items-center justify-between gap-2">
+              <div className="p-4 border-t border-line flex items-center justify-between gap-2">
                 <button
                   onClick={() => handleOpenEditModal(church)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink bg-surface border border-border rounded-lg hover:bg-surface-elevated transition-colors"
+                  className="btn btn-secondary btn-sm"
                 >
                   <Gear size={14} />
                   <span>Editar</span>
                 </button>
 
                 {isActive ? (
-                  <span className="text-xs font-medium text-primary px-2 py-1">
+                  <span className="text-sm font-medium text-ink px-2 py-1">
                     Selecionada no Seletor
                   </span>
                 ) : (
                   <button
                     onClick={() => handleSwitchChurch(church.id)}
                     disabled={switchingId === church.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors disabled:opacity-50"
+                    className="btn btn-secondary btn-sm"
                   >
                     <ArrowsLeftRight size={14} />
                     <span>{switchingId === church.id ? 'Alternando...' : 'Alternar para esta'}</span>
@@ -479,14 +477,14 @@ export function IgrejasClient({
 
       {/* Modal de Criação / Edição de Congregação */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 overflow-y-auto">
-          <div className="bg-surface rounded-2xl border border-border shadow-xl max-w-xl w-full p-6 space-y-5 my-8">
-            <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="scrim overflow-y-auto">
+          <div className="menu-panel max-w-xl w-full p-6 space-y-5 my-8">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
-                <h2 className="font-display font-semibold text-xl text-ink">
+                <h2 className="section-title">
                   {editingChurch ? 'Editar Congregação' : 'Nova Congregação'}
                 </h2>
-                <p className="text-xs text-ink-muted mt-0.5">
+                <p className="mt-0.5 meta-text">
                   Preencha os dados e a identidade visual da congregação.
                 </p>
               </div>
@@ -503,7 +501,7 @@ export function IgrejasClient({
               {/* Dados Básicos */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     Nome da Congregação *
                   </label>
                   <input
@@ -512,12 +510,12 @@ export function IgrejasClient({
                     value={name}
                     onChange={handleNameChange}
                     placeholder="Ex: Igreja Esperança Viva - Setor Sul"
-                    className="w-full px-3 py-2 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="input"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     Slug Identificador (URL) *
                   </label>
                   <input
@@ -529,12 +527,12 @@ export function IgrejasClient({
                       setIsSlugManuallyEdited(true);
                     }}
                     placeholder="ex: esperanca-viva-setor-sul"
-                    className="w-full px-3 py-2 text-sm bg-surface border border-border rounded-lg text-ink font-mono text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="input font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     Telefone de Contato
                   </label>
                   <input
@@ -542,90 +540,90 @@ export function IgrejasClient({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+55 62 98888-7777"
-                    className="w-full px-3 py-2 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="input"
                   />
                 </div>
               </div>
 
               {/* Endereço */}
-              <div className="border-t border-border pt-3 space-y-3">
-                <span className="text-xs font-semibold text-ink-muted block">
+              <div className="border-t border-line pt-3 space-y-3">
+                <span className="field-label">
                   Endereço da Igreja
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-ink mb-1">Logradouro (Rua / Av.)</label>
+                    <label className="field-label">Logradouro (Rua / Av.)</label>
                     <input
                       type="text"
                       value={logradouro}
                       onChange={(e) => setLogradouro(e.target.value)}
                       placeholder="Av. Central"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Número</label>
+                    <label className="field-label">Número</label>
                     <input
                       type="text"
                       value={numero}
                       onChange={(e) => setNumero(e.target.value)}
                       placeholder="123"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Complemento</label>
+                    <label className="field-label">Complemento</label>
                     <input
                       type="text"
                       value={complemento}
                       onChange={(e) => setComplemento(e.target.value)}
                       placeholder="Sala 2, Bloco B"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Bairro</label>
+                    <label className="field-label">Bairro</label>
                     <input
                       type="text"
                       value={bairro}
                       onChange={(e) => setBairro(e.target.value)}
                       placeholder="Centro"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">CEP</label>
+                    <label className="field-label">CEP</label>
                     <input
                       type="text"
                       value={cep}
                       onChange={(e) => setCep(e.target.value)}
                       placeholder="74000-000"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-ink mb-1">Cidade</label>
+                    <label className="field-label">Cidade</label>
                     <input
                       type="text"
                       value={cidade}
                       onChange={(e) => setCidade(e.target.value)}
                       placeholder="Goiânia"
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Estado (UF)</label>
+                    <label className="field-label">Estado (UF)</label>
                     <select
                       value={uf}
                       onChange={(e) => setUf(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="input min-h-[44px] py-2"
                     >
                       {ESTADOS_BRASIL.map((st) => (
                         <option key={st} value={st}>
@@ -638,54 +636,54 @@ export function IgrejasClient({
               </div>
 
               {/* Identidade Visual */}
-              <div className="border-t border-border pt-3 space-y-3">
-                <span className="text-xs font-semibold text-ink-muted block">
+              <div className="border-t border-line pt-3 space-y-3">
+                <span className="field-label">
                   Identidade Visual e Cores
                 </span>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Cor Primária</label>
+                    <label className="field-label">Cor Primária</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         value={primaryColor}
                         onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="w-9 h-9 p-0.5 border border-border rounded cursor-pointer"
+                        className="w-9 h-9 p-0.5 border border-line rounded-control cursor-pointer"
                       />
                       <input
                         type="text"
                         value={primaryColor}
                         onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="w-full px-2 py-1.5 text-xs font-mono border border-border rounded bg-surface text-ink"
+                        className="input min-h-[44px] py-2 font-mono"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-ink mb-1">Cor Secundária</label>
+                    <label className="field-label">Cor Secundária</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         value={secondaryColor}
                         onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="w-9 h-9 p-0.5 border border-border rounded cursor-pointer"
+                        className="w-9 h-9 p-0.5 border border-line rounded-control cursor-pointer"
                       />
                       <input
                         type="text"
                         value={secondaryColor}
                         onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="w-full px-2 py-1.5 text-xs font-mono border border-border rounded bg-surface text-ink"
+                        className="input min-h-[44px] py-2 font-mono"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Prévia da Barra de Identidade Visual */}
-                <div className="p-3 bg-surface-elevated/40 border border-border rounded-lg flex items-center justify-between">
-                  <span className="text-xs text-ink-muted font-medium">Prévia da Identidade Visual:</span>
+                <div className="p-3 flex items-center justify-between panel-soft">
+                  <span className="text-sm text-ink-muted font-medium">Prévia da Identidade Visual:</span>
                   <div
-                    className="h-4 w-32 rounded-full shadow-inner"
+                    className="h-4 w-32 rounded-full"
                     style={{
                       background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
                     }}
@@ -695,33 +693,33 @@ export function IgrejasClient({
 
               {/* Equipe Pastoral Responsável (Visível apenas para ADMIN_MASTER) */}
               {isMaster && (
-                <div className="border-t border-border pt-3 space-y-2">
-                  <span className="text-xs font-semibold text-ink-muted block">
+                <div className="border-t border-line pt-3 space-y-2">
+                  <span className="field-label">
                     Equipe Pastoral Responsável
                   </span>
-                  <p className="text-xs text-ink-muted">
+                  <p className="meta-text">
                     Selecione quais pastores terão permissão de gestão nesta congregação:
                   </p>
 
-                  <div className="max-h-32 overflow-y-auto space-y-1.5 p-2 bg-surface-elevated/30 border border-border rounded-lg">
+                  <div className="max-h-32 overflow-y-auto space-y-1.5 p-2 panel-soft">
                     {availablePastors.length > 0 ? (
                       availablePastors.map((pastor) => (
                         <label
                           key={pastor.id}
-                          className="flex items-center gap-2 text-xs text-ink cursor-pointer hover:bg-surface-elevated/50 p-1 rounded"
+                          className="flex items-center gap-2 text-sm text-ink cursor-pointer hover:bg-surface-soft p-1 rounded-control min-h-[44px]"
                         >
                           <input
                             type="checkbox"
                             checked={selectedPastorIds.includes(pastor.id)}
                             onChange={() => handlePastorToggle(pastor.id)}
-                            className="rounded border-border text-primary focus:ring-primary"
+                            className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                           />
                           <span className="font-medium">{pastor.name}</span>
-                          <span className="text-ink-muted text-xs">({pastor.email})</span>
+                          <span className="meta-text">({pastor.email})</span>
                         </label>
                       ))
                     ) : (
-                      <span className="text-xs text-ink-muted italic">
+                      <span className="italic meta-text">
                         Nenhum pastor ativo cadastrado no sistema.
                       </span>
                     )}
@@ -730,20 +728,20 @@ export function IgrejasClient({
               )}
 
               {!isMaster && (
-                <div className="border-t border-border pt-3">
-                  <p className="text-xs text-ink-muted italic">
+                <div className="border-t border-line pt-3">
+                  <p className="italic meta-text">
                     ℹ️ Como Pastor criador, esta nova congregação será automaticamente vinculada à sua gestão pastoral.
                   </p>
                 </div>
               )}
 
               {/* Botões do Rodapé */}
-              <div className="border-t border-border pt-4 flex items-center justify-end gap-3">
+              <div className="border-t border-line pt-4 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
                   disabled={loading}
-                  className="px-4 py-2 text-sm font-medium text-ink bg-surface border border-border rounded-lg hover:bg-surface-elevated transition-colors"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancelar
                 </button>
@@ -751,7 +749,7 @@ export function IgrejasClient({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-lg transition-colors shadow-sm disabled:opacity-50"
+                  className="btn btn-primary btn-sm"
                 >
                   {loading ? 'Salvando...' : editingChurch ? 'Salvar Alterações' : 'Criar Congregação'}
                 </button>
