@@ -294,13 +294,10 @@ export const getCurrentUserContext = cache(async function getCurrentUserContext(
       },
     });
 
+    // Falha fechado: sessão de usuário que não existe mais no banco não gera contexto
+    // (um contexto sem churchId/vínculos desligaria a checagem de escopo por igreja).
     if (!dbUser) {
-      return {
-        id: session.userId,
-        globalRole: session.globalRole,
-        status: session.status,
-        departmentMemberships: [],
-      };
+      return null;
     }
 
     return {
@@ -315,12 +312,9 @@ export const getCurrentUserContext = cache(async function getCurrentUserContext(
       })),
     };
   } catch {
-    return {
-      id: session.userId,
-      globalRole: session.globalRole,
-      status: session.status,
-      departmentMemberships: [],
-    };
+    // Falha fechado: erro ao carregar o usuário ⇒ tratado como não autenticado.
+    // Nunca devolver contexto montado só com a sessão (sem churchId, o escopo some).
+    return null;
   }
 });
 
