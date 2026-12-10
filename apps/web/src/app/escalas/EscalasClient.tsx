@@ -341,9 +341,9 @@ export function EscalasClient({
   return (
     <div className="space-y-6">
       {/* Seleção do Programa e Ações do Gestor */}
-      <div className="bg-surface p-4 sm:p-5 rounded-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="card flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
-          <label htmlFor="program-select" className="block text-xs font-semibold text-ink-muted mb-1">
+          <label htmlFor="program-select" className="field-label">
             Selecione o Programa / Culto
           </label>
           <select
@@ -355,7 +355,7 @@ export function EscalasClient({
               setActiveSlotId(null);
               setAutoPreview(null);
             }}
-            className="px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink font-semibold focus:ring-2 focus:ring-primary min-h-touch text-base"
+            className="input w-auto"
           >
             {programs.map((prog) => (
               <option key={prog.id} value={prog.id}>
@@ -371,11 +371,11 @@ export function EscalasClient({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 self-stretch sm:self-end flex-wrap sm:flex-nowrap">
+        <div className="flex flex-wrap items-center gap-2 self-stretch sm:flex-nowrap sm:self-end">
           <button
             type="button"
             onClick={() => setShowPrintModal(true)}
-            className="px-4 py-2.5 bg-surface border border-line text-ink hover:border-primary hover:text-primary font-semibold rounded-control text-sm transition-colors min-h-touch flex items-center justify-center gap-2 shadow-sm flex-1 sm:flex-none"
+            className="btn btn-secondary btn-sm flex-1 sm:flex-none"
             title="Visualizar e Imprimir Escala para Mural (Folha A4)"
           >
             <Printer size={18} />
@@ -387,7 +387,7 @@ export function EscalasClient({
               type="button"
               onClick={handleOpenAutoSchedule}
               disabled={loading || isGenerating}
-              className="px-4 py-2.5 bg-primary text-white font-semibold rounded-control text-sm hover:opacity-95 transition-opacity min-h-touch flex items-center justify-center gap-2 shadow-sm flex-1 sm:flex-none"
+              className="btn btn-primary btn-sm flex-1 sm:flex-none"
             >
               <Sparkle size={18} weight="fill" />
               <span>{isGenerating ? 'Calculando escalas...' : 'Gerar Escala Automática'}</span>
@@ -404,15 +404,15 @@ export function EscalasClient({
       {currentProgram && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-semibold text-xl text-ink">
+            <h2 className="section-title">
               Grade de Escalas: {currentProgram.title}
             </h2>
-            <span className="text-xs text-ink-muted">
+            <span className="meta-text">
               {currentProgram.slots.length} partes/funções no cronograma
             </span>
           </div>
 
-          <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+          <div className="space-y-4">
             {currentProgram.slots.map((slot) => {
               const startsAt = new Date(slot.startsAt);
               const endsAt = new Date(slot.endsAt);
@@ -425,35 +425,33 @@ export function EscalasClient({
               );
 
               return (
-                <div key={slot.id} className="p-4 sm:p-5 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-display font-semibold text-base text-ink">
+                <div key={slot.id} className="card space-y-3 p-4 sm:p-5">
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-base font-semibold text-ink">
                           {slot.title}
                         </span>
                         {slot.functionName && (
-                          <span className="text-xs bg-bg px-2 py-0.5 rounded-control text-ink-muted font-medium">
+                          <span className="badge-soft">
                             {slot.functionName}
                           </span>
                         )}
                         {isSlotOpen ? (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-control bg-warning-soft text-warning-ink">
+                          <span className="badge-soft bg-warning-soft text-warning-ink">
                             Vaga aberta ({slot.assignments.length}/{slot.requiredCount})
                           </span>
                         ) : (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-control bg-success-soft text-success-ink">
+                          <span className="badge-soft bg-success-soft text-success-ink">
                             Completa ({slot.assignments.length}/{slot.requiredCount})
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-ink-muted">
-                        {slot.departmentName} •{' '}
-                        <span className="tabular-nums">
-                          {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}{' '}
-                          às {endsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
-                        </span>
-                      </span>
+                      <p className="text-lg font-semibold tabular-nums text-ink">
+                        {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}{' '}
+                        às {endsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                      </p>
+                      <span className="meta-text">{slot.departmentName}</span>
                     </div>
 
                     {canManageSlot && (
@@ -464,7 +462,7 @@ export function EscalasClient({
                           setSelectedVolunteerId('');
                           setMessage(null);
                         }}
-                        className="px-3.5 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-white text-xs font-semibold rounded-control transition-colors min-h-touch self-start sm:self-auto inline-flex items-center gap-1.5"
+                        className="btn btn-secondary btn-sm self-start sm:self-auto"
                       >
                         {activeSlotId === slot.id ? (
                           'Fechar'
@@ -479,12 +477,12 @@ export function EscalasClient({
 
                   {/* Formulário inline para escalar voluntário */}
                   {activeSlotId === slot.id && canManageSlot && (
-                    <div className="p-3 bg-bg rounded-control border border-line space-y-3 mt-2">
+                    <div className="panel-soft mt-2 space-y-3 p-4">
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                         <select
                           value={selectedVolunteerId}
                           onChange={(e) => setSelectedVolunteerId(e.target.value)}
-                          className="flex-1 px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink min-h-touch"
+                          className="input min-h-touch flex-1 py-2 text-sm"
                         >
                           <option value="">Selecione um voluntário...</option>
                           {candidateVolunteers.map((vol) => {
@@ -531,7 +529,7 @@ export function EscalasClient({
                           type="button"
                           disabled={!selectedVolunteerId || loading}
                           onClick={() => handleAssign(slot.id)}
-                          className="px-4 py-2 bg-primary text-white font-semibold text-xs rounded-control hover:opacity-95 disabled:opacity-50 min-h-touch inline-flex items-center justify-center gap-1.5"
+                          className="btn btn-primary btn-sm"
                         >
                           <Check size={14} weight="bold" />
                           {loading ? 'Salvando...' : 'Confirmar escala'}
@@ -543,24 +541,24 @@ export function EscalasClient({
                   {/* Lista de voluntários escalados neste slot */}
                   <div className="pt-1">
                     {slot.assignments.length === 0 ? (
-                      <p className="text-xs text-ink-muted italic">Nenhum voluntário escalado ainda.</p>
+                      <p className="meta-text">Nenhum voluntário escalado ainda.</p>
                     ) : (
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {slot.assignments.map((asg) => (
                           <div
                             key={asg.id}
-                            className="flex items-center justify-between py-1.5 px-3 bg-bg rounded-control text-sm"
+                            className="panel-soft flex items-center justify-between gap-2 px-4 py-2 text-sm"
                           >
-                            <div className="flex items-center space-x-2">
-                              <span className={`w-2 h-2 rounded-full ${asg.status === 'PENDING_APPROVAL' ? 'bg-warning' : 'bg-primary'}`} />
-                              <span className="font-semibold text-ink">{asg.userName}</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${asg.status === 'PENDING_APPROVAL' ? 'bg-warning-ink' : 'bg-primary'}`} />
+                              <span className="font-medium text-ink">{asg.userName}</span>
                               <span
-                                className={`text-[10px] px-1.5 py-0.5 rounded-control font-medium ${
+                                className={`badge-soft ${
                                   asg.status === 'CONFIRMED'
                                     ? 'bg-success-soft text-success-ink'
                                     : asg.status === 'PENDING_APPROVAL'
-                                    ? 'bg-warning-soft text-warning-ink border border-warning/40'
-                                    : 'bg-info-soft text-primary'
+                                    ? 'bg-warning-soft text-warning-ink'
+                                    : 'bg-info-soft text-ink'
                                 }`}
                               >
                                 {asg.status === 'CONFIRMED'
@@ -571,12 +569,12 @@ export function EscalasClient({
                               </span>
                             </div>
 
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                               {asg.status === 'PENDING_APPROVAL' && canManageSlot && (
                                 <button
                                   type="button"
                                   onClick={() => handleQuickApprove(asg.id)}
-                                  className="text-xs bg-success text-white hover:bg-success/90 font-semibold px-2.5 py-1.5 rounded-control transition-colors shadow-sm min-h-touch inline-flex items-center gap-1"
+                                  className="btn btn-primary btn-sm"
                                   title="Aprovar escala preliminar gerada pela liderança"
                                 >
                                   <Check size={14} weight="bold" /> Aprovar
@@ -587,7 +585,7 @@ export function EscalasClient({
                                 <button
                                   type="button"
                                   onClick={() => handleCopyConfirmationLink(asg.id)}
-                                  className="text-xs text-primary hover:underline font-semibold flex items-center space-x-1 px-2 py-1.5 rounded-control hover:bg-primary/5 transition-colors min-h-touch"
+                                  className="btn btn-ghost btn-sm gap-1.5 px-3"
                                   title="Copiar mensagem com link de confirmação para o WhatsApp"
                                 >
                                   {copiedAssignmentId === asg.id ? (
@@ -608,7 +606,8 @@ export function EscalasClient({
                                 <button
                                   type="button"
                                   onClick={() => setPendingRemoveAssignmentId(asg.id)}
-                                  aria-label="Remover" className="text-xs text-ink-muted hover:text-danger font-semibold p-1.5 min-h-touch min-w-touch flex items-center justify-center rounded-control transition-colors"
+                                  aria-label="Remover"
+                                  className="btn-icon bg-transparent"
                                   title="Remover da escala"
                                 >
                                   <Trash size={15} />
@@ -633,18 +632,18 @@ export function EscalasClient({
           role="dialog"
           aria-modal="true"
           aria-label="Prévia da Geração Automática"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in"
+          className="scrim"
         >
-          <div className="bg-surface rounded-surface border border-line max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+          <div className="menu-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden">
             {/* Cabeçalho do Modal */}
-            <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between bg-bg/50">
+            <div className="flex items-center justify-between border-b border-line p-4 sm:p-5">
               <div className="flex items-center gap-2">
-                <Sparkle size={20} weight="fill" className="text-primary flex-shrink-0" />
+                <Sparkle size={20} weight="fill" className="flex-shrink-0 text-ink" />
                 <div>
-                  <h3 className="font-display font-semibold text-lg text-ink">
+                  <h3 className="section-title text-lg">
                     Prévia da Geração Automática
                   </h3>
-                  <p className="text-xs text-ink-muted">
+                  <p className="meta-text">
                     {currentProgram?.title}
                   </p>
                 </div>
@@ -652,7 +651,7 @@ export function EscalasClient({
               <button
                 type="button"
                 onClick={() => setShowAutoModal(false)}
-                className="text-ink-muted hover:text-ink p-1 rounded-control min-h-touch min-w-[44px] flex items-center justify-center"
+                className="btn-icon"
                 aria-label="Fechar modal"
               >
                 <X size={20} />
@@ -663,20 +662,20 @@ export function EscalasClient({
             <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
               {isGenerating ? (
                 <div className="py-12 text-center space-y-3">
-                  <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-sm font-semibold text-ink">
+                  <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  <p className="text-sm font-medium text-ink">
                     Calculando melhor distribuição e avaliando histórico...
                   </p>
-                  <p className="text-xs text-ink-muted">
+                  <p className="meta-text">
                     Verificando disponibilidade, limites diários e ausência de conflitos.
                   </p>
                 </div>
               ) : autoPreview ? (
                 <>
                   {/* Resumo do cálculo */}
-                  <div className="bg-primary/5 border border-primary/20 rounded-control p-3 flex items-center justify-between text-xs sm:text-sm">
-                    <span className="text-ink font-semibold inline-flex items-center gap-1.5">
-                      <Lightbulb size={16} className="text-primary flex-shrink-0" />
+                  <div className="panel-soft flex items-center justify-between gap-3 p-4 text-sm">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                      <Lightbulb size={16} className="flex-shrink-0 text-ink" />
                       <span><strong className="tabular-nums">{autoPreview.totalFilled}</strong> sugestão(ões) de voluntários encontrada(s)</span>
                     </span>
                     <button
@@ -690,7 +689,7 @@ export function EscalasClient({
                           );
                         }
                       }}
-                      className="text-primary font-semibold hover:underline"
+                      className="btn btn-ghost btn-sm"
                     >
                       {selectedProposals.size === autoPreview.proposals.length
                         ? 'Desmarcar todas'
@@ -701,10 +700,10 @@ export function EscalasClient({
                   {/* Lista de Atribuições Sugeridas */}
                   {autoPreview.proposals.length > 0 ? (
                     <div className="space-y-2">
-                      <h4 className="text-xs font-medium text-ink-muted">
+                      <h4 className="text-sm font-medium text-ink-muted">
                         Escalas Sugeridas para Atribuição
                       </h4>
-                      <div className="divide-y divide-line border border-line rounded-control overflow-hidden bg-surface">
+                      <div className="card divide-y divide-line overflow-hidden">
                         {autoPreview.proposals.map((prop) => {
                           const key = `${prop.slotId}-${prop.candidate.id}`;
                           const isChecked = selectedProposals.has(key);
@@ -713,8 +712,8 @@ export function EscalasClient({
                           return (
                             <label
                               key={key}
-                              className={`p-3 flex items-start gap-3 cursor-pointer transition-colors ${
-                                isChecked ? 'bg-primary/5' : 'hover:bg-bg'
+                              className={`flex cursor-pointer items-start gap-3 p-4 transition-colors ${
+                                isChecked ? 'bg-surface-soft' : 'hover:bg-surface-soft'
                               }`}
                             >
                               <input
@@ -726,14 +725,14 @@ export function EscalasClient({
                                   else next.delete(key);
                                   setSelectedProposals(next);
                                 }}
-                                className="mt-1 w-4 h-4 text-primary rounded border-line focus:ring-primary"
+                                className="mt-1 h-4 w-4 accent-primary"
                               />
                               <div className="flex-1 space-y-0.5">
                                 <div className="flex items-center justify-between">
-                                  <span className="font-semibold text-sm text-ink">
+                                  <span className="text-sm font-medium text-ink">
                                     {prop.candidate.name}
                                   </span>
-                                  <span className="text-xs text-ink-muted tabular-nums">
+                                  <span className="meta-text tabular-nums">
                                     {startsAt.toLocaleTimeString('pt-BR', {
                                       hour: '2-digit',
                                       minute: '2-digit',
@@ -741,10 +740,10 @@ export function EscalasClient({
                                     })}
                                   </span>
                                 </div>
-                                <p className="text-xs text-primary font-medium">
+                                <p className="text-sm font-medium text-ink">
                                   {prop.slotTitle}
                                 </p>
-                                <p className="text-[11px] text-ink-muted">
+                                <p className="meta-text">
                                   Critério: {prop.reason}
                                 </p>
                               </div>
@@ -754,7 +753,7 @@ export function EscalasClient({
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 bg-bg rounded-control text-center text-sm text-ink-muted">
+                    <div className="panel-soft meta-text p-4 text-center">
                       Nenhum slot necessita de atribuição ou não foram encontrados candidatos.
                     </div>
                   )}
@@ -762,23 +761,23 @@ export function EscalasClient({
                   {/* Vagas que permanecerão abertas */}
                   {autoPreview.unfilledSlots.length > 0 && (
                     <div className="space-y-2 pt-2">
-                      <h4 className="text-xs font-medium text-warning-ink inline-flex items-center gap-1.5">
-                        <Warning size={16} weight="fill" className="text-warning flex-shrink-0" />
+                      <h4 className="inline-flex items-center gap-1.5 text-sm font-medium text-warning-ink">
+                        <Warning size={16} weight="fill" className="flex-shrink-0 text-warning-ink" />
                         <span>Vagas que Permanecerão Abertas (<span className="tabular-nums">{autoPreview.unfilledSlots.length}</span>)</span>
                       </h4>
                       <div className="space-y-2">
                         {autoPreview.unfilledSlots.map((unfilled) => (
                           <div
                             key={unfilled.slotId}
-                            className="p-3 bg-warning-soft/30 border border-warning/30 rounded-control text-xs space-y-1"
+                            className="space-y-1 rounded-surface bg-warning-soft p-4 text-sm"
                           >
-                            <div className="flex items-center justify-between font-semibold text-ink">
+                            <div className="flex items-center justify-between gap-2 font-medium text-ink">
                               <span>{unfilled.slotTitle}</span>
                               <span className="text-warning-ink tabular-nums">
                                 {unfilled.missingCount} vaga(s) sem candidato
                               </span>
                             </div>
-                            <p className="text-ink-muted">{unfilled.diagnosis}</p>
+                            <p className="meta-text">{unfilled.diagnosis}</p>
                           </div>
                         ))}
                       </div>
@@ -789,11 +788,11 @@ export function EscalasClient({
             </div>
 
             {/* Rodapé de Ações */}
-            <div className="p-4 sm:p-5 border-t border-line bg-bg/50 flex flex-col sm:flex-row items-center justify-end gap-3">
+            <div className="flex flex-col items-center justify-end gap-3 border-t border-line p-4 sm:flex-row sm:p-5">
               <button
                 type="button"
                 onClick={() => setShowAutoModal(false)}
-                className="w-full sm:w-auto px-4 py-2 border border-line rounded-control text-sm font-semibold text-ink-muted hover:text-ink min-h-touch"
+                className="btn btn-secondary btn-sm w-full sm:w-auto"
               >
                 Cancelar
               </button>
@@ -802,7 +801,7 @@ export function EscalasClient({
                 type="button"
                 onClick={handleApplyAutoSchedule}
                 disabled={loading || isGenerating || selectedProposals.size === 0}
-                className="w-full sm:w-auto px-5 py-2.5 bg-success text-white rounded-control text-sm font-semibold hover:bg-success/90 disabled:opacity-50 min-h-touch shadow-sm flex items-center justify-center gap-2"
+                className="btn btn-primary btn-sm w-full sm:w-auto"
               >
                 <Check size={16} weight="bold" />
                 <span>

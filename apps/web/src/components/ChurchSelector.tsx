@@ -24,8 +24,8 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
 
   if (!canSwitch || availableChurches.length <= 1) {
     return (
-      <div className="flex items-center space-x-2">
-        <span className="font-display font-semibold text-base sm:text-lg text-ink truncate max-w-[200px] sm:max-w-xs block leading-tight">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="block max-w-[140px] truncate text-sm font-medium leading-tight text-ink sm:max-w-[240px] sm:text-base">
           {currentChurch?.name || 'Revezo'}
         </span>
       </div>
@@ -58,14 +58,14 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
   };
 
   return (
-    <div className="flex items-center space-x-2">
-      <div className="relative">
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="relative min-w-0">
         <select
           value={currentChurch?.id || ''}
           onChange={handleSelectChange}
           disabled={switching}
           aria-label="Selecionar congregação ativa"
-          className="appearance-none font-display font-semibold text-sm sm:text-base text-ink bg-bg hover:bg-line/40 border border-line rounded-control px-3 py-1.5 pr-8 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] max-w-[160px] cursor-pointer appearance-none truncate rounded-control border border-field-border bg-surface py-2 pl-3 pr-8 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 sm:max-w-[240px]"
         >
           {availableChurches.map((church) => (
             <option key={church.id} value={church.id}>
@@ -74,14 +74,14 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
           ))}
         </select>
         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-ink-muted">
-          <svg className="w-4 h-4 fill-current" viewBox="0 0 20 20">
+          <svg className="h-4 w-4 fill-current" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
           </svg>
         </div>
       </div>
-      {switching && <span className="text-xs text-ink-muted animate-pulse">Carregando...</span>}
+      {switching && <span className="hidden text-xs text-ink-muted motion-safe:animate-pulse sm:inline">Carregando...</span>}
       {switchError && (
-        <span role="alert" className="text-xs text-danger font-medium">
+        <span role="alert" className="text-xs font-medium text-danger-ink">
           {switchError}
         </span>
       )}

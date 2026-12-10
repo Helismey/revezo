@@ -71,11 +71,11 @@ function LoginForm() {
 
   return (
     <div className="min-h-[80vh] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm">
+      <div className="card w-full max-w-md p-8">
         <div className="text-center mb-8">
-          <Logo type="icon" variant="light" className="h-14 w-auto mx-auto mb-4" />
-          <h1 className="font-display font-semibold text-2xl text-ink">Entrar no Revezo</h1>
-          <p className="text-sm text-ink-muted mt-1">Acesse suas escalas e compromissos</p>
+          <Logo type="icon" variant="light" className="mx-auto mb-4 h-14 w-auto" />
+          <h1 className="page-title">Entrar no Revezo</h1>
+          <p className="meta-text mt-1">Acesse suas escalas e compromissos</p>
         </div>
 
         {error && (
@@ -86,7 +86,7 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1" htmlFor="email">
+            <label className="field-label" htmlFor="email">
               E-mail
             </label>
             <input
@@ -96,19 +96,19 @@ function LoginForm() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
+              className="input"
               placeholder="seu.email@exemplo.com"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-sm font-semibold text-ink" htmlFor="password">
+              <label className="field-label !mb-0" htmlFor="password">
                 Senha
               </label>
               <Link
                 href="/esqueci-senha"
-                className="text-xs text-primary font-medium hover:underline"
+                className="text-xs text-ink font-medium underline underline-offset-2"
               >
                 Esqueceu sua senha?
               </Link>
@@ -120,15 +120,15 @@ function LoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-surface border border-field-border rounded-control text-ink text-base focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
+              className="input"
               placeholder="••••••••••••"
             />
           </div>
 
           {requiresMfa && (
-            <div className="p-4 bg-info-soft rounded-control border border-primary/20 space-y-3">
+            <div className="panel-soft space-y-3 p-4">
               <div className="flex items-center justify-between">
-                <label className="block text-sm font-semibold text-ink" htmlFor="totp">
+                <label className="field-label !mb-0" htmlFor="totp">
                   {useRecoveryCode ? 'Código de recuperação' : 'Código de verificação (2FA)'}
                 </label>
                 <button
@@ -137,7 +137,7 @@ function LoginForm() {
                     setUseRecoveryCode(!useRecoveryCode);
                     setTotpCode('');
                   }}
-                  className="text-xs text-primary font-semibold hover:underline"
+                  className="text-sm font-medium text-ink underline underline-offset-2"
                 >
                   {useRecoveryCode ? 'Usar aplicativo autenticador' : 'Usar código de recuperação'}
                 </button>
@@ -151,11 +151,11 @@ function LoginForm() {
                     maxLength={10}
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                    className="w-full px-3.5 py-2.5 bg-surface border border-primary rounded-control text-center text-lg font-mono tracking-widest text-ink focus:outline-none focus:ring-2 focus:ring-primary min-h-touch uppercase"
+                    className="input text-center font-mono text-lg tabular-nums"
                     placeholder="10 DIGITOS"
                     autoFocus
                   />
-                  <span className="text-xs text-ink-muted block mt-1.5 leading-relaxed">
+                  <span className="meta-text mt-1.5 block leading-relaxed">
                     Digite um dos seus códigos de recuperação gerados na ativação. Cada código pode ser usado uma única vez.
                   </span>
                 </div>
@@ -167,11 +167,11 @@ function LoginForm() {
                     maxLength={6}
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3.5 py-2.5 bg-surface border border-primary rounded-control text-center text-xl font-mono tracking-widest text-ink focus:outline-none focus:ring-2 focus:ring-primary min-h-touch"
+                    className="input text-center font-mono text-xl tabular-nums"
                     placeholder="123456"
                     autoFocus
                   />
-                  <span className="text-xs text-ink-muted block mt-1.5 leading-relaxed">
+                  <span className="meta-text mt-1.5 block leading-relaxed">
                     Abra seu aplicativo autenticador (Google Authenticator, Microsoft Authenticator, 1Password, etc.) e digite o código de 6 dígitos.
                   </span>
                 </div>
@@ -182,17 +182,17 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-primary text-on-primary font-semibold rounded-control hover:opacity-95 transition-opacity disabled:opacity-50 min-h-touch flex items-center justify-center gap-2 text-base"
+            className="btn btn-primary w-full"
           >
-            {loading && <CircleNotch size={20} className="animate-spin" />}
+            {loading && <CircleNotch size={20} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
 
         <div className="mt-6 pt-6 border-t border-line text-center">
-          <p className="text-sm text-ink-muted">
+          <p className="meta-text">
             Ainda não tem cadastro?{' '}
-            <Link href="/cadastro" className="font-semibold text-primary hover:underline">
+            <Link href="/cadastro" className="font-medium text-ink underline underline-offset-2">
               Cadastre-se como voluntário
             </Link>
           </p>
@@ -207,9 +207,9 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-[80vh] flex flex-col justify-center items-center py-12 px-4">
-          <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm text-center">
-            <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-sm font-medium text-ink-muted">Carregando...</p>
+          <div className="card w-full max-w-md p-8 text-center">
+            <div className="mx-auto mb-4 h-8 w-8 rounded-full border-2 border-line border-t-ink motion-safe:animate-spin" />
+            <p className="meta-text">Carregando...</p>
           </div>
         </div>
       }

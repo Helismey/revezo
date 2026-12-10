@@ -266,28 +266,29 @@ export default function HistoricoClient({
       case 'SUBSTITUTED':
         return <ArrowsLeftRight size={16} className="text-warning-ink" weight="bold" />;
       default:
-        return <UserCheck size={16} className="text-primary" weight="bold" />;
+        return <UserCheck size={16} className="text-ink" weight="bold" />;
     }
   }
 
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+          <h1 className="page-title">
             Histórico e Participação
           </h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="meta-text mt-1">
             Acompanhe o engajamento da equipe, comparecimento e a linha do tempo de quem foi escalado, confirmou ou foi substituído.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExportCsv}
-          className="px-4 py-2.5 bg-surface border border-line text-ink font-semibold rounded-control text-sm hover:border-primary transition-colors flex items-center gap-2 self-start sm:self-auto min-h-touch shadow-sm"
+          className="btn btn-secondary btn-sm self-start sm:self-auto"
         >
-          <DownloadSimple size={18} className="text-primary flex-shrink-0" />
+          <DownloadSimple size={18} className="flex-shrink-0" />
           {activeTab === 'participacao' ? 'Exportar Relatório (CSV)' : 'Exportar Histórico (CSV)'}
         </button>
       </div>
@@ -296,31 +297,29 @@ export default function HistoricoClient({
       {error && <AlertBanner type="erro" message={error} />}
 
       {/* Navegação por Abas */}
-      <div className="flex border-b border-line gap-2">
+      <div role="tablist" aria-label="Seções do histórico" className="flex gap-4 border-b border-line">
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'participacao'}
           onClick={() => {
             setActiveTab('participacao');
             fetchReport(selectedDeptId, periodDays);
           }}
-          className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
-            activeTab === 'participacao'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          className="tab"
         >
           <ChartBar size={18} />
           Relatório de Participação
         </button>
         <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'timeline'}
           onClick={() => {
             setActiveTab('timeline');
             fetchHistory(selectedDeptId, periodDays, historyEventType, 1);
           }}
-          className={`flex items-center gap-2 py-3 px-4 text-sm font-semibold border-b-2 transition-colors ${
-            activeTab === 'timeline'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          className="tab"
         >
           <Clock size={18} />
           Linha do Tempo de Escalas
@@ -328,17 +327,18 @@ export default function HistoricoClient({
       </div>
 
       {/* Barra de Filtros */}
-      <div className="bg-surface p-4 rounded-surface border border-line flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-sm">
+      <div className="card flex flex-col items-stretch justify-between gap-4 p-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
           {/* Seletor de Departamento */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="hist-dept" className="field-label">
               Departamento
             </label>
             <select
+              id="hist-dept"
               value={selectedDeptId}
               onChange={(e) => handleDeptChange(e.target.value)}
-              className="bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input min-h-touch py-2 text-sm"
             >
               {isAdmin && <option value="">Todos os Departamentos</option>}
               {departments.map((d) => (
@@ -351,13 +351,14 @@ export default function HistoricoClient({
 
           {/* Seletor de Período */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="hist-period" className="field-label">
               Período
             </label>
             <select
+              id="hist-period"
               value={periodDays}
               onChange={(e) => handlePeriodChange(e.target.value as any)}
-              className="bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input min-h-touch py-2 text-sm"
             >
               <option value="30">Últimos 30 dias</option>
               <option value="90">Últimos 90 dias</option>
@@ -369,13 +370,14 @@ export default function HistoricoClient({
           {/* Seletor de Tipo de Evento (Visível na aba de linha do tempo) */}
           {activeTab === 'timeline' && (
             <div>
-              <label className="block text-[11px] font-medium text-ink-muted mb-1">
+              <label htmlFor="hist-type" className="field-label">
                 Tipo de Ação
               </label>
               <select
+                id="hist-type"
                 value={historyEventType}
                 onChange={(e) => handleEventTypeChange(e.target.value)}
-                className="bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+                className="input min-h-touch py-2 text-sm"
               >
                 <option value="ALL">Todas as Ações</option>
                 <option value="ASSIGNED">Escalados</option>
@@ -390,15 +392,16 @@ export default function HistoricoClient({
 
         {/* Busca por voluntário */}
         <div className="w-full sm:w-64">
-          <label className="block text-[11px] font-medium text-ink-muted mb-1">
+          <label htmlFor="hist-search" className="field-label">
             Buscar Voluntário
           </label>
           <input
+            id="hist-search"
             type="text"
             placeholder="Nome ou e-mail..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink focus:outline-none focus:border-primary"
+            className="input min-h-touch py-2 text-sm"
           />
         </div>
       </div>
@@ -407,69 +410,69 @@ export default function HistoricoClient({
       {activeTab === 'participacao' && (
         <div className="space-y-6">
           {/* Cards de Métricas e Indicadores */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="card p-5">
+              <span className="meta-text mb-1 block">
                 Total de Escalas
               </span>
-              <span className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+              <span className="text-[28px] font-semibold tabular-nums text-ink">
                 {report.totals.totalAssignments}
               </span>
-              <span className="text-xs text-ink-muted block mt-1">escalas no período</span>
+              <span className="meta-text mt-1 block">escalas no período</span>
             </div>
 
-            <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
+            <div className="card p-5">
+              <span className="meta-text mb-1 block">
                 Comparecimento
               </span>
-              <span className="font-display font-semibold text-2xl sm:text-3xl text-success-ink">
+              <span className="text-[28px] font-semibold tabular-nums text-success-ink">
                 {report.totals.confirmationRate}%
               </span>
-              <span className="text-xs text-ink-muted block mt-1">
+              <span className="meta-text mt-1 block">
                 {report.totals.confirmedCount} presenças confirmadas
               </span>
             </div>
 
-            <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
+            <div className="card p-5">
+              <span className="meta-text mb-1 block">
                 Desmarcações
               </span>
-              <span className="font-display font-semibold text-2xl sm:text-3xl text-danger-ink">
+              <span className="text-[28px] font-semibold tabular-nums text-danger-ink">
                 {report.totals.declinedCount}
               </span>
-              <span className="text-xs text-ink-muted block mt-1">imprevistos informados</span>
+              <span className="meta-text mt-1 block">imprevistos informados</span>
             </div>
 
-            <div className="bg-surface p-5 rounded-surface border border-line">
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
+            <div className="card p-5">
+              <span className="meta-text mb-1 block">
                 Substituições
               </span>
-              <span className="font-display font-semibold text-2xl sm:text-3xl text-warning-ink">
+              <span className="text-[28px] font-semibold tabular-nums text-warning-ink">
                 {report.totals.substitutedCount}
               </span>
-              <span className="text-xs text-ink-muted block mt-1">vagas realocadas</span>
+              <span className="meta-text mt-1 block">vagas realocadas</span>
             </div>
           </div>
 
           {/* Tabela de Participação por Voluntário */}
-          <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-line flex items-center justify-between">
-              <h2 className="font-display font-semibold text-lg text-ink">Engajamento por Voluntário</h2>
-              <span className="text-xs text-ink-muted">
+          <div className="card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-line p-4">
+              <h2 className="section-title">Engajamento por Voluntário</h2>
+              <span className="meta-text">
                 {filteredVolunteers.length} voluntários com atividade
               </span>
             </div>
 
             {loading ? (
-              <div className="text-center py-12 text-ink-muted text-sm">Atualizando dados...</div>
+              <div className="meta-text py-12 text-center">Atualizando dados...</div>
             ) : filteredVolunteers.length === 0 ? (
-              <div className="text-center py-12 text-ink-muted text-sm">
+              <div className="meta-text py-12 text-center">
                 Nenhum registro encontrado para os filtros selecionados.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-bg text-ink-muted text-[11px] font-medium border-b border-line">
+                  <thead className="border-b border-line bg-surface-soft text-xs font-medium text-ink-muted">
                     <tr>
                       <th className="py-3 px-4">Voluntário</th>
                       <th className="py-3 px-4">Departamentos</th>
@@ -488,29 +491,29 @@ export default function HistoricoClient({
                           : 0;
 
                       return (
-                        <tr key={vol.userId} className="hover:bg-bg/50 transition-colors">
-                          <td className="py-3.5 px-4 font-semibold text-ink">
+                        <tr key={vol.userId}>
+                          <td className="px-4 py-3.5 font-medium text-ink">
                             <div>{vol.name}</div>
                             <div className="text-xs text-ink-muted font-normal">{vol.email}</div>
                           </td>
-                          <td className="py-3.5 px-4 text-xs text-ink-muted">
+                          <td className="meta-text px-4 py-3.5">
                             {vol.departmentNames.join(', ')}
                           </td>
-                          <td className="py-3.5 px-4 text-center font-semibold text-ink">
+                          <td className="px-4 py-3.5 text-center font-medium tabular-nums text-ink">
                             {vol.totalScheduled}
                           </td>
-                          <td className="py-3.5 px-4 text-center font-semibold text-success-ink">
+                          <td className="px-4 py-3.5 text-center font-medium tabular-nums text-success-ink">
                             {vol.confirmed}
                           </td>
-                          <td className="py-3.5 px-4 text-center font-semibold text-danger-ink">
+                          <td className="px-4 py-3.5 text-center font-medium tabular-nums text-danger-ink">
                             {vol.declined}
                           </td>
-                          <td className="py-3.5 px-4 text-center font-semibold text-warning-ink">
+                          <td className="px-4 py-3.5 text-center font-medium tabular-nums text-warning-ink">
                             {vol.substituted}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-semibold text-ink">
+                          <td className="px-4 py-3.5 text-right font-medium text-ink">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-control text-xs ${
+                              className={`badge-soft tabular-nums ${
                                 rate >= 80
                                   ? 'bg-success-soft text-success-ink'
                                   : rate >= 50
@@ -534,27 +537,27 @@ export default function HistoricoClient({
 
       {/* CONTEÚDO DA ABA 2: LINHA DO TEMPO DE ESCALAS */}
       {activeTab === 'timeline' && (
-        <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
-          <div className="p-4 border-b border-line flex items-center justify-between">
+        <div className="card overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line p-4">
             <div>
-              <h2 className="font-display font-semibold text-lg text-ink">
+              <h2 className="section-title">
                 Histórico Detalhado de Escalas
               </h2>
-              <p className="text-xs text-ink-muted mt-0.5">
+              <p className="meta-text mt-0.5">
                 Quem foi escalado, confirmou, recusou, foi substituído e por quem.
               </p>
             </div>
-            <span className="text-xs bg-bg px-2.5 py-1 rounded text-ink-muted font-mono">
+            <span className="badge-soft tabular-nums">
               Total: {history.pagination.totalCount} eventos
             </span>
           </div>
 
           {loading ? (
-            <div className="text-center py-16 text-ink-muted text-sm">
+            <div className="meta-text py-16 text-center">
               Carregando linha do tempo...
             </div>
           ) : filteredHistoryEvents.length === 0 ? (
-            <div className="text-center py-16 text-ink-muted text-sm">
+            <div className="meta-text py-16 text-center">
               Nenhum evento registrado para o período e departamento selecionados.
             </div>
           ) : (
@@ -566,18 +569,18 @@ export default function HistoricoClient({
                 return (
                   <div
                     key={ev.id}
-                    className="p-4 hover:bg-bg/40 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm"
+                    className="flex flex-col items-start justify-between gap-4 p-4 text-sm sm:flex-row sm:items-center"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="p-2 bg-bg rounded-control border border-line mt-0.5">
+                      <div className="mt-0.5 rounded-full bg-surface-strong p-2">
                         {getHistoryEventIcon(ev.eventType)}
                       </div>
 
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-ink">{ev.actionLabel}</span>
-                          <span className="text-xs text-ink-muted">·</span>
-                          <span className="text-xs font-mono text-ink-muted">
+                          <span className="font-medium text-ink">{ev.actionLabel}</span>
+                          <span className="meta-text">·</span>
+                          <span className="meta-text tabular-nums">
                             {evDate.toLocaleDateString('pt-BR')} às{' '}
                             {evDate.toLocaleTimeString('pt-BR', {
                               hour: '2-digit',
@@ -587,45 +590,45 @@ export default function HistoricoClient({
                         </div>
 
                         {/* Detalhes da Vaga e Programa */}
-                        <div className="text-xs text-ink">
-                          <span className="font-semibold text-primary">{ev.slot.programTitle}</span>
+                        <div className="text-sm text-ink">
+                          <span className="font-medium">{ev.slot.programTitle}</span>
                           {' — '}
                           <span>{ev.slot.departmentName}</span>
                           {ev.slot.functionName && (
                             <span className="text-ink-muted"> ({ev.slot.functionName})</span>
                           )}
                           {' · '}
-                          <span className="font-medium text-ink-muted">
+                          <span className="text-ink-muted">
                             {slotDate.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}
                           </span>
                         </div>
 
                         {/* Voluntário & Substituto */}
-                        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                          <span className="bg-bg px-2 py-0.5 rounded border border-line font-medium text-ink">
-                            Voluntário: <strong>{ev.volunteer.name}</strong>
+                        <div className="flex flex-wrap items-center gap-2 pt-1 text-sm">
+                          <span className="badge-soft">
+                            Voluntário: <strong className="font-medium">{ev.volunteer.name}</strong>
                           </span>
 
                           {ev.substitute && (
-                            <span className="bg-warning-soft text-warning-ink px-2 py-0.5 rounded font-medium border border-warning-ink/20">
-                              Substituto: <strong>{ev.substitute.name}</strong>
+                            <span className="badge-soft bg-warning-soft text-warning-ink">
+                              Substituto: <strong className="font-medium">{ev.substitute.name}</strong>
                             </span>
                           )}
 
-                          <span className="text-ink-muted text-[11px]">
+                          <span className="meta-text">
                             Ação realizada por:{' '}
-                            <span className="font-semibold text-ink">{ev.actor.name}</span>
+                            <span className="font-medium text-ink">{ev.actor.name}</span>
                           </span>
                         </div>
 
                         {/* Motivo ou parecer se houver */}
                         {ev.details.reason && (
-                          <div className="text-xs text-danger-ink bg-danger-soft/60 px-2.5 py-1 rounded inline-block mt-1">
+                          <div className="mt-1 inline-block rounded-control bg-danger-soft px-3 py-1 text-sm text-danger-ink">
                             Motivo informado: &quot;{ev.details.reason}&quot;
                           </div>
                         )}
                         {ev.details.notes && (
-                          <div className="text-xs text-ink-muted italic block">
+                          <div className="meta-text block">
                             Observações do gestor: {ev.details.notes}
                           </div>
                         )}
@@ -639,8 +642,9 @@ export default function HistoricoClient({
 
           {/* Paginação da Linha do Tempo */}
           {history.pagination.totalPages > 1 && (
-            <div className="p-4 border-t border-line flex items-center justify-between bg-bg/50">
+            <div className="flex items-center justify-between border-t border-line p-4">
               <button
+                type="button"
                 onClick={() =>
                   fetchHistory(
                     selectedDeptId,
@@ -650,14 +654,15 @@ export default function HistoricoClient({
                   )
                 }
                 disabled={history.pagination.page <= 1 || loading}
-                className="px-3 py-1.5 bg-surface border border-line rounded text-xs font-semibold text-ink disabled:opacity-50"
+                className="btn btn-secondary btn-sm"
               >
                 Anterior
               </button>
-              <span className="text-xs text-ink-muted font-medium">
+              <span className="meta-text tabular-nums">
                 Página {history.pagination.page} de {history.pagination.totalPages}
               </span>
               <button
+                type="button"
                 onClick={() =>
                   fetchHistory(
                     selectedDeptId,
@@ -667,7 +672,7 @@ export default function HistoricoClient({
                   )
                 }
                 disabled={!history.pagination.hasMore || loading}
-                className="px-3 py-1.5 bg-surface border border-line rounded text-xs font-semibold text-ink disabled:opacity-50"
+                className="btn btn-secondary btn-sm"
               >
                 Próxima
               </button>

@@ -11,9 +11,9 @@ import {
   Clock,
   ArrowsClockwise,
   Info,
-  X,
 } from '@/components/Icons';
 import { AlertBanner } from '@/components/AlertBanner';
+import { Modal } from '@/components/Modal';
 
 export interface AuditItem {
   id: string;
@@ -151,53 +151,33 @@ export default function AuditoriaClient({
     setTimeout(() => setExportNotice(null), 8000);
   }
 
-  // Rótulos amigáveis para ações do sistema
+  // Rótulo da ação: selo neutro, o texto da ação já identifica o evento
   function getActionBadge(action: string) {
-    let color = 'bg-ink/5 text-ink border-line';
-    let label = action;
-
-    if (action.includes('CONFIRM')) {
-      color = 'bg-success-soft text-success-ink border-success-ink/20';
-    } else if (action.includes('DECLINE') || action.includes('DENIED') || action.includes('FAILED')) {
-      color = 'bg-danger-soft text-danger-ink border-danger-ink/20';
-    } else if (action.includes('SWAP') || action.includes('SUBSTITUT')) {
-      color = 'bg-warning-soft text-warning-ink border-warning-ink/20';
-    } else if (action.includes('CREATED') || action.includes('LOGIN') || action.includes('APPROVED')) {
-      color = 'bg-primary-soft text-primary-ink border-primary/20';
-    } else if (action.includes('EXPORT') || action.includes('LGPD')) {
-      color = 'bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border-purple-300/30';
-    }
-
-    return (
-      <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-semibold border ${color}`}>
-        {label}
-      </span>
-    );
+    return <span className="badge-soft">{action}</span>;
   }
 
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 bg-primary-soft text-primary rounded-control">
-              <ShieldCheck size={24} weight="bold" />
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-strong text-ink">
+              <ShieldCheck size={24} />
             </span>
-            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
-              Trilha de Auditoria
-            </h1>
+            <h1 className="page-title">Trilha de Auditoria</h1>
           </div>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="meta-text mt-2">
             Registro imutável (somente-inserção) de eventos de segurança, autenticação e alterações no sistema.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleExportCsv}
-          className="px-4 py-2.5 bg-surface border border-line text-ink font-semibold rounded-control text-sm hover:border-primary transition-colors flex items-center gap-2 self-start sm:self-auto min-h-touch shadow-sm"
+          className="btn btn-secondary self-start sm:self-auto"
         >
-          <DownloadSimple size={18} className="text-primary flex-shrink-0" />
+          <DownloadSimple size={18} className="flex-shrink-0" />
           Exportar Auditoria (CSV)
         </button>
       </div>
@@ -205,39 +185,38 @@ export default function AuditoriaClient({
       {exportNotice && <AlertBanner type="sucesso" message={exportNotice} />}
       {error && <AlertBanner type="erro" message={error} />}
 
-      {/* Painel de Filtros */}
-      <form
-        onSubmit={handleFilterSubmit}
-        className="bg-surface p-4 rounded-surface border border-line shadow-sm space-y-4"
-      >
-        <div className="flex items-center gap-2 font-display font-semibold text-sm text-ink pb-2 border-b border-line">
-          <Funnel size={16} className="text-primary" /> Filtros de Auditoria
-        </div>
+      {/* Painel de filtros */}
+      <form onSubmit={handleFilterSubmit} className="card space-y-4 p-4 sm:p-6">
+        <h2 className="section-title flex items-center gap-2 border-b border-line-soft pb-3">
+          <Funnel size={18} /> Filtros de Auditoria
+        </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Busca por Usuário */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Busca por usuário */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="audit-usuario" className="field-label">
               Usuário (Ator ou Alvo)
             </label>
             <input
+              id="audit-usuario"
               type="text"
               placeholder="Nome ou e-mail..."
               value={searchUser}
               onChange={(e) => setSearchUser(e.target.value)}
-              className="w-full bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink focus:outline-none focus:border-primary"
+              className="input"
             />
           </div>
 
-          {/* Categoria de Ação */}
+          {/* Categoria de ação */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="audit-categoria" className="field-label">
               Categoria da Ação
             </label>
             <select
+              id="audit-categoria"
               value={actionCategory}
               onChange={(e) => setActionCategory(e.target.value)}
-              className="w-full bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input"
             >
               <option value="ALL">Todas as Ações</option>
               <option value="AUTH">Login e Sessão</option>
@@ -252,13 +231,14 @@ export default function AuditoriaClient({
 
           {/* Resultado */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="audit-resultado" className="field-label">
               Resultado
             </label>
             <select
+              id="audit-resultado"
               value={resultFilter}
               onChange={(e) => setResultFilter(e.target.value)}
-              className="w-full bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input"
             >
               <option value="ALL">Todos os Resultados</option>
               <option value="SUCCESS">Sucesso (SUCCESS)</option>
@@ -269,13 +249,14 @@ export default function AuditoriaClient({
 
           {/* Período */}
           <div>
-            <label className="block text-[11px] font-medium text-ink-muted mb-1">
+            <label htmlFor="audit-periodo" className="field-label">
               Período
             </label>
             <select
+              id="audit-periodo"
               value={periodOption}
               onChange={(e) => setPeriodOption(e.target.value as any)}
-              className="w-full bg-bg border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input"
             >
               <option value="24h">Últimas 24 horas</option>
               <option value="7d">Últimos 7 dias</option>
@@ -287,99 +268,81 @@ export default function AuditoriaClient({
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-sm hover:bg-primary-dark transition-colors flex items-center gap-2 min-h-touch"
-          >
+          <button type="submit" disabled={loading} className="btn btn-primary">
             <ArrowsClockwise size={16} className={loading ? 'animate-spin' : ''} />
             Aplicar Filtros
           </button>
         </div>
       </form>
 
-      {/* Tabela de Eventos */}
-      <div className="bg-surface rounded-surface border border-line overflow-hidden shadow-sm">
-        <div className="p-4 border-b border-line flex items-center justify-between">
+      {/* Tabela de eventos */}
+      <div className="card overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-line-soft p-4 sm:px-6">
           <div className="flex items-center gap-2">
-            <h2 className="font-display font-semibold text-base text-ink">Registros de Auditoria</h2>
-            <span className="text-xs bg-bg px-2 py-0.5 rounded text-ink-muted font-mono">
-              Total: {pagination.totalCount}
-            </span>
+            <h2 className="section-title">Registros de Auditoria</h2>
+            <span className="badge-soft tabular-nums">Total: {pagination.totalCount}</span>
           </div>
-          <span className="text-xs text-ink-muted">
+          <span className="meta-text tabular-nums">
             Página {pagination.page} de {Math.max(1, pagination.totalPages)}
           </span>
         </div>
 
         {loading ? (
-          <div className="text-center py-16 text-ink-muted text-sm">Carregando auditoria...</div>
+          <div className="meta-text py-16 text-center">Carregando auditoria...</div>
         ) : items.length === 0 ? (
-          <div className="text-center py-16 text-ink-muted text-sm">
+          <div className="meta-text py-16 text-center">
             Nenhum evento registrado com os filtros selecionados.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-bg text-ink-muted text-[11px] font-medium border-b border-line">
+              <thead className="border-b border-line text-sm text-ink-muted">
                 <tr>
-                  <th className="py-3 px-4">Data e Hora</th>
-                  <th className="py-3 px-4">Ação</th>
-                  <th className="py-3 px-4">Ator</th>
-                  <th className="py-3 px-4">Alvo</th>
-                  <th className="py-3 px-4 text-center">Resultado</th>
-                  <th className="py-3 px-4 font-mono text-xs">IP</th>
-                  <th className="py-3 px-4 text-right">Detalhes</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Data e Hora</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Ação</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Ator</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Alvo</th>
+                  <th scope="col" className="px-4 py-3 text-center font-medium">Resultado</th>
+                  <th scope="col" className="px-4 py-3 font-medium">IP</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Detalhes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-line-soft">
                 {items.map((log) => {
                   const date = new Date(log.createdAt);
                   return (
-                    <tr key={log.id} className="hover:bg-bg/50 transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs text-ink-muted whitespace-nowrap">
+                    <tr key={log.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-ink-muted">
                         <div>{date.toLocaleDateString('pt-BR')}</div>
-                        <div className="text-[10px] text-ink-muted">{date.toLocaleTimeString('pt-BR')}</div>
+                        <div>{date.toLocaleTimeString('pt-BR')}</div>
                       </td>
-                      <td className="py-3 px-4">{getActionBadge(log.action)}</td>
-                      <td className="py-3 px-4">
+                      <td className="px-4 py-3">{getActionBadge(log.action)}</td>
+                      <td className="px-4 py-3">
                         {log.actor ? (
                           <div>
-                            <div className="font-medium text-ink text-xs">{log.actor.name}</div>
-                            <div className="text-[11px] text-ink-muted">{log.actor.email}</div>
+                            <div className="text-sm font-medium text-ink">{log.actor.name}</div>
+                            <div className="meta-text">{log.actor.email}</div>
                           </div>
                         ) : (
-                          <span className="text-xs text-ink-muted italic">Sistema (Automático)</span>
+                          <span className="meta-text">Sistema (Automático)</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-xs text-ink-muted">
+                      <td className="px-4 py-3 text-sm text-ink-muted">
                         {log.targetType ? (
                           <div>
-                            <span className="font-semibold text-ink">{log.targetType}</span>
+                            <span className="font-medium text-ink">{log.targetType}</span>
                             {log.targetUser ? (
-                              <div className="text-[11px] text-ink-muted">
-                                {log.targetUser.name}
-                              </div>
+                              <div className="meta-text">{log.targetUser.name}</div>
                             ) : log.targetId ? (
-                              <div className="font-mono text-[10px] text-ink-muted truncate max-w-[120px]">
-                                {log.targetId}
-                              </div>
+                              <div className="meta-text max-w-[120px] truncate">{log.targetId}</div>
                             ) : null}
                           </div>
                         ) : (
                           '-'
                         )}
                       </td>
-                      <td className="py-3 px-4 text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded ${
-                            log.result === 'SUCCESS'
-                              ? 'bg-success-soft text-success-ink'
-                              : log.result === 'DENIED'
-                              ? 'bg-warning-soft text-warning-ink'
-                              : 'bg-danger-soft text-danger-ink'
-                          }`}
-                        >
+                      <td className="px-4 py-3 text-center">
+                        <span className="badge-soft">
                           {log.result === 'SUCCESS' ? (
                             <CheckCircle size={12} weight="bold" />
                           ) : log.result === 'DENIED' ? (
@@ -390,13 +353,14 @@ export default function AuditoriaClient({
                           {log.result}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-xs text-ink-muted whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-ink-muted">
                         {log.ip || '-'}
                       </td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="px-4 py-3 text-right">
                         <button
+                          type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft hover:bg-primary/20 rounded transition-colors inline-flex items-center gap-1"
+                          className="btn btn-secondary btn-sm"
                         >
                           <Info size={14} /> Metadados
                         </button>
@@ -411,21 +375,23 @@ export default function AuditoriaClient({
 
         {/* Paginação */}
         {pagination.totalPages > 1 && (
-          <div className="p-4 border-t border-line flex items-center justify-between bg-bg/50">
+          <div className="flex items-center justify-between gap-3 border-t border-line-soft p-4">
             <button
+              type="button"
               onClick={() => fetchLogs(pagination.page - 1)}
               disabled={pagination.page <= 1 || loading}
-              className="px-3 py-1.5 bg-surface border border-line rounded text-xs font-semibold text-ink disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               Anterior
             </button>
-            <span className="text-xs text-ink-muted font-medium">
+            <span className="meta-text tabular-nums">
               Página {pagination.page} de {pagination.totalPages}
             </span>
             <button
+              type="button"
               onClick={() => fetchLogs(pagination.page + 1)}
               disabled={!pagination.hasMore || loading}
-              className="px-3 py-1.5 bg-surface border border-line rounded text-xs font-semibold text-ink disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               Próxima
             </button>
@@ -433,77 +399,61 @@ export default function AuditoriaClient({
         )}
       </div>
 
-      {/* Modal de Inspeção de Metadados Sanitizados */}
-      {selectedLog && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-surface rounded-surface border border-line shadow-xl max-w-lg w-full overflow-hidden animate-in fade-in duration-200">
-            <div className="p-4 border-b border-line flex items-center justify-between bg-bg">
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={20} className="text-primary" />
-                <h3 className="font-display font-semibold text-sm text-ink">
-                  Metadados do Evento de Auditoria
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedLog(null)}
-                aria-label="Fechar" className="text-ink-muted hover:text-ink transition-colors p-1"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-4 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 bg-bg p-3 rounded border border-line">
-                <div>
-                  <span className="text-ink-muted block text-[10px] font-medium">Ação</span>
-                  <span className="font-mono font-semibold text-ink">{selectedLog.action}</span>
-                </div>
-                <div>
-                  <span className="text-ink-muted block text-[10px] font-medium">Data/Hora</span>
-                  <span className="text-ink">
-                    {new Date(selectedLog.createdAt).toLocaleString('pt-BR')}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-ink-muted block text-[10px] font-medium">Ator</span>
-                  <span className="text-ink">
-                    {selectedLog.actor ? `${selectedLog.actor.name} (${selectedLog.actor.email})` : 'Sistema'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-ink-muted block text-[10px] font-medium">IP de Origem</span>
-                  <span className="font-mono text-ink">{selectedLog.ip || 'Não registrado'}</span>
-                </div>
-              </div>
-
+      {/* Modal de inspeção de metadados sanitizados */}
+      <Modal
+        isOpen={!!selectedLog}
+        onClose={() => setSelectedLog(null)}
+        title="Metadados do Evento de Auditoria"
+      >
+        {selectedLog && (
+          <>
+            <div className="panel-soft grid grid-cols-2 gap-3 p-4 text-sm">
               <div>
-                <span className="text-ink-muted block text-[10px] font-medium mb-1">
-                  Metadados JSON (Higienizados conforme LGPD / Regra 19)
-                </span>
-                <pre className="p-3 bg-bg border border-line rounded font-mono text-[11px] text-ink overflow-x-auto max-h-60">
-                  {selectedLog.meta
-                    ? JSON.stringify(selectedLog.meta, null, 2)
-                    : '// Nenhum metadado adicional registrado'}
-                </pre>
+                <span className="meta-text block">Ação</span>
+                <span className="break-words font-medium text-ink">{selectedLog.action}</span>
               </div>
-
-              <div className="text-[11px] text-ink-muted flex items-center gap-1.5 pt-1">
-                <Clock size={14} className="text-primary" />
-                Este registro é imutável e retido para conformidade técnica e LGPD.
+              <div>
+                <span className="meta-text block">Data/Hora</span>
+                <span className="tabular-nums text-ink">
+                  {new Date(selectedLog.createdAt).toLocaleString('pt-BR')}
+                </span>
+              </div>
+              <div>
+                <span className="meta-text block">Ator</span>
+                <span className="text-ink">
+                  {selectedLog.actor ? `${selectedLog.actor.name} (${selectedLog.actor.email})` : 'Sistema'}
+                </span>
+              </div>
+              <div>
+                <span className="meta-text block">IP de Origem</span>
+                <span className="tabular-nums text-ink">{selectedLog.ip || 'Não registrado'}</span>
               </div>
             </div>
 
-            <div className="p-3 border-t border-line bg-bg flex justify-end">
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="px-4 py-1.5 bg-surface border border-line rounded text-xs font-semibold text-ink hover:bg-bg transition-colors"
-              >
+            <div>
+              <span className="field-label">
+                Metadados JSON (Higienizados conforme LGPD / Regra 19)
+              </span>
+              <pre className="panel-soft max-h-60 overflow-auto p-3 font-mono text-xs text-ink">
+                {selectedLog.meta
+                  ? JSON.stringify(selectedLog.meta, null, 2)
+                  : '// Nenhum metadado adicional registrado'}
+              </pre>
+            </div>
+
+            <div className="meta-text flex items-center gap-1.5">
+              <Clock size={14} className="flex-shrink-0" />
+              Este registro é imutável e retido para conformidade técnica e LGPD.
+            </div>
+
+            <div className="flex justify-end border-t border-line pt-4">
+              <button type="button" onClick={() => setSelectedLog(null)} className="btn btn-secondary btn-sm">
                 Fechar
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

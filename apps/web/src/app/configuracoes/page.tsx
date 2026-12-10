@@ -37,15 +37,15 @@ export default async function ConfiguracoesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-2">
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Configurações da Igreja</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="page-title">Configurações da Igreja</h1>
           {activeChurch && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+            <span className="badge-soft">
               {activeChurch.name}
             </span>
           )}
         </div>
-        <p className="text-sm text-ink-muted mt-1">
+        <p className="meta-text mt-1">
           Defina o nome da igreja e a identidade visual que será aplicada no sistema da congregação.
         </p>
       </div>

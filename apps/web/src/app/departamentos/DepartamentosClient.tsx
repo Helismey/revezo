@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
-import { ConfirmDialog } from '@/components/Modal';
+import { ConfirmDialog, Modal } from '@/components/Modal';
 
 export interface DepartmentMemberInfo {
   id: string;
@@ -246,40 +246,33 @@ export function DepartamentosClient({
     <div className="space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Departamentos e Equipes</h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <h1 className="page-title">Departamentos e Equipes</h1>
+          <p className="meta-text mt-1">
             Organize os ministérios da igreja, suas funções especializadas e os voluntários de cada equipe.
           </p>
         </div>
 
         {isAdmin && (
-          <button
-            type="button"
-            onClick={() => setShowDeptModal(true)}
-            className="px-4 py-2.5 bg-primary text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch"
-          >
+          <button type="button" onClick={() => setShowDeptModal(true)} className="btn btn-primary">
             + Novo Departamento
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {departments.map((dept) => {
           const userCanManage = canManageDept(dept.id);
 
           return (
-            <div
-              key={dept.id}
-              className="bg-surface rounded-surface border border-line p-5 shadow-sm space-y-4 flex flex-col justify-between"
-            >
+            <div key={dept.id} className="card flex flex-col justify-between space-y-4 p-6">
               <div className="space-y-4">
-                {/* Cabeçalho do Departamento */}
-                <div className="flex items-start justify-between">
+                {/* Cabeçalho do departamento */}
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-display font-semibold text-xl text-ink">{dept.name}</h3>
-                    <span className="text-xs text-ink-muted">
+                    <h2 className="section-title">{dept.name}</h2>
+                    <span className="meta-text">
                       {dept.members.length} voluntário(s) na equipe
                     </span>
                   </div>
@@ -293,7 +286,7 @@ export function DepartamentosClient({
                         );
                         setNewFunctionName('');
                       }}
-                      className="text-xs text-primary font-semibold hover:underline"
+                      className="btn btn-ghost btn-sm shrink-0 underline"
                     >
                       + Nova Função
                     </button>
@@ -302,39 +295,35 @@ export function DepartamentosClient({
 
                 {/* Formulário inline para nova função */}
                 {activeDeptIdForFunction === dept.id && (
-                  <div className="flex items-center space-x-2 pt-2 p-2.5 bg-bg rounded-control border border-line">
+                  <div className="panel-soft flex items-center gap-2 p-3">
                     <input
                       type="text"
+                      aria-label="Nome da nova função"
                       placeholder="Nome da função (ex: Teclado)"
                       value={newFunctionName}
                       onChange={(e) => setNewFunctionName(e.target.value)}
-                      className="flex-1 px-3 py-1.5 bg-surface border border-field-border rounded-control text-xs text-ink"
+                      className="input flex-1"
                     />
                     <button
                       type="button"
                       disabled={loading}
                       onClick={() => handleCreateFunction(dept.id)}
-                      className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95 disabled:opacity-50"
+                      className="btn btn-primary btn-sm"
                     >
                       Salvar
                     </button>
                   </div>
                 )}
 
-                {/* Funções do Departamento */}
+                {/* Funções do departamento */}
                 <div>
-                  <span className="text-[11px] font-semibold text-ink-muted block mb-1.5">
-                    Funções Internas
-                  </span>
+                  <span className="field-label">Funções Internas</span>
                   {dept.functions.length === 0 ? (
-                    <p className="text-xs text-ink-muted italic">Nenhuma função cadastrada.</p>
+                    <p className="meta-text">Nenhuma função cadastrada.</p>
                   ) : (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {dept.functions.map((f) => (
-                        <span
-                          key={f.id}
-                          className="text-xs bg-bg px-2.5 py-1 rounded-control text-ink font-medium border border-line"
-                        >
+                        <span key={f.id} className="badge-soft">
                           {f.name}
                         </span>
                       ))}
@@ -342,12 +331,10 @@ export function DepartamentosClient({
                   )}
                 </div>
 
-                {/* Equipe / Voluntários Vinculados */}
-                <div className="border-t border-line pt-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-semibold text-ink-muted">
-                      Equipe do Departamento
-                    </span>
+                {/* Equipe / voluntários vinculados */}
+                <div className="border-t border-line-soft pt-4">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <span className="field-label mb-0">Equipe do Departamento</span>
                     {userCanManage && (
                       <button
                         type="button"
@@ -357,7 +344,7 @@ export function DepartamentosClient({
                           setSelectedRole('MEMBER');
                           setSelectedFunctionIds([]);
                         }}
-                        className="text-xs text-primary font-semibold hover:underline"
+                        className="btn btn-ghost btn-sm underline"
                       >
                         + Vincular Voluntário
                       </button>
@@ -365,42 +352,36 @@ export function DepartamentosClient({
                   </div>
 
                   {dept.members.length === 0 ? (
-                    <p className="text-xs text-ink-muted italic">
-                      Nenhum voluntário vinculado a este departamento.
-                    </p>
+                    <p className="meta-text">Nenhum voluntário vinculado a este departamento.</p>
                   ) : (
-                    <div className="space-y-2 divide-y divide-line">
+                    <div className="divide-y divide-line-soft">
                       {dept.members.map((member) => (
                         <div
                           key={member.id}
-                          className="pt-2 first:pt-0 flex items-center justify-between gap-2"
+                          className="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
                         >
                           <div>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-sm font-semibold text-ink">{member.userName}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium text-ink">{member.userName}</span>
                               {member.role === 'MANAGER' && (
-                                <span className="text-[10px] bg-primary/10 text-primary font-semibold px-1.5 py-0.5 rounded">
-                                  GESTOR
-                                </span>
+                                <span className="badge-soft">GESTOR</span>
                               )}
                             </div>
-                            <div className="flex flex-wrap gap-1 mt-0.5">
+                            <div className="mt-0.5 flex flex-wrap gap-x-2">
                               {member.functions.length > 0 ? (
                                 member.functions.map((f) => (
-                                  <span key={f.id} className="text-[11px] text-ink-muted">
+                                  <span key={f.id} className="meta-text">
                                     • {f.name}
                                   </span>
                                 ))
                               ) : (
-                                <span className="text-[11px] text-ink-muted italic">
-                                  Sem função definida
-                                </span>
+                                <span className="meta-text">Sem função definida</span>
                               )}
                             </div>
                           </div>
 
                           {userCanManage && (
-                            <div className="flex items-center space-x-2 shrink-0">
+                            <div className="flex shrink-0 items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -412,7 +393,7 @@ export function DepartamentosClient({
                                     functionIds: member.functions.map((f) => f.id),
                                   })
                                 }
-                                className="text-xs text-primary hover:underline font-semibold"
+                                className="btn btn-ghost btn-sm underline"
                               >
                                 Editar
                               </button>
@@ -425,7 +406,7 @@ export function DepartamentosClient({
                                     userName: member.userName,
                                   })
                                 }
-                                className="text-xs text-ink-muted hover:text-danger font-semibold"
+                                className="btn btn-ghost btn-sm text-ink-muted"
                                 title="Desvincular do departamento"
                               >
                                 Remover
@@ -444,241 +425,205 @@ export function DepartamentosClient({
       </div>
 
       {/* Modal Novo Departamento */}
-      {showDeptModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
-          <div className="bg-surface rounded-surface border border-line max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-semibold text-lg text-ink">Novo Departamento</h2>
-
-            <form onSubmit={handleCreateDept} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-ink-muted mb-1">
-                  Nome do Departamento *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: Comunicação e Mídia"
-                  value={newDeptName}
-                  onChange={(e) => setNewDeptName(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink"
-                />
-              </div>
-
-              <div className="flex items-center justify-end space-x-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDeptModal(false)}
-                  className="px-3.5 py-1.5 border border-line text-xs font-semibold text-ink-muted rounded-control"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-4 py-1.5 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95"
-                >
-                  {loading ? 'Criando...' : 'Criar Departamento'}
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={showDeptModal}
+        onClose={() => setShowDeptModal(false)}
+        title="Novo Departamento"
+        maxWidthClass="max-w-sm"
+      >
+        <form onSubmit={handleCreateDept} className="space-y-4">
+          <div>
+            <label htmlFor="novo-departamento-nome" className="field-label">
+              Nome do Departamento *
+            </label>
+            <input
+              id="novo-departamento-nome"
+              type="text"
+              required
+              placeholder="Ex: Comunicação e Mídia"
+              value={newDeptName}
+              onChange={(e) => setNewDeptName(e.target.value)}
+              className="input"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setShowDeptModal(false)} className="btn btn-secondary btn-sm">
+              Cancelar
+            </button>
+            <button type="submit" disabled={loading} className="btn btn-primary btn-sm">
+              {loading ? 'Criando...' : 'Criar Departamento'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Modal Adicionar Voluntário à Equipe */}
-      {addMemberDeptId && activeDeptForAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
-          <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-semibold text-lg text-ink">
-              Adicionar à Equipe: {activeDeptForAdd.name}
-            </h2>
+      <Modal
+        isOpen={Boolean(addMemberDeptId && activeDeptForAdd)}
+        onClose={() => setAddMemberDeptId(null)}
+        title={`Adicionar à Equipe: ${activeDeptForAdd?.name ?? ''}`}
+        maxWidthClass="max-w-md"
+      >
+        {activeDeptForAdd && (
+          <form onSubmit={handleAddMember} className="space-y-4">
+            <div>
+              <label htmlFor="vincular-voluntario" className="field-label">
+                Selecione o Voluntário Ativo *
+              </label>
+              <select
+                id="vincular-voluntario"
+                required
+                value={selectedUserId}
+                onChange={(e) => setSelectedUserId(e.target.value)}
+                className="input"
+              >
+                <option value="">Selecione um voluntário...</option>
+                {activeUsers
+                  .filter((u) => !activeDeptForAdd.members.some((m) => m.userId === u.id))
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.email})
+                    </option>
+                  ))}
+              </select>
+            </div>
 
-            <form onSubmit={handleAddMember} className="space-y-4">
+            {isAdmin && (
               <div>
-                <label className="block text-xs font-semibold text-ink-muted mb-1">
-                  Selecione o Voluntário Ativo *
+                <label htmlFor="vincular-papel" className="field-label">
+                  Papel no Departamento
                 </label>
                 <select
-                  required
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                  className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink"
+                  id="vincular-papel"
+                  value={selectedRole}
+                  onChange={(e) => setSelectedRole(e.target.value as 'MANAGER' | 'MEMBER')}
+                  className="input"
                 >
-                  <option value="">Selecione um voluntário...</option>
-                  {activeUsers
-                    .filter((u) => !activeDeptForAdd.members.some((m) => m.userId === u.id))
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.email})
-                      </option>
-                    ))}
+                  <option value="MEMBER">Voluntário / Membro</option>
+                  <option value="MANAGER">Gestor do Departamento</option>
                 </select>
               </div>
+            )}
 
-              {isAdmin && (
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Papel no Departamento
-                  </label>
-                  <select
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value as 'MANAGER' | 'MEMBER')}
-                    className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink"
-                  >
-                    <option value="MEMBER">Voluntário / Membro</option>
-                    <option value="MANAGER">Gestor do Departamento</option>
-                  </select>
+            {activeDeptForAdd.functions.length > 0 && (
+              <div>
+                <span className="field-label">Funções que desempenha</span>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {activeDeptForAdd.functions.map((f) => {
+                    const isSelected = selectedFunctionIds.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setSelectedFunctionIds((prev) =>
+                            prev.includes(f.id)
+                              ? prev.filter((id) => id !== f.id)
+                              : [...prev, f.id]
+                          );
+                        }}
+                        className={`btn btn-sm btn-pill ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
+                      >
+                        {f.name}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-
-              {activeDeptForAdd.functions.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Funções que desempenha
-                  </label>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {activeDeptForAdd.functions.map((f) => {
-                      const isSelected = selectedFunctionIds.includes(f.id);
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedFunctionIds((prev) =>
-                              prev.includes(f.id)
-                                ? prev.filter((id) => id !== f.id)
-                                : [...prev, f.id]
-                            );
-                          }}
-                          className={`px-2.5 py-1 text-xs font-semibold rounded-control border transition-colors ${
-                            isSelected
-                              ? 'bg-primary text-white border-primary'
-                              : 'bg-bg text-ink-muted border-line'
-                          }`}
-                        >
-                          {f.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-line">
-                <button
-                  type="button"
-                  onClick={() => setAddMemberDeptId(null)}
-                  className="px-3.5 py-2 border border-line text-xs font-semibold text-ink-muted rounded-control"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !selectedUserId}
-                  className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95 disabled:opacity-50"
-                >
-                  {loading ? 'Adicionando...' : 'Adicionar Voluntário'}
-                </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+              <button type="button" onClick={() => setAddMemberDeptId(null)} className="btn btn-secondary btn-sm">
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={loading || !selectedUserId}
+                className="btn btn-primary btn-sm"
+              >
+                {loading ? 'Adicionando...' : 'Adicionar Voluntário'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Modal Editar Membro da Equipe */}
-      {editingMember && activeDeptForEdit && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Editar ${editingMember.userName}`}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40"
-        >
-          <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h2 className="font-display font-semibold text-lg text-ink">
-              Editar: {editingMember.userName}
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Departamento: <strong>{activeDeptForEdit.name}</strong>
-            </p>
-
-            <form onSubmit={handleUpdateMember} className="space-y-4">
-              {isAdmin && (
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Papel no Departamento
-                  </label>
-                  <select
-                    value={editingMember.role}
-                    onChange={(e) =>
-                      setEditingMember((prev) =>
-                        prev
-                          ? { ...prev, role: e.target.value as 'MANAGER' | 'MEMBER' }
-                          : null
-                      )
-                    }
-                    className="w-full px-3 py-2 bg-surface border border-field-border rounded-control text-sm text-ink"
-                  >
-                    <option value="MEMBER">Voluntário / Membro</option>
-                    <option value="MANAGER">Gestor do Departamento</option>
-                  </select>
-                </div>
-              )}
-
-              {activeDeptForEdit.functions.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    Funções Internas
-                  </label>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {activeDeptForEdit.functions.map((f) => {
-                      const isSelected = editingMember.functionIds.includes(f.id);
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => {
-                            setEditingMember((prev) => {
-                              if (!prev) return null;
-                              const funcs = prev.functionIds.includes(f.id)
-                                ? prev.functionIds.filter((id) => id !== f.id)
-                                : [...prev.functionIds, f.id];
-                              return { ...prev, functionIds: funcs };
-                            });
-                          }}
-                          className={`px-2.5 py-1 text-xs font-semibold rounded-control border transition-colors ${
-                            isSelected
-                              ? 'bg-primary text-white border-primary'
-                              : 'bg-bg text-ink-muted border-line'
-                          }`}
-                        >
-                          {f.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-line">
-                <button
-                  type="button"
-                  onClick={() => setEditingMember(null)}
-                  className="px-3.5 py-2 border border-line text-xs font-semibold text-ink-muted rounded-control"
+      <Modal
+        isOpen={Boolean(editingMember && activeDeptForEdit)}
+        onClose={() => setEditingMember(null)}
+        title={`Editar: ${editingMember?.userName ?? ''}`}
+        subtitle={activeDeptForEdit ? `Departamento: ${activeDeptForEdit.name}` : undefined}
+        maxWidthClass="max-w-md"
+      >
+        {editingMember && activeDeptForEdit && (
+          <form onSubmit={handleUpdateMember} className="space-y-4">
+            {isAdmin && (
+              <div>
+                <label htmlFor="editar-papel" className="field-label">
+                  Papel no Departamento
+                </label>
+                <select
+                  id="editar-papel"
+                  value={editingMember.role}
+                  onChange={(e) =>
+                    setEditingMember((prev) =>
+                      prev
+                        ? { ...prev, role: e.target.value as 'MANAGER' | 'MEMBER' }
+                        : null
+                    )
+                  }
+                  className="input"
                 >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95"
-                >
-                  {loading ? 'Salvando...' : 'Salvar Alterações'}
-                </button>
+                  <option value="MEMBER">Voluntário / Membro</option>
+                  <option value="MANAGER">Gestor do Departamento</option>
+                </select>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+
+            {activeDeptForEdit.functions.length > 0 && (
+              <div>
+                <span className="field-label">Funções Internas</span>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {activeDeptForEdit.functions.map((f) => {
+                    const isSelected = editingMember.functionIds.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          setEditingMember((prev) => {
+                            if (!prev) return null;
+                            const funcs = prev.functionIds.includes(f.id)
+                              ? prev.functionIds.filter((id) => id !== f.id)
+                              : [...prev.functionIds, f.id];
+                            return { ...prev, functionIds: funcs };
+                          });
+                        }}
+                        className={`btn btn-sm btn-pill ${isSelected ? 'btn-primary' : 'btn-secondary'}`}
+                      >
+                        {f.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+              <button type="button" onClick={() => setEditingMember(null)} className="btn btn-secondary btn-sm">
+                Cancelar
+              </button>
+              <button type="submit" disabled={loading} className="btn btn-primary btn-sm">
+                {loading ? 'Salvando...' : 'Salvar Alterações'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       <ConfirmDialog
         isOpen={Boolean(pendingRemoveMember)}

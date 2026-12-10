@@ -68,10 +68,8 @@ export default async function CanaisPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
-          Canais de Envio e Notificações
-        </h1>
-        <p className="text-sm text-ink-muted mt-1">
+        <h1 className="page-title">Canais de Envio e Notificações</h1>
+        <p className="meta-text mt-1">
           Gerencie o envio de mensagens (WhatsApp, E-mail, Web Push e SMS), controle feature flags e acompanhe a entrega.
         </p>
       </div>

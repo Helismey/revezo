@@ -11,11 +11,15 @@ const config: Config = {
       colors: {
         primary: 'var(--color-primary, #0F4C5C)',
         'on-primary': 'var(--color-on-primary, #FFFFFF)',
-        ink: 'var(--color-ink, #22262B)',
-        'ink-muted': 'var(--color-ink-muted, #596068)',
-        bg: 'var(--color-bg, #F4F6F7)',
+        ink: 'var(--color-ink, #222222)',
+        body: 'var(--color-body, #3F3F3F)',
+        'ink-muted': 'var(--color-ink-muted, #6A6A6A)',
+        bg: 'var(--color-bg, #FFFFFF)',
         surface: 'var(--color-surface, #FFFFFF)',
-        line: 'var(--color-line, #DDE1E5)',
+        'surface-soft': 'var(--color-surface-soft, #F7F7F7)',
+        'surface-strong': 'var(--color-surface-strong, #F2F2F2)',
+        line: 'var(--color-line, #DDDDDD)',
+        'line-soft': 'var(--color-line-soft, #EBEBEB)',
         'field-border': 'var(--color-field-border, #80868D)',
         success: 'var(--color-success, #1B6E45)',
         'success-soft': 'var(--color-success-soft, #E4F2EA)',
@@ -31,16 +35,28 @@ const config: Config = {
       borderRadius: {
         control: 'var(--radius-control, 8px)',
         surface: 'var(--radius-surface, 14px)',
+        sheet: '32px',
+      },
+      boxShadow: {
+        // Única camada de elevação do sistema (hover de card, menus e selos flutuantes)
+        card: 'var(--shadow-card)',
       },
       fontFamily: {
-        display: ['var(--font-display, "Bricolage Grotesque")', 'system-ui', 'sans-serif'],
-        body: ['var(--font-body, "Public Sans")', 'system-ui', 'sans-serif'],
+        // Uma família só: a hierarquia vem de tamanho e cor, não de uma segunda fonte
+        display: ['var(--font-body, "Inter Variable")', 'system-ui', 'sans-serif'],
+        body: ['var(--font-body, "Inter Variable")', 'system-ui', 'sans-serif'],
+      },
+      spacing: {
+        section: '64px',
       },
       minHeight: {
         touch: '48px',
       },
       minWidth: {
         touch: '48px',
+      },
+      maxWidth: {
+        page: '1280px',
       },
     },
   },

@@ -20,7 +20,7 @@ interface ActionSubmitButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
 export function ActionSubmitButton({
   pendingText = 'Salvando...',
   children,
-  className = '',
+  className = '',  // Sem classe 'btn*' informada, assume o botão primário padrão
   disabled,
   ...props
 }: ActionSubmitButtonProps) {
@@ -32,7 +32,7 @@ export function ActionSubmitButton({
         type="submit"
         disabled={pending || disabled}
         aria-busy={pending}
-        className={`${className} disabled:opacity-60 disabled:cursor-not-allowed`}
+        className={className.includes('btn') ? className : `btn btn-primary ${className}`.trim()}
         {...props}
       >
         {pending ? (
