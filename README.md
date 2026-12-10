@@ -132,7 +132,7 @@ revezo/
 │       │   ├── components/     # Componentes React reutilizáveis
 │       │   ├── lib/            # Helpers, auth, sessão
 │       │   ├── services/       # Serviços: DB, notificações, jobs
-│       │   └── middleware.ts   # Proteção de rotas (Next.js middleware)
+│       │   └── proxy.ts        # Proteção de rotas (Next.js proxy, antigo middleware)
 │       ├── public/             # Assets estáticos, manifest, service worker
 │       ├── capacitor.config.ts # Config do Capacitor (mobile futuro)
 │       └── next.config.ts

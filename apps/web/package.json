@@ -26,7 +26,7 @@
     "@revezo/domain": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
-    "next": "^15.5.29",
+    "next": "^16.5.1",
     "papaparse": "^5.7.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
