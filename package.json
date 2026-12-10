@@ -30,7 +30,7 @@
     "cap:open:ios": "pnpm --filter @revezo/web cap:open:ios"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.11",
     "turbo": "^2.11.9",
