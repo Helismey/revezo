@@ -144,7 +144,7 @@ export default async function RootLayout({
         } as React.CSSProperties
       }
     >
-      <body className={`min-h-screen flex flex-col bg-bg text-ink font-body antialiased`}>
+      <body className="flex min-h-screen flex-col bg-bg font-body text-ink antialiased">
         {session && (
           <Navbar
             churchName={churchName}
@@ -163,29 +163,26 @@ export default async function RootLayout({
           />
         )}
 
-        <div className={`flex-1 flex flex-col ${session ? 'md:pl-64' : ''}`}>
-          <main className={`flex-1 p-4 sm:p-6 lg:p-8 ${session ? 'pb-24 md:pb-8' : ''}`}>
-            <div className="max-w-6xl mx-auto">
+        <div className="flex flex-1 flex-col">
+          <main className={`flex-1 ${session ? 'pb-24 md:pb-8' : ''}`}>
+            <div className="mx-auto w-full max-w-page px-4 py-6 sm:px-6 md:py-8 lg:px-8">
               <PwaRegister />
               <CapacitorInit />
               <InstallPwaBanner />
               {session && session.globalRole === 'ADMIN_MASTER' && !session.mfaEnabled && (
-                <div className="mb-6 p-4 bg-danger-soft border border-danger/40 rounded-control flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-start space-x-3">
-                    <ShieldCheck size={28} weight="fill" className="text-danger flex-shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-semibold text-danger-ink">Ação de Segurança Obrigatória</h4>
-                      <p className="text-xs text-danger-ink">
-                        Como Administrador Geral, a ativação da autenticação em duas etapas (2FA) é mandatória para a proteção do sistema.
-                      </p>
-                    </div>
+                <div role="note" className="card mb-6 overflow-hidden">
+                  <div className="flex items-center gap-3 bg-danger-soft px-4 py-3">
+                    <ShieldCheck size={24} weight="fill" className="shrink-0 text-danger" aria-hidden="true" />
+                    <h4 className="text-sm font-semibold text-danger-ink">Ação de Segurança Obrigatória</h4>
                   </div>
-                  <a
-                    href="/perfil"
-                    className="px-4 py-2 bg-danger text-white font-semibold text-xs rounded-control hover:opacity-95 whitespace-nowrap self-start sm:self-auto min-h-touch inline-flex items-center justify-center"
-                  >
-                    Ativar 2FA no Perfil →
-                  </a>
+                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="meta-text">
+                      Como Administrador Geral, a ativação da autenticação em duas etapas (2FA) é mandatória para a proteção do sistema.
+                    </p>
+                    <a href="/perfil" className="btn btn-primary btn-sm shrink-0 whitespace-nowrap">
+                      Ativar 2FA no Perfil →
+                    </a>
+                  </div>
                 </div>
               )}
               {children}

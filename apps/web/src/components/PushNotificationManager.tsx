@@ -233,20 +233,20 @@ export function PushNotificationManager() {
 
   if (!isSupported) {
     return (
-      <div className="p-4 bg-bg rounded-control border border-line text-xs text-ink-muted">
+      <div className="panel-soft p-4 text-sm text-ink-muted">
         Este navegador ou dispositivo não possui suporte a notificações push nativas.
       </div>
     );
   }
 
   return (
-    <div className="p-4 bg-bg rounded-control border border-line space-y-3">
+    <div className="card space-y-3 p-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h5 className="font-semibold text-sm text-ink flex items-center gap-2">
-            <Bell size={18} className="text-primary flex-shrink-0" /> Notificações Push neste Aparelho
+          <h5 className="flex items-center gap-2 text-base font-medium text-ink">
+            <Bell size={18} className="shrink-0 text-ink" aria-hidden="true" /> Notificações Push neste Aparelho
           </h5>
-          <p className="text-xs text-ink-muted mt-0.5">
+          <p className="meta-text mt-0.5">
             {isSubscribed
               ? 'Este celular/navegador está configurado para receber avisos imediatos de escala.'
               : 'Receba alertas sonoros e na tela de bloqueio quando você for escalado(a) ou houver trocas.'}
@@ -259,7 +259,7 @@ export function PushNotificationManager() {
               type="button"
               onClick={handleUnsubscribe}
               disabled={loading}
-              className="px-3.5 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger text-xs font-semibold rounded-control transition-colors min-h-touch disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               {loading ? 'Atualizando...' : 'Desativar neste aparelho'}
             </button>
@@ -268,7 +268,7 @@ export function PushNotificationManager() {
               type="button"
               onClick={handleSubscribe}
               disabled={loading}
-              className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95 transition-opacity min-h-touch disabled:opacity-50"
+              className="btn btn-primary btn-sm"
             >
               {loading ? 'Ativando...' : 'Ativar notificações neste celular'}
             </button>
@@ -277,8 +277,8 @@ export function PushNotificationManager() {
       </div>
 
       {isIosPromptNeeded && (
-        <div className="p-3 bg-bg-muted rounded-control border border-line text-xs text-ink-muted space-y-1">
-          <p className="font-semibold text-ink flex items-center gap-1.5">
+        <div className="panel-soft space-y-1 p-4 text-sm text-ink-muted">
+          <p className="flex items-center gap-1.5 font-medium text-ink">
             Usuários de iPhone / iPad (iOS):
           </p>
           <p>
@@ -290,7 +290,7 @@ export function PushNotificationManager() {
 
       {statusMessage && (
         <div
-          className={`text-xs p-3 rounded-control font-medium ${
+          className={`rounded-control p-3 text-sm font-medium ${
             statusMessage.type === 'sucesso'
               ? 'bg-success-soft text-success-ink border border-success/30'
               : statusMessage.type === 'erro'

@@ -6,9 +6,9 @@ export default function RedefinirSenhaPage() {
     <Suspense
       fallback={
         <div className="min-h-[80vh] flex flex-col justify-center items-center py-12 px-4">
-          <div className="max-w-md w-full bg-surface p-8 rounded-surface border border-line shadow-sm text-center">
-            <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-sm font-medium text-ink-muted">Carregando...</p>
+          <div className="card w-full max-w-md p-8 text-center">
+            <div className="mx-auto mb-4 h-8 w-8 rounded-full border-2 border-line border-t-ink motion-safe:animate-spin" />
+            <p className="meta-text">Carregando...</p>
           </div>
         </div>
       }

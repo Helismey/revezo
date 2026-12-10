@@ -32,9 +32,9 @@ export function AlertBanner({ type, title, message, className = '' }: AlertBanne
       break;
     case 'info':
     default:
-      containerClasses = 'bg-info-soft text-primary';
+      containerClasses = 'bg-info-soft text-ink';
       borderClasses = 'border-l-4 border-primary';
-      textClasses = 'text-primary';
+      textClasses = 'text-ink';
       break;
   }
 
@@ -42,7 +42,7 @@ export function AlertBanner({ type, title, message, className = '' }: AlertBanne
     <div
       role={type === 'erro' ? 'alert' : 'status'}
       aria-live={type === 'erro' ? 'assertive' : 'polite'}
-      className={`p-3.5 rounded-control ${containerClasses} ${borderClasses} ${className} flex items-start space-x-3`}
+      className={`rounded-control p-4 ${containerClasses} ${borderClasses} ${className} flex items-start gap-3`}
     >
       <div className="flex-1 text-sm">
         {title && <span className="font-semibold block mb-0.5">{title}</span>}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { MenuItem, MenuBadgeCounts } from '@revezo/domain';
@@ -66,12 +66,38 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
     return acc + (val ?? 0);
   }, 0);
 
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  // Esc fecha a folha, o foco entra nela ao abrir e volta ao botão Mais ao fechar
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const trigger = moreButtonRef.current;
+    sheetRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setSheetOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      trigger?.focus?.();
+    };
+  }, [sheetOpen]);
+
+  const tabClass = (active: boolean) =>
+    `relative flex h-full min-h-touch flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+      active ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
+    }`;
+
   return (
     <>
       {/* Barra de navegação inferior (apenas mobile) */}
       <nav
         aria-label="Navegação móvel principal"
-        className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface border-t border-line flex items-center justify-around z-40 px-2"
+        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface px-2 md:hidden"
       >
         {primaryItems.map((item) => {
           const active = pathname === item.href;
@@ -79,69 +105,56 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
           const badge = getBadgeValue(item.badge);
 
           return (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center flex-1 h-full min-h-touch relative ${
-                active ? 'text-primary font-semibold' : 'text-ink-muted'
-              }`}
-            >
-              <div className="relative">
-                <IconComponent
-                  size={24}
-                  weight={active ? 'fill' : 'regular'}
-                  className="w-6 h-6"
-                />
+            <Link key={item.id} href={item.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
+              <span className="relative">
+                <IconComponent size={24} weight={active ? 'fill' : 'regular'} className="h-6 w-6" aria-hidden="true" />
                 {badge !== undefined && badge > 0 && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-xs font-semibold rounded-full flex items-center justify-center">
-                    {badge}
-                  </span>
+                  <span className="badge-count tabular-nums absolute -right-3 -top-2">{badge}</span>
                 )}
-              </div>
-              <span className="text-xs mt-1 leading-none">{item.label}</span>
-              {active && <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />}
+              </span>
+              <span className="leading-none">{item.label}</span>
             </Link>
           );
         })}
 
         {/* Botão Mais */}
         <button
+          ref={moreButtonRef}
           type="button"
           onClick={() => setSheetOpen(true)}
-          className={`flex flex-col items-center justify-center flex-1 h-full min-h-touch relative ${
-            sheetOpen ? 'text-primary font-semibold' : 'text-ink-muted'
-          }`}
+          className={tabClass(sheetOpen)}
           aria-expanded={sheetOpen}
           aria-label="Mais opções de menu"
         >
-          <div className="relative">
-            <DotsThree size={24} weight={sheetOpen ? 'fill' : 'regular'} className="w-6 h-6" />
+          <span className="relative">
+            <DotsThree size={24} weight={sheetOpen ? 'fill' : 'regular'} className="h-6 w-6" aria-hidden="true" />
             {moreBadgeSum > 0 && (
-              <span className="absolute -top-1 -right-2 w-4 h-4 bg-warning text-ink text-xs font-semibold rounded-full flex items-center justify-center">
-                {moreBadgeSum}
-              </span>
+              <span className="badge-count tabular-nums absolute -right-3 -top-2">{moreBadgeSum}</span>
             )}
-          </div>
-          <span className="text-xs mt-1 leading-none">Mais</span>
+          </span>
+          <span className="leading-none">Mais</span>
         </button>
       </nav>
 
-      {/* Folha inferior (Bottom Sheet) com opções adicionais */}
+      {/* Folha inferior com opções adicionais */}
       {sheetOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
-          {/* Overlay escuro */}
+        <div
+          className="scrim items-end p-0 md:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSheetOpen(false);
+          }}
+        >
           <div
-            className="fixed inset-0 bg-ink/40 transition-opacity"
-            onClick={() => setSheetOpen(false)}
-            aria-hidden="true"
-          />
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Opções adicionais"
+            tabIndex={-1}
+            className="max-h-[80vh] w-full overflow-y-auto rounded-t-sheet border-t border-line bg-surface p-5 focus:outline-none"
+          >
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
 
-          {/* Conteúdo da folha */}
-          <div className="relative bg-surface rounded-t-surface p-5 border-t border-line shadow-2xl max-h-[80vh] overflow-y-auto z-10">
-            <div className="w-12 h-1.5 bg-line rounded-full mx-auto mb-4" />
-
-            <h3 className="font-display font-semibold text-base text-ink mb-3 px-2">Opções adicionais</h3>
+            <h3 className="section-title mb-3 px-2">Opções adicionais</h3>
 
             <div className="space-y-1">
               {moreItems.map((item) => {
@@ -153,25 +166,18 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                   <Link
                     key={item.id}
                     href={item.href}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => setSheetOpen(false)}
-                    className={`flex items-center justify-between px-3 py-3 rounded-control min-h-touch transition-colors ${
-                      active ? 'bg-primary/10 text-primary font-semibold' : 'text-ink hover:bg-bg'
+                    className={`flex min-h-touch items-center justify-between rounded-control px-3 py-3 transition-colors hover:bg-surface-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
+                      active ? 'font-semibold text-ink' : 'font-medium text-body'
                     }`}
                   >
-                    <div className="flex items-center space-x-3">
-                      <IconComponent
-                        size={20}
-                        weight={active ? 'fill' : 'regular'}
-                        className={`w-5 h-5 ${active ? 'text-primary' : 'text-ink-muted'}`}
-                      />
-                      <span className="text-sm font-medium">{item.label}</span>
-                    </div>
+                    <span className="flex items-center gap-3">
+                      <IconComponent size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                      <span className="text-base">{item.label}</span>
+                    </span>
 
-                    {badge !== undefined && badge > 0 && (
-                      <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-warning text-ink">
-                        {badge}
-                      </span>
-                    )}
+                    {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
                   </Link>
                 );
               })}
@@ -188,14 +194,14 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                     }
                   }
                 }}
-                className="pt-2 border-t border-line mt-2"
+                className="divider mt-2 pt-2"
               >
                 <button
                   type="submit"
-                  className="flex items-center space-x-3 w-full px-3 py-3 rounded-control text-danger hover:bg-danger-soft min-h-touch text-left"
+                  className="flex min-h-touch w-full items-center gap-3 rounded-control px-3 py-3 text-left font-medium text-danger transition-colors hover:bg-danger-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
                 >
-                  <SignOut size={20} weight="regular" className="w-5 h-5" />
-                  <span className="text-sm font-semibold">Encerrar sessão</span>
+                  <SignOut size={20} weight="regular" className="h-5 w-5" aria-hidden="true" />
+                  <span className="text-base">Encerrar sessão</span>
                 </button>
               </form>
             </div>

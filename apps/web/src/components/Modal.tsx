@@ -55,7 +55,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      className="scrim items-end p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -68,22 +68,22 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`bg-surface rounded-surface border border-line w-full ${maxWidthClass} p-6 space-y-4 shadow-xl focus:outline-none max-h-[90vh] overflow-y-auto`}
+        className={`max-h-[90vh] w-full ${maxWidthClass} space-y-4 overflow-y-auto rounded-t-sheet border border-line bg-surface p-6 focus:outline-none sm:rounded-surface`}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id={titleId} className="font-display font-semibold text-lg sm:text-xl text-ink">
+            <h2 id={titleId} className="section-title">
               {title}
             </h2>
-            {subtitle && <p className="text-xs text-ink-muted mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="meta-text mt-0.5">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar janela"
-            className="text-ink-muted hover:text-ink p-1 min-h-touch min-w-touch flex items-center justify-center rounded-control"
+            className="btn-icon shrink-0"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -136,11 +136,11 @@ export function ConfirmDialog({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidthClass="max-w-md">
-      <p className="text-sm text-ink-muted leading-relaxed">{description}</p>
+      <p className="meta-text leading-relaxed">{description}</p>
 
       {withInput && (
         <div>
-          <label htmlFor={inputId} className="block text-xs font-semibold text-ink-muted mb-1.5">
+          <label htmlFor={inputId} className="field-label">
             {inputLabel}
           </label>
           <input
@@ -150,17 +150,17 @@ export function ConfirmDialog({
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={inputPlaceholder}
             maxLength={300}
-            className="w-full px-3.5 py-2.5 bg-bg border border-line rounded-control text-sm text-ink focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 min-h-touch"
+            className="input"
           />
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
+      <div className="divider flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:items-center sm:justify-end">
         <button
           type="button"
           onClick={onClose}
           disabled={loading}
-          className="px-4 py-2 border border-line text-ink-muted font-semibold text-sm rounded-control hover:text-ink min-h-touch disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="btn btn-secondary"
         >
           {cancelLabel}
         </button>
@@ -168,11 +168,9 @@ export function ConfirmDialog({
           type="button"
           disabled={loading}
           onClick={() => onConfirm(withInput ? inputValue.trim() || undefined : undefined)}
-          className={`px-4 py-2 text-white font-semibold text-sm rounded-control hover:opacity-95 min-h-touch disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 flex items-center justify-center gap-2 ${
-            variant === 'danger' ? 'bg-danger focus-visible:ring-danger' : 'bg-primary focus-visible:ring-primary'
-          }`}
+          className={`btn ${variant === 'danger' ? 'btn-danger' : 'btn-primary'}`}
         >
-          {loading && <CircleNotch size={16} className="animate-spin" />}
+          {loading && <CircleNotch size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {loading ? 'Processando...' : confirmLabel}
         </button>
       </div>
