@@ -64,7 +64,7 @@ test.describe('E2E: Cadastro e Triagem/Aprovação de Voluntários', () => {
     await page.getByRole('button', { name: /enviar cadastro para aprovação/i }).click();
 
     // Tela de confirmação e boas-vindas
-    await expect(page.getByRole('heading', { name: /cadastro enviado!/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /cadastro enviado/i })).toBeVisible();
     await expect(page.getByText(/aguarde o contato da liderança/i)).toBeVisible();
 
     const backLink = page.getByRole('link', { name: /voltar para o login/i });

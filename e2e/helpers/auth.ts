@@ -64,6 +64,7 @@ export async function injectAuthSession(
   options: MockSessionOptions = {},
   domain = 'localhost'
 ) {
+  await ensureE2eUser(options);
   const token = generateMockSessionToken(options);
   await context.addCookies([
     {
@@ -75,4 +76,34 @@ export async function injectAuthSession(
       sameSite: 'Lax',
     },
   ]);
+}
+
+/**
+ * Garante que o usuário da sessão fictícia exista no banco de teste.
+ * Desde que `getCurrentUserContext` falha fechado (usuário inexistente => sem contexto),
+ * uma sessão assinada para um usuário que não está no banco é tratada como não autenticada.
+ */
+async function ensureE2eUser(options: MockSessionOptions) {
+  if (!process.env.DATABASE_URL) return;
+  const { prisma } = await import('../../packages/db/dist/index.js');
+  const id = options.userId || 'usr_test_123';
+  // E-mail único por usuário (o campo é @unique) e papel válido no enum do banco.
+  const email = options.email || `${id}@revezo.local`;
+  const role = options.globalRole === 'ADMIN_MASTER' ? 'ADMIN_MASTER' : 'USER';
+  await prisma.user.upsert({
+    where: { id },
+    update: {
+      name: options.name || 'Voluntário de Teste',
+      globalRole: role,
+      status: options.status || 'ACTIVE',
+    },
+    create: {
+      id,
+      name: options.name || 'Voluntário de Teste',
+      email,
+      passwordHash: 'e2e-sem-login',
+      globalRole: role,
+      status: options.status || 'ACTIVE',
+    },
+  });
 }
