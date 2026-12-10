@@ -41,6 +41,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, data: result });
   } catch (err: unknown) {
+    // Negação de autorização (já auditada na camada de banco): 403 sem revelar a existência do pedido.
+    if (err instanceof Error && (err as { code?: string }).code === 'FORBIDDEN') {
+      return NextResponse.json({ success: false, error: 'Acesso negado' }, { status: 403 });
+    }
     const msg = err instanceof Error ? err.message : 'Erro ao revisar pedido de troca';
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
