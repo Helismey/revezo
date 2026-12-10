@@ -77,9 +77,10 @@ function formatRole(role: string) {
 
 /** Quantidade de abas visíveis na barra conforme a largura; o excedente vai para o menu Mais. */
 function visibleCountForWidth(width: number): number {
-  if (width >= 1280) return 7;
-  if (width >= 1024) return 5;
-  return 3;
+  if (width >= 1536) return 7;
+  if (width >= 1280) return 5;
+  if (width >= 1024) return 4;
+  return 2;
 }
 
 /**
@@ -207,7 +208,7 @@ export function Navbar({
                   moreMenu.setOpen((v) => !v);
                 }}
               >
-                <DotsThree size={20} weight={moreMenu.open || overflowActive ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                <DotsThree size={20} weight="bold" className="h-5 w-5" aria-hidden="true" />
                 <span>Mais</span>
                 {overflowBadgeSum > 0 && <span className="badge-count tabular-nums">{overflowBadgeSum}</span>}
               </button>

@@ -25,7 +25,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
   if (!canSwitch || availableChurches.length <= 1) {
     return (
       <div className="flex min-w-0 items-center gap-2">
-        <span className="block max-w-[140px] truncate text-sm font-medium leading-tight text-ink sm:max-w-[240px] sm:text-base">
+        <span className="block max-w-[140px] truncate text-sm font-medium leading-tight text-ink sm:max-w-[160px] lg:max-w-[200px] sm:text-base">
           {currentChurch?.name || 'Revezo'}
         </span>
       </div>

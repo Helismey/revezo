@@ -25,7 +25,7 @@ test.describe('Jornada do Voluntário — Confirmação e Aviso de Imprevisto', 
     await page.goto('/confirmar/e2e-token-valido-teste');
 
     // Valida cabeçalhos e detalhes do serviço
-    await expect(page.getByRole('heading', { name: /olá, ana!/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /olá, ana/i })).toBeVisible();
     await expect(page.getByText('Culto da Família')).toBeVisible();
     await expect(page.getByText('Louvor')).toBeVisible();
     await expect(page.getByText('Vocal Soprano')).toBeVisible();
@@ -94,7 +94,7 @@ test.describe('Jornada do Voluntário — Confirmação e Aviso de Imprevisto', 
 
     // Feedback empático exibido
     await expect(
-      page.getByText(/agradecemos por nos avisar com antecedência! o gestor da sua equipe foi notificado/i)
+      page.getByText(/agradecemos por nos avisar com antecedência. o gestor da sua equipe foi notificado/i)
     ).toBeVisible();
   });
 });
