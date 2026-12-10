@@ -1,0 +1,82 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('@revezo/db', () => ({
+  requestPasswordResetToken: vi.fn(),
+}));
+
+vi.mock('@/lib/auth-service', () => ({
+  passwordResetRateLimiter: {
+    recordAttempt: vi.fn().mockResolvedValue({ blocked: false }),
+  },
+}));
+
+import { requestPasswordResetToken } from '@revezo/db';
+import { POST } from '../src/app/api/auth/forgot-password/route';
+import { isE2eMockTokenAllowed, E2E_MOCK_TOKEN } from '../src/lib/e2e-mock-token';
+
+const RAW_TOKEN = 'token-secreto-123';
+
+function makeRequest() {
+  return new Request('http://localhost/api/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'ana@example.com' }),
+  });
+}
+
+describe('POST /api/auth/forgot-password não vaza o token', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    vi.mocked(requestPasswordResetToken).mockResolvedValue({ rawToken: RAW_TOKEN } as never);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    vi.restoreAllMocks();
+  });
+
+  for (const env of ['development', 'test', 'production']) {
+    it(`não devolve o token na resposta HTTP (NODE_ENV=${env})`, async () => {
+      (process.env as Record<string, string>).NODE_ENV = env;
+      const res = await POST(makeRequest());
+      const text = await res.text();
+      expect(res.status).toBe(200);
+      expect(text).not.toContain(RAW_TOKEN);
+      expect(JSON.parse(text)).not.toHaveProperty('devToken');
+    });
+  }
+
+  it('não escreve o token nos logs fora de desenvolvimento', async () => {
+    (process.env as Record<string, string>).NODE_ENV = 'production';
+    await POST(makeRequest());
+    expect(console.log).not.toHaveBeenCalled();
+  });
+});
+
+describe('token fictício de confirmação E2E', () => {
+  const originalEnv = { ...process.env };
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it('fica desligado por padrão', () => {
+    (process.env as Record<string, string>).NODE_ENV = 'development';
+    delete process.env.ALLOW_E2E_MOCK_TOKENS;
+    expect(isE2eMockTokenAllowed(E2E_MOCK_TOKEN)).toBe(false);
+  });
+
+  it('liga apenas com flag explícita fora de produção', () => {
+    (process.env as Record<string, string>).NODE_ENV = 'development';
+    process.env.ALLOW_E2E_MOCK_TOKENS = 'true';
+    expect(isE2eMockTokenAllowed(E2E_MOCK_TOKEN)).toBe(true);
+    expect(isE2eMockTokenAllowed('outro-token')).toBe(false);
+  });
+
+  it('nunca liga em produção, mesmo com a flag', () => {
+    (process.env as Record<string, string>).NODE_ENV = 'production';
+    process.env.ALLOW_E2E_MOCK_TOKENS = 'true';
+    expect(isE2eMockTokenAllowed(E2E_MOCK_TOKEN)).toBe(false);
+  });
+});

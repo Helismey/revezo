@@ -1,6 +1,7 @@
 import React from 'react';
 import { prisma, verifyConfirmationToken } from '@revezo/db';
 import ConfirmarClient from './ConfirmarClient';
+import { E2E_MOCK_TOKEN, isE2eMockTokenAllowed } from '@/lib/e2e-mock-token';
 
 export default async function ConfirmarPage({
   params,
@@ -30,14 +31,14 @@ export default async function ConfirmarPage({
     .catch(() => defaultChurchInfo);
 
   const verificationPromise =
-    process.env.NODE_ENV !== 'production' && token === 'e2e-token-valido-teste'
+    isE2eMockTokenAllowed(token)
       ? Promise.resolve().then(() => {
           const mockStartsAt = new Date(Date.now() + 86400000 * 3);
           const mockEndsAt = new Date(mockStartsAt.getTime() + 7200000);
           return {
             valid: true as const,
             data: {
-              token: 'e2e-token-valido-teste',
+              token: E2E_MOCK_TOKEN,
               assignmentId: 'asg_e2e_123',
               status: 'PENDING' as const,
               declinedReason: null,

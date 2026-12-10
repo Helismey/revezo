@@ -39,8 +39,9 @@ export async function POST(request: Request) {
       userAgent,
     });
 
-    // Em ambiente de desenvolvimento, logamos o link no terminal para testes locais
-    if (process.env.NODE_ENV !== 'production' && result.rawToken) {
+    // Somente em desenvolvimento local o link vai para o terminal do servidor.
+    // O token nunca é devolvido na resposta HTTP.
+    if (process.env.NODE_ENV === 'development' && result.rawToken) {
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
       console.log('----------------------------------------------------');
       console.log('[DEV] Link para redefinição de senha gerado:');
@@ -52,7 +53,6 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       message: 'Se o e-mail informado estiver cadastrado, você receberá um link para redefinir sua senha em instantes.',
-      ...(process.env.NODE_ENV !== 'production' && result.rawToken ? { devToken: result.rawToken } : {}),
     });
   } catch (err: unknown) {
     console.error('Erro na solicitação de redefinição de senha:', err);
