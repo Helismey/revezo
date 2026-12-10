@@ -51,10 +51,12 @@ export function extractUserScope(user: UserContext | null | undefined): UserScop
   const isInChurchScope = (targetChurchId?: string | null) => {
     if (isUnrestrictedAdmin) return true;
     if (!targetChurchId) return true;
+    // Falha fechado: Pastor sem vínculos em PastorChurch não tem escopo em nenhuma igreja,
+    // e usuário sem churchId (Ancião/USER) também não.
     if (isPastor) {
-      return pastorChurchIds.length === 0 || pastorChurchIds.includes(targetChurchId);
+      return pastorChurchIds.includes(targetChurchId);
     }
-    return user.churchId === targetChurchId;
+    return !!user.churchId && user.churchId === targetChurchId;
   };
 
   return {
@@ -118,28 +120,33 @@ export function buildDepartmentScopeWhere(
   }
 
   // 2. PASTOR: congregações sob seus cuidados
+  // Falha fechado: sem vínculos, nada; igreja pedida fora do vínculo, nada.
   if (user.globalRole === 'PASTOR') {
-    const churchFilter = targetChurchId
-      ? { churchId: targetChurchId }
-      : scope.pastorChurchIds.length > 0
+    if (targetChurchId) {
+      return scope.pastorChurchIds.includes(targetChurchId)
+        ? { churchId: targetChurchId }
+        : { id: '__DENIED_EMPTY__' };
+    }
+    return scope.pastorChurchIds.length > 0
       ? { churchId: { in: scope.pastorChurchIds } }
-      : {};
-    return churchFilter;
+      : { id: '__DENIED_EMPTY__' };
   }
 
-  // 3. ELDER: sua congregação local
+  // 3. ELDER: sua congregação local (a igreja vem do usuário, nunca do cliente)
   if (user.globalRole === 'ELDER') {
-    return {
-      churchId: user.churchId || targetChurchId || '__NO_CHURCH__',
-    };
+    if (!user.churchId || (targetChurchId && targetChurchId !== user.churchId)) {
+      return { id: '__DENIED_EMPTY__' };
+    }
+    return { churchId: user.churchId };
   }
 
   // 4. GESTOR / MEMBRO
   // Para visualização de departamentos (ex: lista pública interna da igreja)
   if (action === 'department:view') {
-    return {
-      churchId: user.churchId || targetChurchId || '__NO_CHURCH__',
-    };
+    if (!user.churchId || (targetChurchId && targetChurchId !== user.churchId)) {
+      return { id: '__DENIED_EMPTY__' };
+    }
+    return { churchId: user.churchId };
   }
 
   // Para ações de alteração/gestão (ex: department:update, member:add, etc.)
@@ -187,19 +194,22 @@ export function buildAssignmentScopeWhere(
   // PASTOR: igrejas sob cuidado pastoral
   if (user.globalRole === 'PASTOR') {
     if (targetChurchId) {
-      return { slot: { program: { churchId: targetChurchId } } };
+      return scope.pastorChurchIds.includes(targetChurchId)
+        ? { slot: { program: { churchId: targetChurchId } } }
+        : { id: '__DENIED_EMPTY__' };
     }
     if (scope.pastorChurchIds.length > 0) {
       return { slot: { program: { churchId: { in: scope.pastorChurchIds } } } };
     }
-    return {};
+    return { id: '__DENIED_EMPTY__' };
   }
 
-  // ELDER: toda a sua igreja
+  // ELDER: toda a sua igreja (a igreja vem do usuário, nunca do cliente)
   if (user.globalRole === 'ELDER') {
-    return {
-      slot: { program: { churchId: user.churchId || targetChurchId || '__NO_CHURCH__' } },
-    };
+    if (!user.churchId || (targetChurchId && targetChurchId !== user.churchId)) {
+      return { id: '__DENIED_EMPTY__' };
+    }
+    return { slot: { program: { churchId: user.churchId } } };
   }
 
   // GESTOR: apenas escalas dos departamentos sob sua gestão
@@ -247,19 +257,22 @@ export function buildMemberScopeWhere(
   // PASTOR: suas congregações
   if (user.globalRole === 'PASTOR') {
     if (targetChurchId) {
-      return { churchId: targetChurchId };
+      return scope.pastorChurchIds.includes(targetChurchId)
+        ? { churchId: targetChurchId }
+        : { id: '__DENIED_EMPTY__' };
     }
     if (scope.pastorChurchIds.length > 0) {
       return { churchId: { in: scope.pastorChurchIds } };
     }
-    return {};
+    return { id: '__DENIED_EMPTY__' };
   }
 
-  // ELDER: sua congregação local
+  // ELDER: sua congregação local (a igreja vem do usuário, nunca do cliente)
   if (user.globalRole === 'ELDER') {
-    return {
-      churchId: user.churchId || targetChurchId || '__NO_CHURCH__',
-    };
+    if (!user.churchId || (targetChurchId && targetChurchId !== user.churchId)) {
+      return { id: '__DENIED_EMPTY__' };
+    }
+    return { churchId: user.churchId };
   }
 
   // GESTOR: voluntários vinculados aos departamentos que ele gerencia
