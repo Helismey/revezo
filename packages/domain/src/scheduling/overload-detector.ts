@@ -14,6 +14,21 @@ export interface OverloadBadge {
   variant: 'danger' | 'warning' | 'ok';
 }
 
+const weekdayFormattersCache = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Reaproveita instâncias de Intl.DateTimeFormat por fuso horário, pois criá-las é caro
+ * e estas funções são chamadas em laços. Apenas o dia da semana é lido do resultado.
+ */
+function getWeekdayFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = weekdayFormattersCache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' });
+    weekdayFormattersCache.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Retorna a chave do fim de semana (Data do Sábado em formato YYYY-MM-DD) para uma data dada.
  * Se for Sábado, retorna o próprio dia. Se for Domingo, retorna o dia anterior (Sábado).
@@ -21,13 +36,7 @@ export interface OverloadBadge {
  */
 export function getWeekendKey(date: Date | string, timeZone = DEFAULT_TIMEZONE): string | null {
   const d = new Date(date);
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  const formatter = getWeekdayFormatter(timeZone);
 
   const parts = formatter.formatToParts(d);
   const weekday = parts.find((p) => p.type === 'weekday')?.value; // 'Sat', 'Sun', 'Mon', etc.
@@ -49,13 +58,7 @@ export function getWeekendKey(date: Date | string, timeZone = DEFAULT_TIMEZONE):
  * Encontra o sábado mais recente no fuso horário local que seja menor ou igual à data de referência.
  */
 function getMostRecentSaturday(referenceDate: Date, timeZone = DEFAULT_TIMEZONE): Date {
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    weekday: 'short',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  });
+  const formatter = getWeekdayFormatter(timeZone);
 
   // Iterar regressivamente até 7 dias para encontrar o sábado
   let current = new Date(referenceDate);

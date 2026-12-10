@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   detectVolunteerOverload,
   calculateConsecutiveWeekends,
+  getWeekendKey,
 } from '../src/scheduling/overload-detector.js';
 
 describe('Detector de Sobrecarga de Voluntários', () => {
@@ -51,5 +52,27 @@ describe('Detector de Sobrecarga de Voluntários', () => {
     expect(result.isOverloaded).toBe(true);
     expect(result.assignmentsIn30Days).toBe(5);
     expect(result.reasons.some((r) => r.includes('escalas nos últimos 30 dias'))).toBe(true);
+  });
+
+  describe('getWeekendKey (fuso horário e reutilização do formatter)', () => {
+    it('usa America/Sao_Paulo por padrão: sábado 23h local ainda é sábado, mesmo já sendo domingo em UTC', () => {
+      // 2026-10-04T02:00Z = sábado 03/10 23:00 em São Paulo
+      expect(getWeekendKey(new Date('2026-10-04T02:00:00Z'))).toBe('2026-10-03');
+    });
+
+    it('domingo retorna o sábado anterior e dia útil retorna null', () => {
+      expect(getWeekendKey(new Date('2026-10-04T15:00:00Z'))).toBe('2026-10-03');
+      expect(getWeekendKey(new Date('2026-10-05T15:00:00Z'))).toBeNull();
+    });
+
+    it('chamadas repetidas e fusos diferentes não interferem entre si', () => {
+      const instant = new Date('2026-10-04T02:00:00Z');
+      expect(getWeekendKey(instant, 'America/Sao_Paulo')).toBe('2026-10-03');
+      expect(getWeekendKey(instant, 'UTC')).toBe('2026-10-03'); // domingo em UTC -> sábado anterior
+      expect(getWeekendKey(instant, 'Asia/Tokyo')).toBe('2026-10-03'); // domingo 11h em Tóquio
+      expect(getWeekendKey(new Date('2026-10-02T15:00:00Z'), 'Asia/Tokyo')).toBe('2026-10-03'); // sábado 00h em Tóquio
+      expect(getWeekendKey(new Date('2026-10-02T15:00:00Z'), 'America/Sao_Paulo')).toBeNull(); // sexta
+      expect(getWeekendKey(instant, 'America/Sao_Paulo')).toBe('2026-10-03');
+    });
   });
 });
