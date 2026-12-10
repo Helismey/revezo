@@ -23,13 +23,13 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@revezo/domain": "workspace:*",
-    "@prisma/client": "^6.4.1"
+    "@prisma/client": "^6.19.3",
+    "@revezo/domain": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "prisma": "^6.4.1",
-    "tsx": "^4.19.3",
-    "typescript": "^5.3.3"
+    "@types/node": "^26.6.12",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }
