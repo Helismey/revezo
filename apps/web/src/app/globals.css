@@ -3,16 +3,21 @@
 @tailwind utilities;
 
 :root {
-  /* Marca: substituível pela igreja em runtime */
+  /* Marca: substituível pela igreja em runtime (única cor de destaque do sistema) */
   --color-primary: #0F4C5C;
   --color-on-primary: #FFFFFF;
 
-  /* Neutros */
-  --color-ink: #22262B;
-  --color-ink-muted: #596068;
-  --color-bg: #F4F6F7;
+  /* Neutros: base branca, texto em grafite, divisores em hairline */
+  --color-ink: #222222;
+  --color-body: #3F3F3F;
+  --color-ink-muted: #6A6A6A;
+  --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-line: #DDE1E5;
+  --color-surface-soft: #F7F7F7;
+  --color-surface-strong: #F2F2F2;
+  --color-line: #DDDDDD;
+  --color-line-soft: #EBEBEB;
+  /* Borda de campos de formulário: mantém contraste mínimo de 3:1 (WCAG 1.4.11) */
   --color-field-border: #80868D;
 
   /* Sinalização (Fixas - não alteradas pelo tema da igreja) */
@@ -27,23 +32,33 @@
   --color-warning-ink: #6A4700;
   --color-info-soft: #E3EEF1;
 
+  /* Tipografia: família variável hospedada no próprio projeto (sem rede no build) */
+  --font-body: 'Inter Variable';
+
   /* Formas e raios */
   --radius-control: 8px;
   --radius-surface: 14px;
+
+  /* Elevação: uma única camada de sombra, usada em hover de card e em menus flutuantes */
+  --shadow-card:
+    rgba(0, 0, 0, 0.02) 0 0 0 1px,
+    rgba(0, 0, 0, 0.04) 0 2px 6px 0,
+    rgba(0, 0, 0, 0.1) 0 4px 8px 0;
 }
 
 body {
   color: var(--color-ink);
   background-color: var(--color-bg);
-  font-family: var(--font-body), "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-body), "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
 }
 
+/* Uma única família tipográfica; a hierarquia vem de tamanho e cor, com pesos modestos */
 h1, h2, h3, h4, h5, h6, .font-display {
-  font-family: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-body), "Inter Variable", system-ui, sans-serif;
+  letter-spacing: 0;
 }
 
 /* Números tabulares para alinhar colunas de horários */
@@ -54,4 +69,140 @@ h1, h2, h3, h4, h5, h6, .font-display {
 /* Alvo de toque mínimo recomendado de 44px-48px para mobile */
 button, a, input, select, textarea {
   touch-action: manipulation;
+}
+
+@layer components {
+  /* ---------- Botões ---------- */
+  .btn {
+    @apply inline-flex min-h-touch cursor-pointer select-none items-center justify-center gap-2 rounded-control px-6 py-3.5 text-base font-medium leading-tight transition-colors;
+    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply bg-primary text-on-primary;
+  }
+  .btn-primary:hover:not(:disabled),
+  .btn-primary:active:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-primary) 88%, black);
+  }
+  .btn-primary:disabled {
+    background-color: color-mix(in srgb, var(--color-primary) 28%, white);
+  }
+  .btn-secondary {
+    @apply border border-ink bg-surface text-ink;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    @apply bg-surface-soft;
+  }
+  .btn-secondary:disabled {
+    @apply border-line text-ink-muted;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    @apply underline;
+  }
+  .btn-ghost:disabled {
+    @apply text-ink-muted;
+  }
+  .btn-danger {
+    @apply bg-danger text-white;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-danger) 88%, black);
+  }
+  .btn-danger:disabled {
+    background-color: color-mix(in srgb, var(--color-danger) 28%, white);
+  }
+  /* Tamanho pequeno: 14px, ainda com alvo de toque de 44px */
+  .btn-sm {
+    @apply min-h-[44px] px-5 py-2.5 text-sm;
+  }
+  /* Variante pílula (ações em destaque e filtros) */
+  .btn-pill {
+    @apply rounded-full;
+  }
+  /* Botão de ícone circular */
+  .btn-icon {
+    @apply inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-surface-strong text-ink transition-colors hover:bg-line;
+    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+
+  /* ---------- Campos ---------- */
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink-muted;
+  }
+  .input {
+    @apply min-h-[56px] w-full rounded-control border border-field-border bg-surface px-3 py-3.5 text-base text-ink placeholder:text-ink-muted;
+    @apply focus:border-ink focus:outline-none;
+    @apply disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-muted;
+  }
+  /* No foco a borda engrossa para 2px em grafite (sem brilho) */
+  .input:focus {
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+  .input[aria-invalid='true'] {
+    @apply border-danger;
+  }
+  .input[aria-invalid='true']:focus {
+    box-shadow: inset 0 0 0 1px var(--color-danger);
+  }
+  .field-error {
+    @apply mt-1.5 text-sm text-danger-ink;
+  }
+
+  /* ---------- Superfícies ---------- */
+  .card {
+    @apply rounded-surface border border-line bg-surface;
+  }
+  .card-hover {
+    @apply transition-shadow hover:shadow-card;
+  }
+  .panel-soft {
+    @apply rounded-surface bg-surface-soft;
+  }
+  .divider {
+    @apply border-t border-line;
+  }
+
+  /* ---------- Navegação ---------- */
+  .tab {
+    @apply inline-flex min-h-[48px] items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink;
+    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+  .tab[aria-selected='true'],
+  .tab[aria-current='page'] {
+    @apply border-ink text-ink;
+  }
+
+  /* ---------- Selos e etiquetas ---------- */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink shadow-card;
+  }
+  .badge-soft {
+    @apply inline-flex items-center gap-1 rounded-full bg-surface-strong px-2.5 py-1 text-xs font-medium text-ink;
+  }
+  .badge-count {
+    @apply inline-flex min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-on-primary;
+  }
+
+  /* ---------- Menus flutuantes e modais ---------- */
+  .menu-panel {
+    @apply rounded-surface border border-line bg-surface shadow-card;
+  }
+  .scrim {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4;
+  }
+
+  /* ---------- Tipografia de página ---------- */
+  .page-title {
+    @apply text-[28px] font-semibold leading-[1.25] text-ink;
+  }
+  .section-title {
+    @apply text-xl font-semibold leading-tight text-ink;
+  }
+  .meta-text {
+    @apply text-sm text-ink-muted;
+  }
 }
