@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { injectAuthSession } from './helpers/auth.js';
+import { injectAuthSession, ensureE2eProgram } from './helpers/auth.js';
 
 test.describe('E2E: Visualização de Escalas e Mural de Impressão A4', () => {
   test.beforeEach(async ({ context }) => {
+    await ensureE2eProgram();
     // Autentica como Gestor / Admin Master
     await injectAuthSession(context, {
       globalRole: 'ADMIN_MASTER',
