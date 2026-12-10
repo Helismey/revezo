@@ -52,7 +52,7 @@ export function SchedulePrintModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-ink/60 overflow-y-auto">
+    <div className="scrim overflow-y-auto sm:p-6">
       {/* Estilos dedicados para impressão em folha A4 */}
       <style jsx global>{`
         @media print {
@@ -97,15 +97,15 @@ export function SchedulePrintModal({
         }
       `}</style>
 
-      <div className="bg-surface w-full max-w-4xl rounded-surface border border-line shadow-2xl flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="menu-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden">
         {/* Barra superior de controles na tela (Oculta na impressão) */}
-        <div className="p-4 sm:p-5 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-bg/50 no-print">
+        <div className="p-4 sm:p-5 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
           <div>
-            <h2 className="font-display font-semibold text-lg text-ink flex items-center gap-2">
-              <Printer size={20} className="text-primary" />
+            <h2 className="section-title flex items-center gap-2 text-lg">
+              <Printer size={20} className="text-ink" />
               Impressão de Escala para Mural (Folha A4)
             </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
+            <p className="meta-text mt-0.5">
               Formato limpo e profissional ideal para afixar no mural da congregação.
             </p>
           </div>
@@ -114,7 +114,7 @@ export function SchedulePrintModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 bg-primary text-white rounded-control text-xs sm:text-sm font-semibold hover:bg-primary-dark transition-colors flex items-center gap-1.5 shadow-subtle min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="btn btn-primary btn-sm"
             >
               <Printer size={16} weight="bold" />
               Imprimir Mural A4
@@ -122,7 +122,7 @@ export function SchedulePrintModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-ink-muted hover:text-ink rounded-control hover:bg-line/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="btn-icon"
               title="Fechar"
               aria-label="Fechar modal de impressão"
             >
@@ -132,9 +132,9 @@ export function SchedulePrintModal({
         </div>
 
         {/* Filtros de Impressão na tela (Oculta na impressão) */}
-        <div className="p-4 bg-surface border-b border-line grid grid-cols-1 sm:grid-cols-2 gap-3 no-print text-xs">
+        <div className="grid grid-cols-1 gap-4 border-b border-line p-4 no-print sm:grid-cols-2">
           <div>
-            <label id="print-scope-label" className="font-semibold text-ink block mb-1">Escopo de impressão:</label>
+            <label id="print-scope-label" className="field-label">Escopo de impressão:</label>
             <div
               className="flex items-center gap-2"
               role="group"
@@ -144,11 +144,7 @@ export function SchedulePrintModal({
                 type="button"
                 onClick={() => setScope('current')}
                 aria-pressed={scope === 'current'}
-                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  scope === 'current'
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
-                    : 'border-line text-ink-muted hover:text-ink'
-                }`}
+                className={`btn btn-sm btn-pill flex-1 ${scope === 'current' ? 'btn-primary' : 'btn-secondary'}`}
               >
                 Apenas o culto selecionado
               </button>
@@ -156,11 +152,7 @@ export function SchedulePrintModal({
                 type="button"
                 onClick={() => setScope('all')}
                 aria-pressed={scope === 'all'}
-                className={`flex-1 py-1.5 px-3 rounded-control border text-center font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  scope === 'all'
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
-                    : 'border-line text-ink-muted hover:text-ink'
-                }`}
+                className={`btn btn-sm btn-pill flex-1 ${scope === 'all' ? 'btn-primary' : 'btn-secondary'}`}
               >
                 Todos os cultos cadastrados ({programs.length})
               </button>
@@ -168,7 +160,7 @@ export function SchedulePrintModal({
           </div>
 
           <div>
-            <label htmlFor="filter-dept-mural" className="font-semibold text-ink block mb-1">
+            <label htmlFor="filter-dept-mural" className="field-label">
               Filtrar ministério:
             </label>
             <select
@@ -176,7 +168,7 @@ export function SchedulePrintModal({
               aria-label="Filtrar ministério"
               value={selectedDept}
               onChange={(e) => setSelectedDept(e.target.value)}
-              className="w-full py-1.5 px-3 rounded-control border border-line bg-surface text-ink text-xs focus:ring-1 focus:ring-primary outline-none"
+              className="input min-h-touch py-2 text-sm"
             >
               <option value="ALL">Todos os Ministérios / Departamentos</option>
               {allDepartments.map((dept) => (
@@ -189,10 +181,10 @@ export function SchedulePrintModal({
         </div>
 
         {/* Área Visual da Folha A4 (Preview na tela e área impressa real) */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-line/20">
+        <div className="flex-1 overflow-y-auto bg-surface-soft p-4 sm:p-8">
           <div
             id="printable-mural-area"
-            className="bg-white text-gray-900 mx-auto max-w-[210mm] min-h-[297mm] p-6 sm:p-8 rounded-sm shadow-md border border-gray-200 print:border-none print:shadow-none print:p-0"
+            className="bg-white text-gray-900 mx-auto max-w-[210mm] min-h-[297mm] p-6 sm:p-8 rounded-control border border-line print:border-none print:shadow-none print:p-0"
           >
             {/* Cabeçalho Institucional */}
             <div className="border-b-2 border-gray-900 pb-4 mb-6 flex items-start justify-between">

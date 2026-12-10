@@ -107,20 +107,12 @@ export function MinhaEscalaClient({
     <div className="space-y-4">
       {/* Barra de alternância de visão */}
       <div className="flex items-center justify-between gap-4">
-        <div
-          className="flex items-center bg-bg rounded-control p-1 border border-line"
-          role="group"
-          aria-label="Modos de visualização da escala"
-        >
+        <div className="flex items-center gap-2" role="group" aria-label="Modos de visualização da escala">
           <button
             type="button"
             onClick={() => setViewMode('list')}
             aria-pressed={viewMode === 'list'}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              viewMode === 'list'
-                ? 'bg-surface text-ink shadow-sm'
-                : 'text-ink-muted hover:text-ink'
-            }`}
+            className={`btn btn-sm btn-pill ${viewMode === 'list' ? 'btn-primary' : 'btn-secondary'}`}
           >
             <ListBullets size={16} weight={viewMode === 'list' ? 'fill' : 'regular'} />
             Lista
@@ -129,11 +121,7 @@ export function MinhaEscalaClient({
             type="button"
             onClick={() => setViewMode('calendar')}
             aria-pressed={viewMode === 'calendar'}
-            className={`px-3 py-1.5 rounded-control text-xs font-semibold transition-colors inline-flex items-center gap-1.5 min-h-touch focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              viewMode === 'calendar'
-                ? 'bg-surface text-ink shadow-sm'
-                : 'text-ink-muted hover:text-ink'
-            }`}
+            className={`btn btn-sm btn-pill ${viewMode === 'calendar' ? 'btn-primary' : 'btn-secondary'}`}
           >
             <Calendar size={16} weight={viewMode === 'calendar' ? 'fill' : 'regular'} />
             Meu Calendário
@@ -151,13 +139,13 @@ export function MinhaEscalaClient({
           emptyStateMessage="Você não possui nenhuma escala agendada para este dia."
         />
       ) : optimisticAssignments.length === 0 ? (
-        <div className="bg-surface rounded-surface border border-line p-8 text-center shadow-sm">
-          <p className="text-ink-muted text-sm">
+        <div className="card p-8 text-center">
+          <p className="meta-text">
             Você não está escalado(a) nos próximos dias. Quando for escalado(a), aparecerá aqui.
           </p>
         </div>
       ) : (
-        <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+        <div className="space-y-4">
           {optimisticAssignments.map((asg) => {
             const isPast = new Date(asg.slot.endsAt) < new Date();
             const startsAt = new Date(asg.slot.startsAt);
@@ -166,21 +154,21 @@ export function MinhaEscalaClient({
             return (
               <div
                 key={asg.id}
-                className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-bg/40 transition-colors"
+                className="card flex flex-col justify-between gap-4 p-4 sm:p-5 md:flex-row md:items-center"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-display font-semibold text-base sm:text-lg text-ink">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-semibold text-ink sm:text-lg">
                       {asg.slot.program.title}
                     </span>
                     <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-control ${
+                      className={`badge-soft ${
                         asg.status === 'CONFIRMED'
                           ? 'bg-success-soft text-success-ink'
                           : asg.status === 'DECLINED'
                           ? 'bg-danger-soft text-danger-ink'
                           : asg.status === 'SUBSTITUTED'
-                          ? 'bg-info-soft text-primary'
+                          ? 'bg-info-soft text-ink'
                           : 'bg-warning-soft text-warning-ink'
                       }`}
                     >
@@ -194,43 +182,43 @@ export function MinhaEscalaClient({
                     </span>
                   </div>
 
-                  <p className="text-sm text-ink font-semibold">
+                  <p className="text-sm font-medium text-ink">
                     {asg.slot.department.name} — {asg.slot.function?.name || asg.slot.title}
                   </p>
 
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-lg font-semibold tabular-nums text-ink">
+                    {startsAt.toLocaleTimeString('pt-BR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
+                    })}{' '}
+                    às{' '}
+                    {endsAt.toLocaleTimeString('pt-BR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
+                    })}
+                  </p>
+
+                  <p className="meta-text">
                     {startsAt.toLocaleDateString('pt-BR', {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
                       year: 'numeric',
                       timeZone: 'America/Sao_Paulo',
-                    })}{' '}
-                    •{' '}
-                    <span className="tabular-nums">
-                      {startsAt.toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        timeZone: 'America/Sao_Paulo',
-                      })}{' '}
-                      às{' '}
-                      {endsAt.toLocaleTimeString('pt-BR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        timeZone: 'America/Sao_Paulo',
-                      })}
-                    </span>
+                    })}
                   </p>
 
                   {asg.declinedReason && (
-                    <p className="text-xs text-danger font-medium mt-1">
+                    <p className="mt-1 text-sm font-medium text-danger-ink">
                       Motivo da desmarcação: {asg.declinedReason}
                     </p>
                   )}
                 </div>
 
                 {!isPast && asg.status !== 'DECLINED' && asg.status !== 'SUBSTITUTED' && (
-                  <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {asg.status === 'PENDING' && (
                       <form
                         action={async (formData) => {
@@ -241,7 +229,7 @@ export function MinhaEscalaClient({
                         <input type="hidden" name="assignmentId" value={asg.id} />
                         <ActionSubmitButton
                           pendingText="Confirmando..."
-                          className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 min-h-touch transition-colors shadow-sm inline-flex items-center gap-1.5"
+                          className="btn btn-primary btn-sm"
                         >
                           <Check size={16} weight="bold" /> Confirmar presença
                         </ActionSubmitButton>
@@ -250,7 +238,7 @@ export function MinhaEscalaClient({
 
                     <Link
                       href="/trocas"
-                      className="px-3.5 py-2 border border-line text-ink hover:text-primary hover:border-primary font-semibold rounded-control text-xs sm:text-sm min-h-touch transition-colors inline-flex items-center gap-1.5"
+                      className="btn btn-secondary btn-sm"
                     >
                       <ArrowsLeftRight size={16} /> Pedir Troca
                     </Link>
@@ -261,7 +249,7 @@ export function MinhaEscalaClient({
                         setDeclineTarget(asg);
                         setDeclineReason('');
                       }}
-                      className="px-3.5 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold rounded-control text-xs sm:text-sm min-h-touch transition-colors inline-flex items-center gap-1.5"
+                      className="btn btn-secondary btn-sm"
                     >
                       <X size={16} /> Desmarcar
                     </button>
@@ -300,17 +288,18 @@ export function MinhaEscalaClient({
             role="dialog"
             aria-modal="true"
             aria-label="Desmarcar da Escala"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 animate-in fade-in duration-150"
+            className="scrim"
           >
-            <div className="bg-surface w-full max-w-md rounded-surface border border-line shadow-2xl p-6 space-y-4">
+            <div className="menu-panel w-full max-w-md space-y-4 p-6">
               <div className="flex items-center justify-between border-b border-line pb-3">
-                <h3 className="font-display font-semibold text-lg text-ink">
+                <h3 className="section-title text-lg">
                   Desmarcar da Escala
                 </h3>
                 <button
                   type="button"
                   onClick={() => setDeclineTarget(null)}
-                  aria-label="Fechar" className="text-ink-muted hover:text-ink p-1 rounded-control"
+                  aria-label="Fechar"
+                  className="btn-icon"
                 >
                   <X size={20} />
                 </button>
@@ -319,11 +308,11 @@ export function MinhaEscalaClient({
               <div>
                 <p className="text-sm text-ink">
                   Você está solicitando desmarcação em{' '}
-                  <strong className="text-primary">{declineTarget.slot.department.name}</strong>{' '}
+                  <strong className="font-medium">{declineTarget.slot.department.name}</strong>{' '}
                   ({declineTarget.slot.function?.name || declineTarget.slot.title}).
                 </p>
-                <p className="text-xs text-ink-muted mt-1">
-                  Culto: <strong>{declineTarget.slot.program.title}</strong> •{' '}
+                <p className="meta-text mt-1">
+                  Culto: <strong className="font-medium">{declineTarget.slot.program.title}</strong> •{' '}
                   {new Date(declineTarget.slot.startsAt).toLocaleDateString('pt-BR', {
                     weekday: 'short',
                     day: 'numeric',
@@ -341,10 +330,10 @@ export function MinhaEscalaClient({
 
               {/* Alerta de Urgência (<24h) */}
               {isUrgent && (
-                <div className="bg-warning-soft border border-warning/50 rounded-control p-3.5 flex items-start gap-3 text-warning-ink">
+                <div className="flex items-start gap-3 rounded-surface bg-warning-soft p-4 text-warning-ink">
                   <Warning size={20} className="shrink-0 mt-0.5 text-warning-ink" />
-                  <div className="text-xs space-y-1">
-                    <p className="font-semibold">Atenção: Este culto acontece em menos de 24 horas.</p>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-medium">Atenção: Este culto acontece em menos de 24 horas.</p>
                     <p>
                       A liderança será acionada imediatamente para buscar um substituto.
                       Se possível, entre em contato direto pelo WhatsApp com o gestor da sua equipe.
@@ -355,7 +344,7 @@ export function MinhaEscalaClient({
 
               <form onSubmit={handleConfirmDecline} className="space-y-4">
                 <div>
-                  <label htmlFor="decline-reason" className="block text-xs font-semibold text-ink mb-1">
+                  <label htmlFor="decline-reason" className="field-label">
                     Motivo da ausência:
                   </label>
                   <textarea
@@ -365,7 +354,7 @@ export function MinhaEscalaClient({
                     value={declineReason}
                     onChange={(e) => setDeclineReason(e.target.value)}
                     placeholder="Ex: Viagem inadiável, motivo de saúde familiar..."
-                    className="w-full p-2.5 bg-surface border border-field-border rounded-control text-ink text-sm focus:ring-2 focus:ring-primary outline-none"
+                    className="input"
                   />
                 </div>
 
@@ -374,7 +363,7 @@ export function MinhaEscalaClient({
                     type="button"
                     onClick={() => setDeclineTarget(null)}
                     disabled={isSubmittingDecline}
-                    className="px-4 py-2 border border-line rounded-control text-sm font-semibold text-ink-muted hover:text-ink min-h-touch"
+                    className="btn btn-secondary btn-sm"
                   >
                     Voltar
                   </button>
@@ -382,7 +371,7 @@ export function MinhaEscalaClient({
                   <button
                     type="submit"
                     disabled={isSubmittingDecline || !declineReason.trim()}
-                    className="px-4 py-2 bg-danger text-white rounded-control text-sm font-semibold hover:bg-danger-dark disabled:opacity-50 min-h-touch shadow-sm"
+                    className="btn btn-danger btn-sm"
                   >
                     {isSubmittingDecline ? 'Desmarcando...' : 'Confirmar desmarcação'}
                   </button>

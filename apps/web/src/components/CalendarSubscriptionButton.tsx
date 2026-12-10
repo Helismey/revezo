@@ -50,26 +50,26 @@ export function CalendarSubscriptionButton() {
       <button
         type="button"
         onClick={handleOpenModal}
-        className="px-3.5 py-2 bg-bg border border-line text-ink font-semibold rounded-control text-xs sm:text-sm hover:bg-surface min-h-touch inline-flex items-center gap-2 transition-colors"
+        className="btn btn-secondary btn-sm"
       >
         <Calendar size={18} />
         <span>Sincronizar com Calendário</span>
       </button>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
-          <div className="bg-surface rounded-surface border border-line max-w-lg w-full p-6 shadow-2xl space-y-4">
+        <div className="scrim">
+          <div role="dialog" aria-modal="true" aria-labelledby="calendar-sync-title" className="menu-panel w-full max-w-lg space-y-4 p-6">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
-                <Calendar size={20} className="text-primary flex-shrink-0" />
-                <h3 className="font-display font-semibold text-lg text-ink">
+                <Calendar size={20} className="flex-shrink-0 text-ink" />
+                <h3 id="calendar-sync-title" className="section-title text-lg">
                   Sincronizar Escalas com o Calendário
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="text-ink-muted hover:text-ink p-1 rounded-control min-h-touch min-w-[44px] flex items-center justify-center"
+                className="btn-icon"
                 aria-label="Fechar modal"
               >
                 <X size={20} />
@@ -77,32 +77,32 @@ export function CalendarSubscriptionButton() {
             </div>
 
             {loading ? (
-              <p className="text-sm text-ink-muted text-center py-6">Gerando seu link seguro de assinatura...</p>
+              <p className="meta-text py-6 text-center">Gerando seu link seguro de assinatura...</p>
             ) : error ? (
-              <p className="text-sm text-danger text-center py-4">{error}</p>
+              <p role="alert" className="field-error py-4 text-center">{error}</p>
             ) : (
               calendarLinks && (
                 <div className="space-y-4">
-                  <p className="text-xs text-ink-muted leading-relaxed">
-                    Adicione suas escalas ao <strong>Google Agenda</strong>, <strong>Apple Calendar</strong> ou <strong>Outlook</strong>. Os cultos e horários serão atualizados automaticamente no seu celular.
+                  <p className="meta-text leading-relaxed">
+                    Adicione suas escalas ao <strong className="font-medium">Google Agenda</strong>, <strong className="font-medium">Apple Calendar</strong> ou <strong className="font-medium">Outlook</strong>. Os cultos e horários serão atualizados automaticamente no seu celular.
                   </p>
 
-                  <div className="space-y-2 p-3 bg-bg border border-line rounded-control">
-                    <span className="block text-xs font-semibold text-ink">
+                  <div className="panel-soft space-y-2 p-4">
+                    <span className="block text-sm font-medium text-ink">
                       Link de Assinatura Automática (Recomendado)
                     </span>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center gap-2">
                       <input
                         type="text"
                         readOnly
                         aria-label="Link de assinatura do calendário"
                         value={calendarLinks.webcalUrl}
-                        className="flex-1 px-3 py-1.5 bg-surface border border-field-border rounded-control text-xs font-mono text-ink select-all"
+                        className="input min-w-0 flex-1 select-all py-2 text-sm"
                       />
                       <button
                         type="button"
                         onClick={handleCopyWebcal}
-                        className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-control hover:opacity-95 whitespace-nowrap min-h-touch inline-flex items-center gap-1"
+                        className="btn btn-primary btn-sm whitespace-nowrap"
                       >
                         {copiedWebcal ? (
                           <>
@@ -117,34 +117,34 @@ export function CalendarSubscriptionButton() {
                     </div>
                   </div>
 
-                  <div className="space-y-2 pt-2 border-t border-line">
-                    <span className="block text-xs font-semibold text-ink">
+                  <div className="space-y-2 border-t border-line pt-4">
+                    <span className="block text-sm font-medium text-ink">
                       Ou baixe o arquivo avulso:
                     </span>
                     <a
                       href={calendarLinks.icsUrl}
                       download="escala.ics"
-                      className="px-4 py-2 bg-surface border border-line hover:bg-bg text-ink text-xs font-semibold rounded-control inline-flex items-center gap-2 min-h-touch transition-colors"
+                      className="btn btn-secondary btn-sm"
                     >
                       <CalendarBlank size={16} />
                       <span>Baixar arquivo .ics</span>
                     </a>
                   </div>
 
-                  <div className="text-xs text-ink-muted bg-info-soft/40 p-3 rounded-control space-y-1">
-                    <p className="font-semibold text-ink">Como assinar no celular:</p>
-                    <p>• <strong>iPhone (Apple Calendar):</strong> Abra o app Calendário &gt; Contas &gt; Adicionar Assinatura de Calendário e cole o link.</p>
-                    <p>• <strong>Android / Google Agenda:</strong> Acesse calendar.google.com no computador &gt; Outros calendários (+) &gt; Do URL e cole o link copiado.</p>
+                  <div className="panel-soft meta-text space-y-1 p-4">
+                    <p className="font-medium text-ink">Como assinar no celular:</p>
+                    <p>• <strong className="font-medium">iPhone (Apple Calendar):</strong> Abra o app Calendário &gt; Contas &gt; Adicionar Assinatura de Calendário e cole o link.</p>
+                    <p>• <strong className="font-medium">Android / Google Agenda:</strong> Acesse calendar.google.com no computador &gt; Outros calendários (+) &gt; Do URL e cole o link copiado.</p>
                   </div>
                 </div>
               )
             )}
 
-            <div className="flex justify-end pt-3 border-t border-line">
+            <div className="flex justify-end border-t border-line pt-4">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 bg-bg border border-line text-ink font-semibold rounded-control text-sm hover:bg-surface min-h-touch"
+                className="btn btn-secondary btn-sm"
               >
                 Fechar
               </button>

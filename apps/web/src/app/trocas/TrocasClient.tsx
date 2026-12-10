@@ -282,10 +282,10 @@ export default function TrocasClient({
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Trocas de Escala</h1>
-          <p className="text-sm text-ink-muted mt-1">
+          <h1 className="page-title">Trocas de Escala</h1>
+          <p className="meta-text mt-1">
             Proponha trocas de dias com colegas de ministério com aprovação do gestor.
           </p>
         </div>
@@ -293,7 +293,7 @@ export default function TrocasClient({
         {myFutureAssignments.length > 0 && (
           <button
             onClick={() => setShowModal(true)}
-            className="px-4 py-2.5 bg-primary text-white font-semibold rounded-control text-sm hover:opacity-95 min-h-touch self-start sm:self-auto shadow-sm"
+            className="btn btn-primary btn-sm self-start sm:self-auto"
           >
             + Pedir Troca de Escala
           </button>
@@ -304,19 +304,18 @@ export default function TrocasClient({
       {success && <AlertBanner type="sucesso" message={success} />}
 
       {/* Abas */}
-      <div className="flex border-b border-line gap-2 overflow-x-auto">
+      <div role="tablist" aria-label="Seções de trocas" className="flex gap-4 overflow-x-auto border-b border-line">
         {(isManager || isAdmin) && (
           <button
+            type="button"
             onClick={() => setActiveTab('aprovacoes')}
-            className={`pb-3 px-3 font-semibold text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-              activeTab === 'aprovacoes'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-ink-muted hover:text-ink'
-            }`}
+            role="tab"
+            aria-selected={activeTab === 'aprovacoes'}
+            className="tab whitespace-nowrap"
           >
             Aprovações Pendentes
             {paraAprovacao.length > 0 && (
-              <span className="bg-warning text-white text-xs px-2 py-0.5 rounded-full font-semibold">
+              <span className="badge-count">
                 {paraAprovacao.length}
               </span>
             )}
@@ -324,32 +323,30 @@ export default function TrocasClient({
         )}
 
         <button
+          type="button"
           onClick={() => setActiveTab('recebidas')}
-          className={`pb-3 px-3 font-semibold text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            activeTab === 'recebidas'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          role="tab"
+            aria-selected={activeTab === 'recebidas'}
+            className="tab whitespace-nowrap"
         >
           Pedidos Recebidos
           {recebidas.length > 0 && (
-            <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-semibold">
+            <span className="badge-count">
               {recebidas.length}
             </span>
           )}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('solicitadas')}
-          className={`pb-3 px-3 font-semibold text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            activeTab === 'solicitadas'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          role="tab"
+            aria-selected={activeTab === 'solicitadas'}
+            className="tab whitespace-nowrap"
         >
           Minhas Solicitações
           {solicitadas.length > 0 && (
-            <span className="bg-bg text-ink-muted text-xs px-2 py-0.5 rounded-full font-semibold">
+            <span className="badge-soft">
               {solicitadas.length}
             </span>
           )}
@@ -357,14 +354,14 @@ export default function TrocasClient({
       </div>
 
       {loading ? (
-        <div className="text-center py-12 text-ink-muted text-sm">Carregando trocas...</div>
+        <div className="meta-text py-12 text-center">Carregando trocas...</div>
       ) : (
         <div className="space-y-4">
           {/* Aba: Aprovações do Gestor */}
           {activeTab === 'aprovacoes' && (
             <>
               {paraAprovacao.length === 0 ? (
-                <div className="bg-surface rounded-surface border border-line p-8 text-center text-ink-muted text-sm">
+                <div className="card meta-text p-8 text-center">
                   Nenhum pedido de troca aguardando sua aprovação no momento.
                 </div>
               ) : (
@@ -373,37 +370,37 @@ export default function TrocasClient({
                   return (
                     <div
                       key={item.id}
-                      className="bg-surface rounded-surface border border-line p-5 shadow-sm space-y-3"
+                      className="card space-y-3 p-5"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
-                          <span className="text-xs font-semibold text-warning-ink bg-warning-soft px-2 py-0.5 rounded-control">
+                          <span className="badge-soft bg-warning-soft text-warning-ink">
                             Aguardando Aprovação do Gestor
                           </span>
-                          <h3 className="font-display font-semibold text-lg text-ink mt-1">
+                          <h3 className="mt-1 text-lg font-semibold text-ink">
                             {item.assignment.slot.program.title}
                           </h3>
-                          <p className="text-xs text-ink-muted">
+                          <p className="meta-text">
                             {item.assignment.slot.department.name} • {item.assignment.slot.function?.name || item.assignment.slot.title}
                           </p>
                         </div>
 
-                        <div className="text-xs text-ink-muted sm:text-right">
+                        <div className="meta-text tabular-nums sm:text-right">
                           {startsAt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' })} •{' '}
                           {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
                         </div>
                       </div>
 
-                      <div className="bg-bg p-3.5 rounded-surface text-sm border border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="panel-soft flex flex-col items-start justify-between gap-3 p-4 text-sm sm:flex-row sm:items-center">
                         <div>
                           <p className="text-ink">
-                            <strong>Solicitante:</strong> {item.requester?.name}
+                            <strong className="font-medium">Solicitante:</strong> {item.requester?.name}
                           </p>
                           <p className="text-ink">
-                            <strong>Substituto voluntário:</strong> {item.targetUser?.name || 'Qualquer voluntário'}
+                            <strong className="font-medium">Substituto voluntário:</strong> {item.targetUser?.name || 'Qualquer voluntário'}
                           </p>
                           {item.reason && (
-                            <p className="text-xs text-ink-muted mt-1 italic">
+                            <p className="meta-text mt-1">
                               Motivo informado: &quot;{item.reason}&quot;
                             </p>
                           )}
@@ -413,14 +410,14 @@ export default function TrocasClient({
                           <button
                             disabled={submitting}
                             onClick={() => handleReview(item.id, 'APPROVE')}
-                            className="px-4 py-2 bg-success text-white font-semibold text-xs sm:text-sm rounded-control hover:opacity-95 min-h-touch disabled:opacity-50"
+                            className="btn btn-primary btn-sm"
                           >
                             Aprovar Troca
                           </button>
                           <button
                             disabled={submitting}
                             onClick={() => setRejectSwapId(item.id)}
-                            className="px-3.5 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold text-xs sm:text-sm rounded-control min-h-touch disabled:opacity-50"
+                            className="btn btn-secondary btn-sm"
                           >
                             Rejeitar
                           </button>
@@ -437,7 +434,7 @@ export default function TrocasClient({
           {activeTab === 'recebidas' && (
             <>
               {recebidas.length === 0 ? (
-                <div className="bg-surface rounded-surface border border-line p-8 text-center text-ink-muted text-sm">
+                <div className="card meta-text p-8 text-center">
                   Você não possui pedidos de troca pendentes para resposta.
                 </div>
               ) : (
@@ -446,31 +443,31 @@ export default function TrocasClient({
                   return (
                     <div
                       key={item.id}
-                      className="bg-surface rounded-surface border border-line p-5 shadow-sm space-y-3"
+                      className="card space-y-3 p-5"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
-                          <h3 className="font-display font-semibold text-lg text-ink">
+                          <h3 className="text-lg font-semibold text-ink">
                             {item.assignment.slot.program.title}
                           </h3>
-                          <p className="text-xs text-ink-muted">
+                          <p className="meta-text">
                             {item.assignment.slot.department.name} • {item.assignment.slot.function?.name || item.assignment.slot.title}
                           </p>
                         </div>
 
-                        <div className="text-xs text-ink-muted sm:text-right">
+                        <div className="meta-text tabular-nums sm:text-right">
                           {startsAt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' })} •{' '}
                           {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
                         </div>
                       </div>
 
-                      <div className="bg-bg p-3.5 rounded-surface text-sm border border-line flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="panel-soft flex flex-col items-start justify-between gap-3 p-4 text-sm sm:flex-row sm:items-center">
                         <div>
                           <p className="text-ink">
-                            <strong>{item.requester?.name}</strong> gostaria de passar esta escala para você.
+                            <strong className="font-medium">{item.requester?.name}</strong> gostaria de passar esta escala para você.
                           </p>
                           {item.reason && (
-                            <p className="text-xs text-ink-muted mt-1 italic">
+                            <p className="meta-text mt-1">
                               Motivo: &quot;{item.reason}&quot;
                             </p>
                           )}
@@ -480,14 +477,14 @@ export default function TrocasClient({
                           <button
                             disabled={submitting}
                             onClick={() => handleRespond(item.id, 'ACCEPT')}
-                            className="px-4 py-2 bg-primary text-white font-semibold text-xs sm:text-sm rounded-control hover:opacity-95 min-h-touch disabled:opacity-50"
+                            className="btn btn-primary btn-sm"
                           >
                             Aceitar Troca
                           </button>
                           <button
                             disabled={submitting}
                             onClick={() => handleRespond(item.id, 'REJECT')}
-                            className="px-3.5 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold text-xs sm:text-sm rounded-control min-h-touch disabled:opacity-50"
+                            className="btn btn-secondary btn-sm"
                           >
                             Não Posso
                           </button>
@@ -504,68 +501,69 @@ export default function TrocasClient({
           {activeTab === 'solicitadas' && (
             <>
               {solicitadas.length === 0 ? (
-                <div className="bg-surface rounded-surface border border-line p-8 text-center text-ink-muted text-sm">
+                <div className="card meta-text p-8 text-center">
                   Você ainda não solicitou nenhuma troca de escala.
                 </div>
               ) : (
                 solicitadas.map((item) => {
                   const startsAt = new Date(item.assignment.slot.startsAt);
                   const statusMap: Record<string, { label: string; badge: string }> = {
-                    PENDING_TARGET: { label: 'Aguardando colega', badge: 'bg-info-soft text-primary' },
+                    PENDING_TARGET: { label: 'Aguardando colega', badge: 'bg-info-soft text-ink' },
                     PENDING_MANAGER: { label: 'Aguardando gestor', badge: 'bg-warning-soft text-warning-ink' },
                     APPROVED: { label: 'Aprovada', badge: 'bg-success-soft text-success-ink' },
                     REJECTED: { label: 'Recusada', badge: 'bg-danger-soft text-danger-ink' },
-                    CANCELLED: { label: 'Cancelada', badge: 'bg-bg text-ink-muted' },
+                    CANCELLED: { label: 'Cancelada', badge: 'bg-surface-strong text-ink-muted' },
                   };
-                  const currentStatus = statusMap[item.status] || { label: item.status, badge: 'bg-bg text-ink' };
+                  const currentStatus = statusMap[item.status] || { label: item.status, badge: 'bg-surface-strong text-ink' };
 
                   return (
                     <div
                       key={item.id}
-                      className="bg-surface rounded-surface border border-line p-5 shadow-sm space-y-3"
+                      className="card space-y-3 p-5"
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-control ${currentStatus.badge}`}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`badge-soft ${currentStatus.badge}`}>
                               {currentStatus.label}
                             </span>
-                            <span className="text-xs text-ink-muted">
+                            <span className="meta-text">
                               Proposto para: {item.targetUser?.name || 'Equipe aberta'}
                             </span>
                           </div>
-                          <h3 className="font-display font-semibold text-lg text-ink mt-1">
+                          <h3 className="mt-1 text-lg font-semibold text-ink">
                             {item.assignment.slot.program.title}
                           </h3>
-                          <p className="text-xs text-ink-muted">
+                          <p className="meta-text">
                             {item.assignment.slot.department.name} • {item.assignment.slot.function?.name || item.assignment.slot.title}
                           </p>
                         </div>
 
-                        <div className="text-xs text-ink-muted sm:text-right">
+                        <div className="meta-text tabular-nums sm:text-right">
                           {startsAt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' })} •{' '}
                           {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
                         </div>
                       </div>
 
                       {item.reason && (
-                        <p className="text-xs text-ink-muted bg-bg p-2.5 rounded-surface border border-line italic">
+                        <p className="panel-soft meta-text p-3">
                           Motivo: {item.reason}
                         </p>
                       )}
 
                       {item.managerNotes && (
-                        <p className="text-xs text-warning-ink bg-warning-soft/30 p-2.5 rounded-surface border border-warning/30 font-medium">
+                        <p className="rounded-surface bg-warning-soft p-3 text-sm font-medium text-warning-ink">
                           Observação do gestor: {item.managerNotes}
                         </p>
                       )}
 
                       {(item.status === 'PENDING_TARGET' || item.status === 'PENDING_MANAGER') && (
-                        <div className="pt-2 flex justify-end">
+                        <div className="flex justify-end pt-2">
                           <button
+                            type="button"
                             disabled={submitting}
                             onClick={() => setCancelSwapId(item.id)}
-                            className="text-xs text-danger hover:underline font-semibold disabled:opacity-50"
+                            className="btn btn-ghost btn-sm text-danger-ink"
                           >
                             Cancelar Pedido
                           </button>
@@ -588,13 +586,14 @@ export default function TrocasClient({
       >
         <form onSubmit={handleCreateSwap} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
+            <label htmlFor="swap-assignment" className="field-label">
               Selecione sua Escala
             </label>
             <select
+              id="swap-assignment"
               value={selectedAssignmentId}
               onChange={(e) => setSelectedAssignmentId(e.target.value)}
-              className="w-full bg-bg border border-line rounded-control px-3.5 py-2.5 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input"
             >
               {myFutureAssignments.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -605,13 +604,14 @@ export default function TrocasClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
+            <label htmlFor="swap-target" className="field-label">
               Substituto Indicado
             </label>
             <select
+              id="swap-target"
               value={selectedTargetUserId}
               onChange={(e) => setSelectedTargetUserId(e.target.value)}
-              className="w-full bg-bg border border-line rounded-control px-3.5 py-2.5 text-sm text-ink font-medium focus:outline-none focus:border-primary"
+              className="input"
             >
               <option value="">Abrir para qualquer voluntário da equipe</option>
               {eligibleTargets.map((t) => (
@@ -620,22 +620,23 @@ export default function TrocasClient({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-ink-muted mt-1">
+            <p className="meta-text mt-1">
               Apenas voluntários com a mesma função no departamento são listados.
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink-muted mb-1.5">
+            <label htmlFor="swap-reason" className="field-label">
               Motivo da Troca (Opcional)
             </label>
             <textarea
+              id="swap-reason"
               value={swapReason}
               onChange={(e) => setSwapReason(e.target.value)}
               maxLength={300}
               rows={3}
               placeholder="Ex.: Viagem de trabalho no fim de semana..."
-              className="w-full bg-bg border border-line rounded-control p-3 text-sm text-ink focus:outline-none focus:border-primary"
+              className="input"
             />
           </div>
 
@@ -643,14 +644,14 @@ export default function TrocasClient({
             <button
               type="button"
               onClick={() => setShowModal(false)}
-              className="px-4 py-2 border border-line text-ink-muted font-semibold text-sm rounded-control hover:text-ink min-h-touch"
+              className="btn btn-secondary btn-sm"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 bg-primary text-white font-semibold text-sm rounded-control hover:opacity-95 min-h-touch disabled:opacity-50"
+              className="btn btn-primary btn-sm"
             >
               {submitting ? 'Enviando...' : 'Enviar Solicitação'}
             </button>

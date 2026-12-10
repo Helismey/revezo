@@ -35,10 +35,10 @@ export default async function SlotsAbertosPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+        <h1 className="page-title">
           Painel de Vagas Abertas
         </h1>
-        <p className="text-sm text-ink-muted mt-1">
+        <p className="meta-text mt-1">
           Acompanhe vagas não preenchidas ou desmarcadas e veja sugestões inteligentes de voluntários disponíveis.
         </p>
       </div>

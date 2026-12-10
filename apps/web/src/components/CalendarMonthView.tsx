@@ -176,65 +176,52 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
   const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'CONFIRMED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-success-soft text-success-ink">Confirmado</span>;
+        return <span className="badge-soft bg-success-soft text-success-ink">Confirmado</span>;
       case 'PENDING':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-warning-soft text-warning-ink">Aguardando Voluntário</span>;
+        return <span className="badge-soft bg-warning-soft text-warning-ink">Aguardando Voluntário</span>;
       case 'PENDING_APPROVAL':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-warning-soft text-warning-ink border border-warning/40">Aguardando Líder</span>;
+        return <span className="badge-soft bg-warning-soft text-warning-ink">Aguardando Líder</span>;
       case 'DECLINED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-danger-soft text-danger-ink">Recusado</span>;
+        return <span className="badge-soft bg-danger-soft text-danger-ink">Recusado</span>;
       case 'SUBSTITUTED':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-info-soft text-primary">Substituído</span>;
+        return <span className="badge-soft bg-info-soft text-ink">Substituído</span>;
       default:
         return null;
     }
   };
 
+  // Vaga aberta ou pendência de aprovação recebe o ponto de aviso; as demais, o ponto da cor da igreja
+  const isAttentionStatus = (status?: string) => status === 'PENDING' || status === 'PENDING_APPROVAL';
+
   return (
-    <div className="bg-surface border border-line rounded-surface p-4 sm:p-6 shadow-sm">
-      {/* Barra Superior: Navegação e Filtro */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-line">
+    <div className="card p-4 sm:p-6">
+      {/* Cabeçalho do mês: navegação e filtro */}
+      <div className="mb-6 flex flex-col justify-between gap-4 border-b border-line pb-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex items-center bg-bg rounded-control p-1 border border-line">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              aria-label="Mês anterior"
-              className="p-2 min-h-touch min-w-touch flex items-center justify-center rounded-control hover:bg-surface text-ink transition-colors"
-            >
-              <CaretLeft size={18} weight="bold" />
-            </button>
-            <button
-              type="button"
-              onClick={handleToday}
-              className="px-3 py-1.5 text-xs font-semibold rounded-control hover:bg-surface text-ink transition-colors min-h-touch flex items-center"
-            >
-              Hoje
-            </button>
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              aria-label="Próximo mês"
-              className="p-2 min-h-touch min-w-touch flex items-center justify-center rounded-control hover:bg-surface text-ink transition-colors"
-            >
-              <CaretRight size={18} weight="bold" />
-            </button>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-semibold font-display text-ink">
-            {MONTH_NAMES[month]} <span className="text-ink-muted font-normal">{year}</span>
+          <button type="button" onClick={handlePrevMonth} aria-label="Mês anterior" className="btn-icon">
+            <CaretLeft size={18} weight="bold" />
+          </button>
+          <button type="button" onClick={handleToday} className="btn btn-secondary btn-sm btn-pill">
+            Hoje
+          </button>
+          <button type="button" onClick={handleNextMonth} aria-label="Próximo mês" className="btn-icon">
+            <CaretRight size={18} weight="bold" />
+          </button>
+          <h2 className="section-title">
+            {MONTH_NAMES[month]} <span className="font-normal text-ink-muted tabular-nums">{year}</span>
           </h2>
         </div>
 
         {departments && departments.length > 0 && onSelectDepartmentId && (
           <div className="flex items-center gap-2">
-            <label htmlFor="calendar-dept-filter" className="text-xs font-semibold text-ink-muted hidden sm:inline">
+            <label htmlFor="calendar-dept-filter" className="hidden text-sm font-medium text-ink-muted sm:inline">
               Departamento:
             </label>
             <select
               id="calendar-dept-filter"
               value={selectedDepartmentId}
               onChange={(e) => onSelectDepartmentId(e.target.value)}
-              className="bg-surface border border-line rounded-control px-3 py-2 text-sm text-ink font-medium focus:outline-none focus:ring-2 focus:ring-primary w-full sm:w-auto"
+              className="input min-h-touch w-full py-2 sm:w-auto"
             >
               <option value="">Todos os Departamentos</option>
               {departments.map((d) => (
@@ -247,116 +234,84 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
         )}
       </div>
 
-      {/* Grade do Calendário */}
-      <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-2 text-center font-semibold text-xs text-ink-muted py-1">
-        {WEEKDAY_NAMES.map((w, idx) => (
-          <div key={w} className={idx === 0 || idx === 6 ? 'text-primary font-semibold' : ''}>
-            {w}
-          </div>
+      {/* Dias da semana */}
+      <div className="mb-2 grid grid-cols-7 gap-1 py-1 text-center text-xs font-medium text-ink-muted sm:gap-2">
+        {WEEKDAY_NAMES.map((w) => (
+          <div key={w}>{w}</div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-2">
+      {/* Grade de dias: círculos de 40px, com ponto indicando escala ou vaga aberta */}
+      <div className="grid grid-cols-7 gap-y-2">
         {calendarDays.map((day) => {
-          const hasEvents = day.events.length > 0;
+          const count = day.events.length;
+          const hasAttention = day.events.some((ev) => isAttentionStatus(ev.status));
+          const hasRegular = day.events.some((ev) => !isAttentionStatus(ev.status));
+          const isSelected = selectedDayEvents?.dateStr === day.dateKey;
+          const label = `${day.date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}${
+            count > 0 ? `, ${count} ${count === 1 ? 'compromisso' : 'compromissos'}` : ''
+          }`;
           return (
-            <div
+            <button
               key={day.dateKey}
+              type="button"
               onClick={() => handleOpenDayModal(day)}
-              className={`min-h-[76px] sm:min-h-[104px] p-1.5 sm:p-2 rounded-control border transition-colors cursor-pointer flex flex-col justify-between ${
-                day.isCurrentMonth
-                  ? 'bg-surface hover:border-primary/50 hover:shadow-sm'
-                  : 'bg-bg/60 opacity-40 hover:opacity-70'
-              } ${day.isToday ? 'border-primary ring-2 ring-primary/20 font-semibold' : 'border-line'}`}
+              aria-label={label}
+              aria-current={day.isToday ? 'date' : undefined}
+              className="group flex min-h-[52px] w-full cursor-pointer flex-col items-center justify-start gap-1 rounded-control py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              {/* Número do dia */}
-              <div className="flex items-center justify-between">
-                <span
-                  className={`text-xs sm:text-sm font-semibold inline-flex items-center justify-center w-6 h-6 rounded-full tabular-nums ${
-                    day.isToday
-                      ? 'bg-primary text-white shadow-sm'
-                      : day.isCurrentMonth
-                      ? 'text-ink'
-                      : 'text-ink-muted'
-                  }`}
-                >
-                  {day.dayNumber}
-                </span>
-
-                {/* Indicador mobile de quantidade */}
-                {hasEvents && (
-                  <span className="sm:hidden inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary tabular-nums">
-                    {day.events.length}
-                  </span>
-                )}
-              </div>
-
-              {/* Eventos Desktop / Preview */}
-              <div className="mt-1 space-y-1 overflow-hidden hidden sm:block">
-                {day.events.slice(0, 2).map((ev) => (
-                  <div
-                    key={ev.id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (onEventClick) onEventClick(ev);
-                      else handleOpenDayModal(day);
-                    }}
-                    className="truncate text-xs px-1.5 py-0.5 rounded font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-colors"
-                    title={`${ev.time ? `[${ev.time}] ` : ''}${ev.title}${ev.departmentName ? ` - ${ev.departmentName}` : ''}`}
-                  >
-                    {ev.time ? <span className="opacity-75 mr-1 font-mono text-xs tabular-nums">{ev.time.split(' ')[0]}</span> : null}
-                    {ev.title}
-                  </div>
-                ))}
-
-                {day.events.length > 2 && (
-                  <div className="text-xs text-ink-muted font-semibold pl-1">
-                    +{day.events.length - 2} mais
-                  </div>
-                )}
-              </div>
-
-              {/* Indicadores bolinha no Mobile */}
-              <div className="flex items-center gap-1 mt-auto sm:hidden">
-                {day.events.slice(0, 3).map((ev, i) => (
-                  <span
-                    key={i}
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      ev.status === 'PENDING_APPROVAL' ? 'bg-warning' : 'bg-primary'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+              <span
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors ${
+                  isSelected
+                    ? 'bg-ink font-medium text-white'
+                    : day.isToday
+                    ? 'border border-ink font-medium text-ink group-hover:bg-surface-strong'
+                    : day.isCurrentMonth
+                    ? 'text-ink group-hover:bg-surface-strong'
+                    : 'text-ink-muted group-hover:bg-surface-strong'
+                }`}
+              >
+                {day.dayNumber}
+              </span>
+              <span className="flex h-1.5 items-center gap-1" aria-hidden="true">
+                {hasRegular && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+                {hasAttention && <span className="h-1.5 w-1.5 rounded-full bg-warning-ink" />}
+              </span>
+            </button>
           );
         })}
       </div>
 
-      {/* Modal de Detalhes do Dia */}
+      {/* Modal de detalhes do dia */}
       {selectedDayEvents && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-          <div className="bg-surface border border-line rounded-surface w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            {/* Cabeçalho do Modal */}
-            <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between bg-bg/50">
+        <div className="scrim">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-day-title"
+            className="menu-panel flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden"
+          >
+            <div className="flex items-center justify-between border-b border-line p-4 sm:p-5">
               <div>
-                <span className="text-xs font-semibold text-primary">Programação & Escalas</span>
-                <h3 className="text-lg font-semibold font-display text-ink">{selectedDayEvents.formattedDate}</h3>
+                <span className="meta-text">Programação e escalas</span>
+                <h3 id="calendar-day-title" className="text-lg font-semibold text-ink">
+                  {selectedDayEvents.formattedDate}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedDayEvents(null)}
-                className="p-2 min-h-touch min-w-touch flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface rounded-control transition-colors"
+                className="btn-icon"
                 aria-label="Fechar modal"
               >
                 <X size={20} />
               </button>
             </div>
 
-            {/* Lista de Eventos do Dia */}
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1">
+            <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
               {selectedDayEvents.events.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-ink-muted text-sm">{emptyStateMessage}</p>
+                <div className="py-8 text-center">
+                  <p className="meta-text">{emptyStateMessage}</p>
                   {canAddEvent && onAddEventClick && (
                     <button
                       type="button"
@@ -365,58 +320,63 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                         setSelectedDayEvents(null);
                         onAddEventClick(dateKey);
                       }}
-                      className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-semibold shadow hover:bg-primary/90 transition-colors"
+                      className="btn btn-primary btn-sm mt-3"
                     >
                       <Plus size={16} weight="bold" /> Criar Compromisso Neste Dia
                     </button>
                   )}
                 </div>
               ) : (
-                selectedDayEvents.events.map((ev) => (
-                  <div
-                    key={ev.id}
-                    onClick={() => {
-                      if (onEventClick) {
+                selectedDayEvents.events.map((ev) => {
+                  const content = (
+                    <>
+                      <div className="mb-1 flex items-start justify-between gap-2">
+                        <h4 className="text-sm font-medium leading-snug text-ink">{ev.title}</h4>
+                        {getStatusBadge(ev.status)}
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+                        {ev.time && (
+                          <span className="inline-flex items-center gap-1 font-medium text-ink">
+                            <Clock size={14} className="flex-shrink-0 text-ink-muted" />
+                            <span className="tabular-nums">{ev.time}</span>
+                          </span>
+                        )}
+                        {ev.departmentName && (
+                          <span className="inline-flex items-center gap-1">
+                            <Buildings size={14} className="flex-shrink-0 text-ink-muted" />
+                            {ev.departmentName}
+                          </span>
+                        )}
+                      </div>
+
+                      {ev.subtitle && (
+                        <p className="meta-text mt-2 border-t border-line-soft pt-2">{ev.subtitle}</p>
+                      )}
+                    </>
+                  );
+                  return onEventClick ? (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => {
                         setSelectedDayEvents(null);
                         onEventClick(ev);
-                      }
-                    }}
-                    className={`p-3.5 rounded-control border border-line bg-surface hover:border-primary/50 transition-colors ${
-                      onEventClick ? 'cursor-pointer hover:shadow-md' : ''
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h4 className="font-semibold text-ink text-sm leading-snug">{ev.title}</h4>
-                      {getStatusBadge(ev.status)}
+                      }}
+                      className="card card-hover block w-full p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <div key={ev.id} className="card p-4">
+                      {content}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted mt-2">
-                      {ev.time && (
-                        <span className="inline-flex items-center gap-1 font-mono font-medium">
-                          <Clock size={14} className="text-ink-muted flex-shrink-0" />
-                          <span className="tabular-nums">{ev.time}</span>
-                        </span>
-                      )}
-                      {ev.departmentName && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                          <Buildings size={14} className="text-primary flex-shrink-0" />
-                          {ev.departmentName}
-                        </span>
-                      )}
-                    </div>
-
-                    {ev.subtitle && (
-                      <p className="text-xs text-ink-muted mt-1.5 border-t border-line/60 pt-1.5">
-                        {ev.subtitle}
-                      </p>
-                    )}
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
-            {/* Rodapé do Modal */}
-            <div className="p-4 border-t border-line bg-bg/50 flex items-center justify-between">
+            <div className="flex items-center justify-between border-t border-line p-4">
               {canAddEvent && onAddEventClick ? (
                 <button
                   type="button"
@@ -425,18 +385,14 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                     setSelectedDayEvents(null);
                     onAddEventClick(dateKey);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-touch rounded-control bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors shadow-sm"
+                  className="btn btn-primary btn-sm"
                 >
                   <Plus size={16} weight="bold" /> Novo Compromisso
                 </button>
               ) : (
                 <div />
               )}
-              <button
-                type="button"
-                onClick={() => setSelectedDayEvents(null)}
-                className="px-4 py-2 min-h-touch rounded-control border border-line text-xs font-semibold text-ink hover:bg-surface transition-colors"
-              >
+              <button type="button" onClick={() => setSelectedDayEvents(null)} className="btn btn-secondary btn-sm">
                 Fechar
               </button>
             </div>
