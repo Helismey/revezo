@@ -1,7 +1,8 @@
 import { NotificationChannel, NotificationRecipient, ChannelSendResult } from '../types';
 import { RenderedMessage } from '@revezo/domain';
 import { prisma } from '@revezo/db';
-import webpush from 'web-push';
+// web-push 4 é ESM e expõe só exports nomeados (sem `default`).
+import * as webpush from 'web-push';
 
 export class PushNotificationChannel implements NotificationChannel {
   name: 'push' = 'push';

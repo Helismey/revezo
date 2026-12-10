@@ -3,7 +3,7 @@ import { PushNotificationChannel } from '../src/services/notifications/channels/
 import { NotificationRecipient } from '../src/services/notifications/types';
 import { RenderedMessage } from '@revezo/domain';
 import { prisma } from '@revezo/db';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 vi.mock('@revezo/db', () => {
   return {
@@ -17,11 +17,10 @@ vi.mock('@revezo/db', () => {
 });
 
 vi.mock('web-push', () => {
+  // web-push 4 expõe só exports nomeados (sem `default`)
   return {
-    default: {
-      setVapidDetails: vi.fn(),
-      sendNotification: vi.fn(),
-    },
+    setVapidDetails: vi.fn(),
+    sendNotification: vi.fn(),
   };
 });
 
