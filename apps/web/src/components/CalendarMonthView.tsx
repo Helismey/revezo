@@ -258,7 +258,7 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
               onClick={() => handleOpenDayModal(day)}
               aria-label={label}
               aria-current={day.isToday ? 'date' : undefined}
-              className="group flex min-h-[52px] w-full cursor-pointer flex-col items-center justify-start gap-1 rounded-control py-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="group flex min-h-[52px] w-full cursor-pointer flex-col items-center justify-start gap-1 rounded-control py-0.5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
               <span
                 className={`inline-flex h-10 w-10 items-center justify-center rounded-full text-sm tabular-nums transition-colors ${
@@ -338,13 +338,13 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
                         {ev.time && (
                           <span className="inline-flex items-center gap-1 font-medium text-ink">
-                            <Clock size={14} className="flex-shrink-0 text-ink-muted" />
+                            <Clock size={14} className="shrink-0 text-ink-muted" />
                             <span className="tabular-nums">{ev.time}</span>
                           </span>
                         )}
                         {ev.departmentName && (
                           <span className="inline-flex items-center gap-1">
-                            <Buildings size={14} className="flex-shrink-0 text-ink-muted" />
+                            <Buildings size={14} className="shrink-0 text-ink-muted" />
                             {ev.departmentName}
                           </span>
                         )}
@@ -363,7 +363,7 @@ export const CalendarMonthView = React.memo(function CalendarMonthView({
                         setSelectedDayEvents(null);
                         onEventClick(ev);
                       }}
-                      className="card card-hover block w-full p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="card card-hover block w-full p-4 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
                       {content}
                     </button>

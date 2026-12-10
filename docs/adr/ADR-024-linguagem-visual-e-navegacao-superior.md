@@ -6,7 +6,7 @@
 A interface usava utilitários Tailwind soltos em cada tela, duas fontes carregadas por `next/font/google` (Bricolage Grotesque e Public Sans) e barra lateral no desktop. O build falhava de vez em quando ao baixar a fonte, e o visual variava de tela para tela. Foi pedido alinhar tudo a um design de referência (estilo de plataformas de reserva: espaçoso, claro, uma cor de destaque).
 
 ## Decisão
-1. **Tokens e classes de componente** em `apps/web/src/app/globals.css` e `apps/web/tailwind.config.ts`: `.btn*`, `.input`, `.card`, `.tab`, `.badge*`, `.menu-panel`, `.page-title` e afins. Telas novas usam essas classes, não utilitários ad hoc.
+1. **Tokens e classes de componente** em `apps/web/src/app/globals.css` (bloco `@theme`; o `tailwind.config.ts` foi removido no Tailwind 4): `.btn*`, `.input`, `.card`, `.tab`, `.badge*`, `.menu-panel`, `.page-title` e afins. Telas novas usam essas classes, não utilitários ad hoc.
 2. **Cor de destaque única e configurável por igreja** (`--color-primary`). A cor de marca da referência não foi adotada, porque a identidade vem de cada igreja.
 3. **Borda de campo `#80868D` mantida** (contraste mínimo de 3:1, WCAG 1.4.11); o cinza mais claro da referência não passa.
 4. **Fonte Inter Variable hospedada** (`@fontsource-variable/inter`), sem `next/font/google`: sem rede no build, sem requisição a terceiros. A fonte proprietária da referência não foi adotada.

@@ -136,7 +136,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <EnvelopeSimple size={24} className="flex-shrink-0 text-ink" />
+                <EnvelopeSimple size={24} className="shrink-0 text-ink" />
                 <h3 className="text-base font-semibold text-ink">E-mail (Resend / SMTP)</h3>
               </div>
               <span className="badge-soft shrink-0">Canal Ativo</span>
@@ -150,7 +150,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <Bell size={24} className="flex-shrink-0 text-ink" />
+                <Bell size={24} className="shrink-0 text-ink" />
                 <h3 className="text-base font-semibold text-ink">Web Push (Navegador e PWA)</h3>
               </div>
               <span className="badge-soft shrink-0">Canal Ativo</span>
@@ -164,7 +164,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <WhatsappLogo size={24} className="flex-shrink-0 text-ink" />
+                <WhatsappLogo size={24} className="shrink-0 text-ink" />
                 <h3 className="text-base font-semibold text-ink">WhatsApp (Adaptador Plugável)</h3>
               </div>
               <button
@@ -186,7 +186,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <div className="card space-y-3 p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <Phone size={24} className="flex-shrink-0 text-ink" />
+                <Phone size={24} className="shrink-0 text-ink" />
                 <h3 className="text-base font-semibold text-ink">SMS</h3>
               </div>
               <button

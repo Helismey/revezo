@@ -350,24 +350,24 @@ export function AprovacoesClient({
                     <div className="meta-text mt-2 flex flex-wrap items-center gap-4">
                       {user.phonePrimary && (
                         <span className="inline-flex items-center gap-1">
-                          <Phone size={14} className="flex-shrink-0 text-ink-muted" />
+                          <Phone size={14} className="shrink-0 text-ink-muted" />
                           <span className="tabular-nums">{user.phonePrimary}</span>
                         </span>
                       )}
                       {user.whatsapp && (
                         <span className="inline-flex items-center gap-1">
-                          <WhatsappLogo size={14} className="flex-shrink-0 text-ink-muted" />
+                          <WhatsappLogo size={14} className="shrink-0 text-ink-muted" />
                           <span className="tabular-nums">{user.whatsapp}</span>
                         </span>
                       )}
                       {user.birthDate && (
                         <span className="inline-flex items-center gap-1">
-                          <Clock size={14} className="flex-shrink-0 text-ink-muted" />
+                          <Clock size={14} className="shrink-0 text-ink-muted" />
                           Nasc: <span className="tabular-nums">{new Date(user.birthDate).toLocaleDateString('pt-BR')}</span>
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1">
-                        <Clock size={14} className="flex-shrink-0 text-ink-muted" />
+                        <Clock size={14} className="shrink-0 text-ink-muted" />
                         Solicitado em: <span className="tabular-nums">{new Date(user.createdAt).toLocaleDateString('pt-BR')}</span>
                       </span>
                     </div>
@@ -558,7 +558,7 @@ export function AprovacoesClient({
                         </div>
 
                         <p className="flex items-center gap-1 text-sm font-medium text-ink">
-                          <Buildings size={14} className="flex-shrink-0 text-ink-muted" />
+                          <Buildings size={14} className="shrink-0 text-ink-muted" />
                           <span>{asg.departmentName} — {asg.functionName || asg.slotTitle}</span>
                         </p>
 

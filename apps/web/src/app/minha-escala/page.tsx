@@ -144,7 +144,7 @@ export default async function MinhaEscalaPage() {
 
       {overloadAlert.isOverloaded && (
         <div className="rounded-surface bg-warning-soft p-4 flex items-start gap-3">
-          <HandsPraying size={22} weight="fill" className="text-warning-ink flex-shrink-0 mt-0.5" />
+          <HandsPraying size={22} weight="fill" className="text-warning-ink shrink-0 mt-0.5" />
           <div>
             <h3 className="text-sm font-medium text-warning-ink">
               Atenção para o seu descanso

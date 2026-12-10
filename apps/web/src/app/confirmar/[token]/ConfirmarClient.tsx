@@ -226,9 +226,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 >
                   <div className="flex items-center gap-2">
                     {actionFeedback.type === 'success' ? (
-                      <CheckCircle size={20} className="flex-shrink-0" />
+                      <CheckCircle size={20} className="shrink-0" />
                     ) : (
-                      <HandsPraying size={20} className="flex-shrink-0" />
+                      <HandsPraying size={20} className="shrink-0" />
                     )}
                     <span>{actionFeedback.message}</span>
                   </div>

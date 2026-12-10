@@ -184,7 +184,7 @@ export function RedefinirSenhaClient() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-1 top-1/2 flex min-h-[44px] -translate-y-1/2 items-center rounded-control px-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+                  className="absolute right-1 top-1/2 flex min-h-[44px] -translate-y-1/2 items-center rounded-control px-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                 >
                   {showPassword ? 'Ocultar' : 'Exibir'}
                 </button>

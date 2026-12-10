@@ -638,7 +638,7 @@ export function EscalasClient({
             {/* Cabeçalho do Modal */}
             <div className="flex items-center justify-between border-b border-line p-4 sm:p-5">
               <div className="flex items-center gap-2">
-                <Sparkle size={20} weight="fill" className="flex-shrink-0 text-ink" />
+                <Sparkle size={20} weight="fill" className="shrink-0 text-ink" />
                 <div>
                   <h3 className="section-title text-lg">
                     Prévia da Geração Automática
@@ -675,7 +675,7 @@ export function EscalasClient({
                   {/* Resumo do cálculo */}
                   <div className="panel-soft flex items-center justify-between gap-3 p-4 text-sm">
                     <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                      <Lightbulb size={16} className="flex-shrink-0 text-ink" />
+                      <Lightbulb size={16} className="shrink-0 text-ink" />
                       <span><strong className="tabular-nums">{autoPreview.totalFilled}</strong> sugestão(ões) de voluntários encontrada(s)</span>
                     </span>
                     <button
@@ -762,7 +762,7 @@ export function EscalasClient({
                   {autoPreview.unfilledSlots.length > 0 && (
                     <div className="space-y-2 pt-2">
                       <h4 className="inline-flex items-center gap-1.5 text-sm font-medium text-warning-ink">
-                        <Warning size={16} weight="fill" className="flex-shrink-0 text-warning-ink" />
+                        <Warning size={16} weight="fill" className="shrink-0 text-warning-ink" />
                         <span>Vagas que Permanecerão Abertas (<span className="tabular-nums">{autoPreview.unfilledSlots.length}</span>)</span>
                       </h4>
                       <div className="space-y-2">

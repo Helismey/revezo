@@ -712,7 +712,7 @@ export function IgrejasClient({
                             type="checkbox"
                             checked={selectedPastorIds.includes(pastor.id)}
                             onChange={() => handlePastorToggle(pastor.id)}
-                            className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
+                            className="h-5 w-5 accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                           />
                           <span className="font-medium">{pastor.name}</span>
                           <span className="meta-text">({pastor.email})</span>

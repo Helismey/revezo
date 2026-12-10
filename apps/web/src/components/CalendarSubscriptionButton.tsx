@@ -61,7 +61,7 @@ export function CalendarSubscriptionButton() {
           <div role="dialog" aria-modal="true" aria-labelledby="calendar-sync-title" className="menu-panel w-full max-w-lg space-y-4 p-6">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
-                <Calendar size={20} className="flex-shrink-0 text-ink" />
+                <Calendar size={20} className="shrink-0 text-ink" />
                 <h3 id="calendar-sync-title" className="section-title text-lg">
                   Sincronizar Escalas com o Calendário
                 </h3>
