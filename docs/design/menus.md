@@ -1,5 +1,7 @@
 # Menus
 
+> **Atualização (2026-12-10):** no desktop a navegação deixou de ser barra lateral: é uma barra superior de 80px com abas e um menu "Mais" para o excedente (7, 5, 4 ou 2 abas visíveis conforme a largura). A lista de itens continua vindo de `packages/domain/src/navigation/menu.ts`. Ver [ADR-024](../adr/ADR-024-linguagem-visual-e-navegacao-superior.md).
+
 ## Princípios
 - **Uma única fonte de verdade**: a lista de itens fica em dados (`packages/domain/src/navigation/menu.ts`), não espalhada em componentes. Web e app mobile leem a mesma lista.
 - **O menu reflete as permissões, mas não é a proteção.** Um item só aparece se `can(user, ver, recurso)` permitir; mesmo assim, toda rota e ação é verificada de novo no servidor (rule 11).

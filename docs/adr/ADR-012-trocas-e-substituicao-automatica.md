@@ -29,3 +29,6 @@ No voluntariado eclesiástico, imprevistos de última hora e necessidades de per
 - Zero risco de corridas e escalas fantasmas durante permutas.
 - Preservação da integridade histórica e trilha completa de auditoria em `AuditLog`.
 - Cuidado pastoral ativo com voluntários, prevenindo fadiga ministerial.
+
+## Atualização (2026-12-10)
+A aprovação ou rejeição de troca passa por `can(user, 'swap:approve', { churchId, departmentId })`, dentro de `approveSwapRequestWithLock`. Aprovam o gestor do departamento, o ADMIN_MASTER, e Pastor ou Ancião somente da igreja do departamento; departamento sem `churchId`, Pastor sem igrejas e Ancião sem igreja são negados. A negação responde 403 "Acesso negado" (igual para pedido inexistente) e grava `SWAP_REQUEST_REVIEW_DENIED` em `AuditLog`. Ver [ADR-023](ADR-023-autorizacao-fail-closed-e-chave-de-campos-obrigatoria.md).

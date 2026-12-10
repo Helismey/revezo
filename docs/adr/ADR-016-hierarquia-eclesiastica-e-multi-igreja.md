@@ -32,3 +32,6 @@ O sistema foi concebido originalmente com escopo monousuário/igreja única conf
   - Custo zero adicional: aproveitamento do mesmo banco relacional mantendo conformidade com as regras de performance e LGPD.
 - **Ressalvas:**
   - Todas as novas queries e rotas de API devem sempre incluir o filtro `churchId: activeChurchId` para evitar vazamento acidental de registros entre congregações.
+
+## Atualização (2026-12-10)
+O isolamento entre igrejas agora **nega por padrão**: Pastor sem vínculos em `PastorChurch`, e Ancião ou USER sem `churchId`, não acessam recursos de igreja em `can()` nem nos filtros de `scope.ts`; a igreja de Ancião e USER vem do usuário, nunca do cliente; igreja pedida fora do vínculo do Pastor é negada; `getCurrentUserContext` devolve `null` (401) em erro de banco ou usuário inexistente. Antes de implantar, conferir no banco usuários nessas situações. Ver [ADR-023](ADR-023-autorizacao-fail-closed-e-chave-de-campos-obrigatoria.md).

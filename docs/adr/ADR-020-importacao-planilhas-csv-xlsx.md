@@ -19,3 +19,6 @@ Secretarias e lideranças de igrejas frequentemente mantêm cadastros de volunt�
 ## Consequências
 - **Positivas:** Custo zero de processamento de arquivo binário nas Serverless Functions da Vercel; bundle inicial de `/membros` reduzido pelo `import('xlsx')` dinâmico; validação e persistência transacional centralizadas no servidor.
 - **Cuidados de Segurança:** O parser de planilha roda apenas em memória no navegador do próprio gestor autenticado que selecionou o arquivo local, e o servidor nunca processa binários `.xlsx` não confiáveis, recebendo apenas JSON validado por schema Zod.
+
+## Atualização (2026-12-10)
+O teto de 1.000 linhas (`MAX_IMPORT_ROWS`) agora vale também na confirmação: no schema (`confirmImportMembersSchema`), em `batchImportMembersWithAudit` e na rota, que limita o corpo a 5 MB (413), aplica rate limit de 10 por hora por usuário e responde 400 a JSON inválido. Ver [ADR-023](ADR-023-autorizacao-fail-closed-e-chave-de-campos-obrigatoria.md).
