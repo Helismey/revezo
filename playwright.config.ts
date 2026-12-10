@@ -26,5 +26,7 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
+    // Habilita o token fictício de confirmação apenas no servidor de testes E2E
+    env: { ALLOW_E2E_MOCK_TOKENS: 'true' },
   },
 });
