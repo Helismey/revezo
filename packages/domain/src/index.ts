@@ -19,6 +19,7 @@ export * from './authz/scope.js';
 // Criptografia
 export * from './crypto/aes.js';
 export * from './crypto/field-key.js';
+export * from './crypto/reencrypt.js';
 
 // Autenticação & Segurança
 export * from './auth/password.js';

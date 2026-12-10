@@ -20,6 +20,7 @@ import {
   getDepartmentParticipationReport,
 } from '../src/transactions.js';
 import { queryAuditLogs } from '../src/audit.js';
+import { reencryptSensitiveFields } from '../src/reencrypt.js';
 import {
   resetDatabase,
   createTestChurch,
@@ -30,6 +31,12 @@ import {
 } from './test-helper.js';
 import {
   can,
+  encryptField,
+  decryptField,
+  isEncryptedPayload,
+  decryptSensitiveJson,
+  decryptEmergencyContact,
+  decryptOptionalString,
   identifyPendingReminders,
   AssignmentForReminder,
   ExistingNotificationLog,
@@ -701,5 +708,95 @@ describe('Testes de Integração com Banco de Dados Real (PostgreSQL)', () => {
       expect(savedAssignment).not.toBeNull();
       expect(savedAssignment?.status).toBe('PENDING');
     });
+  });
+});
+
+const NEW_KEY = 'b'.repeat(64);
+const AUTH = 'auth-secret-legado-com-pelo-menos-32-caracteres';
+const OTHER = 'chave-desconhecida-com-pelo-menos-32-caracteres';
+const keys = { current: NEW_KEY, legacy: [AUTH] };
+
+async function makeUser(fields: {
+  address?: object;
+  emergencyContact?: object;
+  notes?: string;
+  guardianPhone?: string;
+}) {
+  const user = await createTestUser({});
+  return prisma.user.update({ where: { id: user.id }, data: fields });
+}
+
+describe('Re-cifragem de campos sensíveis (banco real)', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it('simulação não grava nada', async () => {
+    const u = await makeUser({ notes: 'texto claro', guardianPhone: '+5562900000000' });
+    const report = await reencryptSensitiveFields(prisma, { keys, where: { id: u.id } });
+    expect(report.apply).toBe(false);
+    expect(report.usersChanged).toBe(1);
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(after.notes).toBe('texto claro');
+    expect(after.guardianPhone).toBe('+5562900000000');
+  });
+
+  it('aplica: claro e legado passam a ser decifráveis só com a chave atual', async () => {
+    const u = await makeUser({
+      notes: 'observação em claro',
+      guardianPhone: encryptField('+5562911111111', AUTH),
+      address: { rua: 'Rua 1', cidade: 'Goiânia' },
+      emergencyContact: { name: 'Ana', relationship: 'Mãe', phone: '+5562922222222' },
+    });
+    const report = await reencryptSensitiveFields(prisma, { keys, apply: true, where: { id: u.id } });
+    expect(report.usersChanged).toBe(1);
+    expect(report.undecryptable).toEqual([]);
+
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(isEncryptedPayload(row.notes)).toBe(true);
+    expect(decryptField(row.notes!, NEW_KEY)).toBe('observação em claro');
+    expect(decryptField(row.guardianPhone!, NEW_KEY)).toBe('+5562911111111');
+    expect(decryptSensitiveJson(row.address, NEW_KEY)).toEqual({ rua: 'Rua 1', cidade: 'Goiânia' });
+    const contact = decryptEmergencyContact(row.emergencyContact, NEW_KEY);
+    expect(contact).toEqual({ name: 'Ana', relationship: 'Mãe', phone: '+5562922222222' });
+    // texto claro não permanece no JSON gravado
+    expect(JSON.stringify(row.emergencyContact)).not.toContain('+5562922222222');
+    expect(JSON.stringify(row.address)).not.toContain('Rua 1');
+    // nada decifra com a chave legada depois da migração
+    expect(decryptOptionalString(row.notes, [AUTH])).toBe(null);
+  });
+
+  it('é idempotente: a segunda execução não altera nada', async () => {
+    const u = await makeUser({ notes: 'abc' });
+    await reencryptSensitiveFields(prisma, { keys, apply: true, where: { id: u.id } });
+    const first = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    const report = await reencryptSensitiveFields(prisma, { keys, apply: true, where: { id: u.id } });
+    expect(report.usersChanged).toBe(0);
+    const second = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(second.notes).toBe(first.notes);
+  });
+
+  it('campo que nenhuma chave decifra é preservado e reportado só por ID', async () => {
+    const foreign = encryptField('segredo', OTHER);
+    const u = await makeUser({ notes: foreign, guardianPhone: 'em claro' });
+    const report = await reencryptSensitiveFields(prisma, { keys, apply: true, where: { id: u.id } });
+    expect(report.undecryptable).toEqual([{ userId: u.id, fields: ['notes'] }]);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(row.notes).toBe(foreign);
+    expect(isEncryptedPayload(row.guardianPhone)).toBe(true);
+  });
+
+  it('processa em vários lotes', async () => {
+    const a = await makeUser({ notes: 'um' });
+    const b = await makeUser({ notes: 'dois' });
+    const c = await makeUser({ notes: 'três' });
+    const report = await reencryptSensitiveFields(prisma, {
+      keys,
+      apply: true,
+      batchSize: 2,
+      where: { id: { in: [a.id, b.id, c.id] } },
+    });
+    expect(report.usersScanned).toBe(3);
+    expect(report.summary.notes.ENCRYPT_PLAIN).toBe(3);
   });
 });
