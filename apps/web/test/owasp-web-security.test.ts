@@ -167,6 +167,35 @@ describe('OWASP Web Security & Headers (/api/upload, middleware, next.config)', 
       const res = middleware(req);
       expect(res.status).toBe(307);
       expect(res.headers.get('location')).toBe('https://escala.igreja.org/');
+      expect(res.headers.get('set-cookie')).toContain('revezo_login_bounce=1');
+    });
+
+    it('quebra o ciclo / <-> /login quando a página protegida rejeitou uma sessão que o proxy considera fresca', () => {
+      const now = Date.now();
+      const freshPayload = Buffer.from(
+        JSON.stringify({ userId: 'usr-removido', status: 'ACTIVE', createdAt: now, lastActiveAt: now }),
+        'utf8'
+      ).toString('base64url');
+
+      // 1ª ida a /login: proxy confia no payload e devolve para / (deixando o marcador)
+      const first = middleware(
+        new NextRequest('https://escala.igreja.org/login', {
+          headers: { cookie: `revezo_sess=${freshPayload}.sig` },
+        })
+      );
+      expect(first.status).toBe(307);
+
+      // A página / rejeitou a sessão e mandou de volta para /login: com o marcador, mostra o login
+      const second = middleware(
+        new NextRequest('https://escala.igreja.org/login', {
+          headers: { cookie: `revezo_sess=${freshPayload}.sig; revezo_login_bounce=1` },
+        })
+      );
+      expect(second.status).toBe(200);
+      expect(second.headers.get('location')).toBeNull();
+      const setCookie = second.headers.get('set-cookie') ?? '';
+      expect(setCookie).toContain('revezo_sess=;');
+      expect(setCookie).toContain('revezo_login_bounce=;');
     });
   });
 
