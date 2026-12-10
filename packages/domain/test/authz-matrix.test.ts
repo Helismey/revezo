@@ -192,6 +192,84 @@ describe('Matriz Completa de Autorização (docs/testing/matriz-autorizacao.md)'
       expect(can(memUser, 'program:view')).toBe(true);
     });
   });
+
+  describe('6. Aprovação de trocas (swap:approve) — escopo de igreja e departamento (Q-17/M-06)', () => {
+    const base = { status: 'ACTIVE' as const };
+    const gestorDepto: UserContext = {
+      id: 'g1', globalRole: 'USER', ...base, churchId: 'igreja-1',
+      departmentMemberships: [{ departmentId: 'dept-a', role: 'MANAGER' }],
+    };
+    const gestorOutroDepto: UserContext = {
+      id: 'g2', globalRole: 'USER', ...base, churchId: 'igreja-1',
+      departmentMemberships: [{ departmentId: 'dept-b', role: 'MANAGER' }],
+    };
+    const gestorOutraIgreja: UserContext = {
+      id: 'g3', globalRole: 'USER', ...base, churchId: 'igreja-2',
+      departmentMemberships: [{ departmentId: 'dept-a', role: 'MANAGER' }],
+    };
+    const pastorDaIgreja: UserContext = {
+      id: 'p1', globalRole: 'PASTOR', ...base, pastorChurchIds: ['igreja-1'], departmentMemberships: [],
+    };
+    const pastorOutraIgreja: UserContext = {
+      id: 'p2', globalRole: 'PASTOR', ...base, pastorChurchIds: ['igreja-2'], departmentMemberships: [],
+    };
+    const pastorSemIgrejas: UserContext = {
+      id: 'p3', globalRole: 'PASTOR', ...base, pastorChurchIds: [], departmentMemberships: [],
+    };
+    const anciaoDaIgreja: UserContext = {
+      id: 'e1', globalRole: 'ELDER', ...base, churchId: 'igreja-1', departmentMemberships: [],
+    };
+    const anciaoOutraIgreja: UserContext = {
+      id: 'e2', globalRole: 'ELDER', ...base, churchId: 'igreja-2', departmentMemberships: [],
+    };
+    const anciaoSemIgreja: UserContext = {
+      id: 'e3', globalRole: 'ELDER', ...base, churchId: null, departmentMemberships: [],
+    };
+    const recurso: ResourceContext = { churchId: 'igreja-1', departmentId: 'dept-a' };
+
+    it('permite ADMIN_MASTER, gestor do departamento, Pastor e Ancião da própria igreja', () => {
+      expect(can(admUser, 'swap:approve', recurso)).toBe(true);
+      expect(can(gestorDepto, 'swap:approve', recurso)).toBe(true);
+      expect(can(pastorDaIgreja, 'swap:approve', recurso)).toBe(true);
+      expect(can(anciaoDaIgreja, 'swap:approve', recurso)).toBe(true);
+    });
+
+    it('nega gestor de outro departamento, gestor de outra igreja e membro comum', () => {
+      expect(can(gestorOutroDepto, 'swap:approve', recurso)).toBe(false);
+      expect(can(gestorOutraIgreja, 'swap:approve', recurso)).toBe(false);
+      expect(can(memUser, 'swap:approve', recurso)).toBe(false);
+    });
+
+    it('nega Pastor de outra igreja e Pastor sem igrejas atribuídas', () => {
+      expect(can(pastorOutraIgreja, 'swap:approve', recurso)).toBe(false);
+      expect(can(pastorSemIgrejas, 'swap:approve', recurso)).toBe(false);
+    });
+
+    it('nega Ancião de outra igreja e Ancião sem igreja', () => {
+      expect(can(anciaoOutraIgreja, 'swap:approve', recurso)).toBe(false);
+      expect(can(anciaoSemIgreja, 'swap:approve', recurso)).toBe(false);
+    });
+
+    it('fail closed: departamento sem igreja só admite ADMIN_MASTER e gestor do departamento', () => {
+      const semIgreja: ResourceContext = { departmentId: 'dept-a' };
+      expect(can(admUser, 'swap:approve', semIgreja)).toBe(true);
+      expect(can(gestorDepto, 'swap:approve', semIgreja)).toBe(true);
+      expect(can(pastorDaIgreja, 'swap:approve', semIgreja)).toBe(false);
+      expect(can(anciaoDaIgreja, 'swap:approve', semIgreja)).toBe(false);
+    });
+
+    it('fail closed: recurso sem departamento é negado (exceto ADMIN_MASTER)', () => {
+      expect(can(pastorDaIgreja, 'swap:approve', { churchId: 'igreja-1' })).toBe(false);
+      expect(can(anciaoDaIgreja, 'swap:approve', { churchId: 'igreja-1' })).toBe(false);
+      expect(can(gestorDepto, 'swap:approve')).toBe(false);
+    });
+
+    it('nega não autenticado e contas pendentes/inativas', () => {
+      expect(can(anoUser, 'swap:approve', recurso)).toBe(false);
+      expect(can({ ...gestorDepto, status: 'PENDING' }, 'swap:approve', recurso)).toBe(false);
+      expect(can({ ...pastorDaIgreja, status: 'INACTIVE' }, 'swap:approve', recurso)).toBe(false);
+    });
+  });
 });
 
 describe('6. Escopo de igreja falha fechado (Q-13/M-05)', () => {

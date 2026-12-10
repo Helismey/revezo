@@ -78,6 +78,7 @@ export type Action =
   | 'assignment:view:department'
   | 'assignment:view:own'
   | 'schedule:approve'
+  | 'swap:approve'
   // Disponibilidade
   | 'availability:manage:own'
   // Multi-Igreja, Gestão Pastoral e Configurações
@@ -140,6 +141,23 @@ export function can(
 
   if (adminOnlyActions.includes(action)) {
     return false;
+  }
+
+  // 2.1 Aprovação/rejeição de trocas (Q-17/M-06, ADR-012 + ADR-016): decisão fechada por escopo.
+  // Fail closed: exige departamento; Pastor/Ancião só aprovam dentro da própria igreja, e a igreja
+  // do recurso e a do usuário precisam existir (departamento ou usuário sem igreja => negado).
+  if (action === 'swap:approve') {
+    if (!resource?.departmentId) return false;
+    if (user.globalRole === 'PASTOR') {
+      return !!resource.churchId && !!user.pastorChurchIds?.includes(resource.churchId);
+    }
+    if (user.globalRole === 'ELDER') {
+      return !!resource.churchId && !!user.churchId && user.churchId === resource.churchId;
+    }
+    if (resource.churchId && user.churchId && resource.churchId !== user.churchId) return false;
+    return user.departmentMemberships.some(
+      (m) => m.departmentId === resource.departmentId && m.role === 'MANAGER'
+    );
   }
 
   // 3. Verificação de Escopo de Igreja (Anti-IDOR) — falha fechado:

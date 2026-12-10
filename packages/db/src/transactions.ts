@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { prisma } from './client.js';
+import { recordAudit } from './audit.js';
 import { Prisma } from '@prisma/client';
 import {
   getFieldEncryptionKey,
@@ -35,6 +36,8 @@ import {
   encryptSensitiveJson,
   encryptEmergencyContact,
   encryptOptionalString,
+  can,
+  type UserContext,
   MAX_IMPORT_ROWS,
 } from '@revezo/domain';
 import {
@@ -2644,9 +2647,58 @@ export async function respondSwapRequestWithAudit(params: {
 }
 
 /**
- * Gestor ou Admin aprova ou rejeita a troca com transferência atômica de titularidade.
+ * Erro de autorização na revisão de troca (mapeado para HTTP 403 pela rota).
+ * Mensagem única para "inexistente" e "sem permissão": não revela se o pedido existe.
+ */
+export class SwapApprovalForbiddenError extends Error {
+  readonly code = 'FORBIDDEN';
+  constructor(
+    readonly audit: { churchId?: string; reason: string },
+    message = 'Você não tem permissão para revisar este pedido de troca.'
+  ) {
+    super(message);
+    this.name = 'SwapApprovalForbiddenError';
+  }
+}
+
+/**
+ * Gestor do departamento, ADMIN_MASTER, ou Pastor/Ancião da igreja do departamento
+ * (ADR-012/ADR-016; decisão centralizada em `can(user, 'swap:approve', { churchId, departmentId })`)
+ * aprova ou rejeita a troca com transferência atômica de titularidade.
+ * A autorização ocorre ANTES de qualquer revelação de estado do pedido; negação é auditada (DENIED).
  */
 export async function approveSwapRequestWithLock(params: {
+  swapRequestId: string;
+  reviewerId: string;
+  action: 'APPROVE' | 'REJECT';
+  notes?: string;
+  ip?: string;
+}) {
+  try {
+    return await approveSwapRequestInTx(params);
+  } catch (err) {
+    if (err instanceof SwapApprovalForbiddenError) {
+      // Fora da transação (o rollback descartaria o registro de auditoria).
+      try {
+        await recordAudit(prisma, {
+          churchId: err.audit.churchId,
+          actorId: params.reviewerId,
+          action: 'SWAP_REQUEST_REVIEW_DENIED',
+          targetType: 'SwapRequest',
+          targetId: params.swapRequestId,
+          result: 'DENIED',
+          ip: params.ip,
+          meta: { reason: err.audit.reason, attemptedAction: params.action },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de negação de troca:', auditErr);
+      }
+    }
+    throw err;
+  }
+}
+
+async function approveSwapRequestInTx(params: {
   swapRequestId: string;
   reviewerId: string;
   action: 'APPROVE' | 'REJECT';
@@ -2674,15 +2726,11 @@ export async function approveSwapRequestWithLock(params: {
       },
     });
 
+    // Fail closed: inexistente e não autorizado são indistinguíveis para o chamador.
     if (!swap) {
-      throw new Error('Pedido de troca não encontrado.');
+      throw new SwapApprovalForbiddenError({ reason: 'SWAP_NOT_FOUND' });
     }
 
-    if (swap.status !== 'PENDING_MANAGER') {
-      throw new Error(`Este pedido de troca não está aguardando aprovação do gestor (status atual: ${swap.status}).`);
-    }
-
-    // Verifica permissão do revisor (Gestor do departamento, Ancião da congregação, Pastor ou ADMIN_MASTER)
     const reviewer = await tx.user.findUnique({
       where: { id: reviewerId },
       include: {
@@ -2691,22 +2739,36 @@ export async function approveSwapRequestWithLock(params: {
       },
     });
 
-    if (!reviewer) {
-      throw new Error('Gestor revisor não encontrado.');
+    const deptChurchId = swap.assignment.slot.department.churchId;
+
+    const reviewerContext: UserContext | null = reviewer
+      ? {
+          id: reviewer.id,
+          globalRole: reviewer.globalRole as UserContext['globalRole'],
+          status: reviewer.status as UserContext['status'],
+          churchId: reviewer.churchId,
+          pastorChurchIds: reviewer.pastorChurches.map((pc) => pc.churchId),
+          departmentMemberships: reviewer.memberships.map((m) => ({
+            departmentId: m.departmentId,
+            role: m.role as 'MANAGER' | 'MEMBER',
+          })),
+        }
+      : null;
+
+    if (
+      !can(reviewerContext, 'swap:approve', {
+        churchId: deptChurchId ?? undefined,
+        departmentId: swap.assignment.slot.departmentId,
+      })
+    ) {
+      throw new SwapApprovalForbiddenError({
+        churchId: deptChurchId ?? undefined,
+        reason: 'NO_SCOPE_FOR_SWAP_APPROVAL',
+      });
     }
 
-    const deptChurchId = swap.assignment.slot.department.churchId;
-    const isAdmin = reviewer.globalRole === 'ADMIN_MASTER';
-    const isPastor =
-      reviewer.globalRole === 'PASTOR' &&
-      (!deptChurchId || reviewer.pastorChurches.some((pc) => pc.churchId === deptChurchId));
-    const isElder = reviewer.globalRole === 'ELDER' && (!deptChurchId || reviewer.churchId === deptChurchId);
-    const isDeptManager = reviewer.memberships.some(
-      (m) => m.departmentId === swap.assignment.slot.departmentId && m.role === 'MANAGER'
-    );
-
-    if (!isAdmin && !isPastor && !isElder && !isDeptManager) {
-      throw new Error('Você não tem permissão para aprovar trocas deste departamento.');
+    if (swap.status !== 'PENDING_MANAGER') {
+      throw new Error(`Este pedido de troca não está aguardando aprovação do gestor (status atual: ${swap.status}).`);
     }
 
     if (action === 'REJECT') {

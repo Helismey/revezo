@@ -103,6 +103,30 @@ describe('Segurança: Autorização RBAC, Regra 11 e Prevenção de IDOR', () =>
     vi.spyOn(prisma, '$transaction').mockImplementation(async (cb: any) => cb(mockTx));
   });
 
+  describe('6. Aprovação de trocas (swap:approve) — Q-17/M-06', () => {
+    const recurso = { churchId: 'igreja-1', departmentId: 'dept-louvor' };
+
+    it('permite ADMIN_MASTER, gestor do departamento, Pastor e Ancião da própria igreja', () => {
+      expect(can(adminMaster, 'swap:approve', recurso)).toBe(true);
+      expect(can(gestorA, 'swap:approve', recurso)).toBe(true);
+      expect(can(pastor, 'swap:approve', recurso)).toBe(true);
+      expect(can(elder, 'swap:approve', recurso)).toBe(true);
+    });
+
+    it('nega gestor de outro departamento, membro comum, Pastor de outra igreja e Ancião sem igreja', () => {
+      expect(can(gestorB, 'swap:approve', recurso)).toBe(false);
+      expect(can(membroVoluntario, 'swap:approve', recurso)).toBe(false);
+      expect(can(pastor, 'swap:approve', { ...recurso, churchId: 'igreja-3' })).toBe(false);
+      expect(can({ ...elder, churchId: null }, 'swap:approve', recurso)).toBe(false);
+    });
+
+    it('nega não autenticado e contas pendentes/inativas', () => {
+      expect(can(null, 'swap:approve', recurso)).toBe(false);
+      expect(can(usuarioPendente, 'swap:approve', recurso)).toBe(false);
+      expect(can(usuarioInativo, 'swap:approve', recurso)).toBe(false);
+    });
+  });
+
   describe('1. Contas PENDENTES e INATIVAS (Negar tudo)', () => {
     it('bloqueia todas as ações para usuário pendente', () => {
       expect(can(usuarioPendente, 'profile:view:own', { targetUserId: usuarioPendente.id })).toBe(false);
