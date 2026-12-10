@@ -59,8 +59,8 @@ importers:
         specifier: ^9.1.0
         version: 9.1.0
       '@capacitor/ios':
-        specifier: ^8.5.2
-        version: 8.5.2(@capacitor/core@9.1.0)
+        specifier: ^9.1.0
+        version: 9.1.0(@capacitor/core@9.1.0)
       '@capacitor/preferences':
         specifier: ^8.0.1
         version: 8.0.1(@capacitor/core@9.1.0)
@@ -416,10 +416,10 @@ packages:
   '@capacitor/core@9.1.0':
     resolution: {integrity: sha512-vX7+XBqmgvg3y2ouMonbKV22lix8+L0kVMKzKL/Hb/UZ+iM9Nsku3UuTc/acin2G2StFMD9Q38qWkFhCfn67cw==}
 
-  '@capacitor/ios@8.5.2':
-    resolution: {integrity: sha512-eOT2S67AfTFG7KN0T3oxwAajrJz4rSye+ODfvChiwrk0F/+kWufFM1qU6cDjGJUOfwdAoeuEpZyWHSwZlu4GFg==}
+  '@capacitor/ios@9.1.0':
+    resolution: {integrity: sha512-FQOCG0GtZwruzYdzopJcuR9tGXsTArd9Iv6FT5gjt1HOPYLj1Xj2r9XpfWdmxL1uAefVBzADgx4UdEbqsERAZw==}
     peerDependencies:
-      '@capacitor/core': ^8.5.0
+      '@capacitor/core': ^9.1.0
 
   '@capacitor/preferences@8.0.1':
     resolution: {integrity: sha512-T6no3ebi79XJCk91U3Jp/liJUwgBdvHR+s6vhvPkPxSuch7z3zx5Rv1bdWM6sWruNx+pViuEGqZvbfCdyBvcHQ==}
@@ -3033,7 +3033,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@capacitor/ios@8.5.2(@capacitor/core@9.1.0)':
+  '@capacitor/ios@9.1.0(@capacitor/core@9.1.0)':
     dependencies:
       '@capacitor/core': 9.1.0
 
