@@ -131,108 +131,83 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
   }
 
   return (
-    <div className="min-h-screen bg-bg flex flex-col justify-center items-center px-4 py-8 sm:px-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-8 sm:px-6">
       <div className="w-full max-w-md space-y-6">
-        {/* Cabeçalho com Logo e Nome da Igreja */}
-        <div className="text-center space-y-2">
+        {/* Cabeçalho com logo e nome da igreja */}
+        <div className="space-y-2 text-center">
           {church.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={church.logoUrl}
               alt={church.name}
-              className="h-14 w-auto mx-auto object-contain drop-shadow-sm"
+              className="mx-auto h-14 w-auto object-contain"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-primary text-white font-display font-semibold text-xl flex items-center justify-center mx-auto shadow-md">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-xl font-semibold text-on-primary">
               {church.name.charAt(0)}
             </div>
           )}
-          <h2 className="text-xs font-medium text-ink-muted">
-            {church.name}
-          </h2>
+          <h2 className="meta-text font-medium">{church.name}</h2>
         </div>
 
-        {/* Card Principal */}
-        <div className="bg-surface rounded-2xl border border-line shadow-card p-6 sm:p-7 space-y-6">
+        {/* Cartão principal */}
+        <div className="card space-y-6 p-6 sm:p-8">
           {error && !data ? (
-            <div className="text-center space-y-4 py-4">
-              <div className="w-12 h-12 rounded-full bg-danger-soft text-danger-ink flex items-center justify-center mx-auto">
-                <Warning size={24} className="text-danger" />
+            <div className="space-y-4 py-4 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger-ink">
+                <Warning size={24} />
               </div>
               <div className="space-y-1">
-                <h3 className="font-display font-semibold text-lg text-ink">Link indisponível</h3>
-                <p className="text-sm text-ink-muted">{error}</p>
+                <h3 className="section-title">Link indisponível</h3>
+                <p className="meta-text">{error}</p>
               </div>
-              <p className="text-xs text-ink-muted leading-relaxed">
+              <p className="meta-text leading-relaxed">
                 Links de confirmação são de uso único e expiram após um período ou quando a escala
                 já foi encerrada.
               </p>
               <div className="pt-2">
-                <Link
-                  href="/login"
-                  className="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-white rounded-control text-sm font-semibold hover:opacity-95 min-h-touch"
-                >
+                <Link href="/login" className="btn btn-primary">
                   Entrar no sistema
                 </Link>
               </div>
             </div>
           ) : data && startsAt && endsAt ? (
             <>
-              {/* Saudação calorosa */}
-              <div className="space-y-1 border-b border-line pb-4">
-                <span className="text-xs font-medium text-primary">
-                  Escala de Voluntariado
-                </span>
-                <h1 className="font-display font-semibold text-2xl text-ink">
-                  Olá, {data.memberFirstName}!
-                </h1>
-                <p className="text-sm text-ink-muted">
-                  Você foi escalado(a) para servir na nossa igreja.
-                </p>
+              {/* Saudação */}
+              <div className="space-y-1 border-b border-line-soft pb-4">
+                <span className="meta-text font-medium text-ink">Escala de Voluntariado</span>
+                <h1 className="page-title">Olá, {data.memberFirstName}</h1>
+                <p className="meta-text">Você foi escalado(a) para servir na nossa igreja.</p>
               </div>
 
-              {/* Detalhes da Escala */}
-              <div className="bg-bg rounded-control p-4 border border-line space-y-3">
+              {/* Detalhes da escala */}
+              <div className="panel-soft space-y-3 p-4">
                 <div>
-                  <span className="text-xs text-ink-muted font-semibold block">
-                    Culto / Evento
-                  </span>
-                  <span className="font-display font-semibold text-lg text-ink">
-                    {data.programTitle}
-                  </span>
+                  <span className="meta-text block font-medium">Culto / Evento</span>
+                  <span className="text-lg font-semibold text-ink">{data.programTitle}</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-line/60">
+                <div className="grid grid-cols-1 gap-3 border-t border-line-soft pt-3 sm:grid-cols-2">
                   <div>
-                    <span className="text-xs text-ink-muted font-semibold block">
-                      Ministério
-                    </span>
-                    <span className="text-sm font-semibold text-ink">
-                      {data.departmentName}
-                    </span>
+                    <span className="meta-text block font-medium">Ministério</span>
+                    <span className="text-sm font-medium text-ink">{data.departmentName}</span>
                   </div>
                   <div>
-                    <span className="text-xs text-ink-muted font-semibold block">
-                      Função
-                    </span>
-                    <span className="text-sm font-semibold text-ink">
-                      {data.functionName}
-                    </span>
+                    <span className="meta-text block font-medium">Função</span>
+                    <span className="text-sm font-medium text-ink">{data.functionName}</span>
                   </div>
                 </div>
 
-                <div className="pt-1 border-t border-line/60">
-                  <span className="text-xs text-ink-muted font-semibold block">
-                    Data e Horário
-                  </span>
-                  <p className="text-sm font-semibold text-ink">
+                <div className="border-t border-line-soft pt-3">
+                  <span className="meta-text block font-medium">Data e Horário</span>
+                  <p className="text-sm font-medium text-ink">
                     {startsAt.toLocaleDateString('pt-BR', {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
                     })}
                   </p>
-                  <p className="text-xs text-ink-muted mt-0.5">
+                  <p className="meta-text mt-0.5 tabular-nums">
                     {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{' '}
                     às{' '}
                     {endsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
@@ -243,17 +218,17 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
               {/* Feedback pós-ação */}
               {actionFeedback && (
                 <div
-                  className={`p-4 rounded-control border text-sm font-medium ${
+                  className={`rounded-control p-4 text-sm font-medium ${
                     actionFeedback.type === 'success'
-                      ? 'bg-success-soft text-success-ink border-success/30'
-                      : 'bg-warning-soft text-warning-ink border-warning/30'
+                      ? 'bg-success-soft text-success-ink'
+                      : 'bg-warning-soft text-warning-ink'
                   }`}
                 >
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center gap-2">
                     {actionFeedback.type === 'success' ? (
-                      <CheckCircle size={20} className="text-success flex-shrink-0" />
+                      <CheckCircle size={20} className="flex-shrink-0" />
                     ) : (
-                      <HandsPraying size={20} className="text-warning-ink flex-shrink-0" />
+                      <HandsPraying size={20} className="flex-shrink-0" />
                     )}
                     <span>{actionFeedback.message}</span>
                   </div>
@@ -261,12 +236,12 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
               )}
 
               {error && (
-                <div className="p-3 bg-danger-soft text-danger-ink border border-danger/30 rounded-control text-xs font-semibold">
+                <div className="rounded-control bg-danger-soft p-3 text-sm font-medium text-danger-ink">
                   {error}
                 </div>
               )}
 
-              {/* Botões de Ação para Escala Pendente ou Mudança de Status */}
+              {/* Botões de ação para escala pendente ou mudança de status */}
               {!showDeclineForm && (
                 <div className="space-y-3 pt-2">
                   {data.status !== 'CONFIRMED' && (
@@ -274,7 +249,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                       type="button"
                       onClick={handleConfirm}
                       disabled={loading}
-                      className="w-full py-3.5 px-4 bg-success text-white font-semibold rounded-control hover:opacity-95 active:scale-[0.99] transition-colors min-h-touch text-base shadow-sm disabled:opacity-50 flex items-center justify-center space-x-2"
+                      className="btn btn-primary w-full"
                     >
                       {loading ? (
                         <span>Salvando...</span>
@@ -292,7 +267,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                       type="button"
                       onClick={() => setShowDeclineForm(true)}
                       disabled={loading}
-                      className="w-full py-3 px-4 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold rounded-control text-sm transition-colors min-h-touch"
+                      className="btn btn-secondary w-full"
                     >
                       {data.status === 'CONFIRMED'
                         ? 'Surgiu um imprevisto? Desmarcar'
@@ -302,14 +277,14 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 </div>
               )}
 
-              {/* Formulário amigável de justificativa / desmarcação */}
+              {/* Formulário de justificativa / desmarcação */}
               {showDeclineForm && (
-                <form onSubmit={handleDecline} className="space-y-4 pt-2 border-t border-line">
+                <form onSubmit={handleDecline} className="space-y-4 border-t border-line-soft pt-4">
                   <div className="space-y-1">
-                    <h3 className="font-semibold text-ink text-sm">
+                    <h3 className="text-base font-semibold text-ink">
                       Sentiremos sua falta. Pode nos contar o motivo?
                     </h3>
-                    <p className="text-xs text-ink-muted">
+                    <p className="meta-text">
                       Isso ajuda o gestor a reorganizar a equipe e encontrar um substituto.
                     </p>
                   </div>
@@ -323,10 +298,10 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                     ].map((reason) => (
                       <label
                         key={reason}
-                        className={`flex items-center space-x-3 p-3 rounded-control border text-sm cursor-pointer transition-colors ${
+                        className={`flex min-h-touch cursor-pointer items-center gap-3 rounded-control border p-3 text-sm transition-colors ${
                           selectedReason === reason
-                            ? 'border-primary bg-primary/5 text-ink font-semibold'
-                            : 'border-line text-ink-muted hover:bg-bg'
+                            ? 'border-ink bg-surface-soft font-medium text-ink'
+                            : 'border-line text-ink-muted hover:bg-surface-soft'
                         }`}
                       >
                         <input
@@ -335,7 +310,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                           value={reason}
                           checked={selectedReason === reason}
                           onChange={(e) => setSelectedReason(e.target.value)}
-                          className="text-primary focus:ring-primary"
+                          className="h-5 w-5 accent-primary"
                         />
                         <span>{reason}</span>
                       </label>
@@ -344,28 +319,25 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
 
                   {selectedReason === 'Outro motivo' && (
                     <textarea
+                      aria-label="Detalhes adicionais do motivo"
                       value={customReason}
                       onChange={(e) => setCustomReason(e.target.value)}
                       placeholder="Detalhes adicionais (opcional)"
                       maxLength={150}
                       rows={2}
-                      className="w-full px-3 py-2 text-sm border border-line rounded-control focus:outline-none focus:border-primary text-ink bg-surface resize-none"
+                      className="input resize-none"
                     />
                   )}
 
-                  <div className="flex items-center space-x-3 pt-2">
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="flex-1 py-3 px-4 bg-danger text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch disabled:opacity-50"
-                    >
+                  <div className="flex items-center gap-3 pt-2">
+                    <button type="submit" disabled={loading} className="btn btn-danger flex-1">
                       {loading ? 'Enviando...' : 'Confirmar desmarcação'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowDeclineForm(false)}
                       disabled={loading}
-                      className="px-4 py-3 border border-line text-ink-muted hover:text-ink font-semibold rounded-control text-sm min-h-touch"
+                      className="btn btn-secondary"
                     >
                       Voltar
                     </button>
@@ -377,11 +349,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
         </div>
 
         {/* Rodapé institucional */}
-        <div className="text-center text-xs text-ink-muted space-y-1">
+        <div className="meta-text space-y-1 text-center">
           <p>Sistema Revezo • Seguro e confidencial</p>
-          <p>
-            Dúvidas? Entre em contato com a liderança da sua congregação.
-          </p>
+          <p>Dúvidas? Entre em contato com a liderança da sua congregação.</p>
         </div>
       </div>
     </div>

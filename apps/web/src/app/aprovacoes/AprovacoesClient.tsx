@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
+import { Modal } from '@/components/Modal';
 import {
   UsersThree,
   CalendarCheck,
@@ -13,7 +14,6 @@ import {
   WhatsappLogo,
   Clock,
   Buildings,
-  X,
 } from '@/components/Icons';
 
 export interface PendingUser {
@@ -305,42 +305,28 @@ export function AprovacoesClient({
     <div className="space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
 
-      {/* Navegação entre Abas: Novos Voluntários vs Escalas Pendentes */}
-      <div className="flex border-b border-line">
+      {/* Navegação entre abas: novos voluntários vs escalas pendentes */}
+      <div className="flex gap-6 border-b border-line">
         <button
           type="button"
+          aria-pressed={activeTab === 'users'}
           onClick={() => setActiveTab('users')}
-          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center justify-center gap-2 min-h-touch ${
-            activeTab === 'users'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          className={`tab ${activeTab === 'users' ? 'border-ink text-ink' : ''}`}
         >
           <UsersThree size={18} weight={activeTab === 'users' ? 'fill' : 'regular'} />
           <span>Novos Cadastros</span>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
-            pendingUsers.length > 0 ? 'bg-primary/10 text-primary' : 'bg-bg text-ink-muted'
-          }`}>
-            {pendingUsers.length}
-          </span>
+          <span className="badge-soft tabular-nums">{pendingUsers.length}</span>
         </button>
 
         <button
           type="button"
+          aria-pressed={activeTab === 'schedules'}
           onClick={() => setActiveTab('schedules')}
-          className={`flex-1 sm:flex-none px-6 py-3 text-center text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center justify-center gap-2 min-h-touch ${
-            activeTab === 'schedules'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
+          className={`tab ${activeTab === 'schedules' ? 'border-ink text-ink' : ''}`}
         >
           <CalendarCheck size={18} weight={activeTab === 'schedules' ? 'fill' : 'regular'} />
           <span>Escalas Aguardando Aprovação</span>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
-            pendingSchedules.length > 0 ? 'bg-warning-soft text-warning-ink border border-warning/40' : 'bg-bg text-ink-muted'
-          }`}>
-            {pendingSchedules.length}
-          </span>
+          <span className="badge-soft tabular-nums">{pendingSchedules.length}</span>
         </button>
       </div>
 
@@ -348,43 +334,46 @@ export function AprovacoesClient({
       {activeTab === 'users' && (
         <>
           {pendingUsers.length === 0 ? (
-            <div className="bg-surface rounded-surface border border-line p-8 text-center shadow-sm">
-              <p className="text-ink-muted text-sm">Não há cadastros pendentes de aprovação no momento.</p>
+            <div className="card p-8 text-center">
+              <p className="meta-text">Não há cadastros pendentes de aprovação no momento.</p>
             </div>
           ) : (
-            <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+            <div className="card divide-y divide-line-soft overflow-hidden">
               {pendingUsers.map((user) => (
-                <div key={user.id} className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-bg/40 transition-colors">
+                <div
+                  key={user.id}
+                  className="flex flex-col justify-between gap-4 p-4 sm:p-6 md:flex-row md:items-center"
+                >
                   <div>
-                    <h3 className="font-display font-semibold text-base text-ink">{user.name}</h3>
-                    <p className="text-xs text-ink-muted mt-0.5">{user.email}</p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted mt-2">
+                    <h3 className="text-base font-semibold text-ink">{user.name}</h3>
+                    <p className="meta-text mt-0.5">{user.email}</p>
+                    <div className="meta-text mt-2 flex flex-wrap items-center gap-4">
                       {user.phonePrimary && (
                         <span className="inline-flex items-center gap-1">
-                          <Phone size={14} className="text-ink-muted flex-shrink-0" />
+                          <Phone size={14} className="flex-shrink-0 text-ink-muted" />
                           <span className="tabular-nums">{user.phonePrimary}</span>
                         </span>
                       )}
                       {user.whatsapp && (
                         <span className="inline-flex items-center gap-1">
-                          <WhatsappLogo size={14} className="text-success flex-shrink-0" />
+                          <WhatsappLogo size={14} className="flex-shrink-0 text-ink-muted" />
                           <span className="tabular-nums">{user.whatsapp}</span>
                         </span>
                       )}
                       {user.birthDate && (
                         <span className="inline-flex items-center gap-1">
-                          <Clock size={14} className="text-ink-muted flex-shrink-0" />
+                          <Clock size={14} className="flex-shrink-0 text-ink-muted" />
                           Nasc: <span className="tabular-nums">{new Date(user.birthDate).toLocaleDateString('pt-BR')}</span>
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1">
-                        <Clock size={14} className="text-ink-muted flex-shrink-0" />
+                        <Clock size={14} className="flex-shrink-0 text-ink-muted" />
                         Solicitado em: <span className="tabular-nums">{new Date(user.createdAt).toLocaleDateString('pt-BR')}</span>
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -392,7 +381,7 @@ export function AprovacoesClient({
                         setTargetDeptId(departments[0]?.id || '');
                         setSelectedFunctionIds([]);
                       }}
-                      className="px-4 py-2 bg-primary text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-primary/90 transition-colors shadow-sm min-h-touch inline-flex items-center gap-1.5"
+                      className="btn btn-primary btn-sm"
                     >
                       <Check size={16} weight="bold" /> Vincular & Aprovar
                     </button>
@@ -400,7 +389,7 @@ export function AprovacoesClient({
                       type="button"
                       disabled={loading}
                       onClick={() => handleRejectUser(user.id, user.name)}
-                      className="px-3.5 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold rounded-control text-xs sm:text-sm transition-colors min-h-touch inline-flex items-center gap-1.5"
+                      className="btn btn-secondary btn-sm text-danger-ink"
                     >
                       <Trash size={16} /> Rejeitar
                     </button>
@@ -411,26 +400,31 @@ export function AprovacoesClient({
           )}
 
           {/* Modal de Aprovação de Usuário */}
-          {selectedUser && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-              <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl">
-                <h2 className="font-display font-semibold text-lg text-ink mb-1">Aprovar Voluntário</h2>
-                <p className="text-xs text-ink-muted mb-4">
-                  Defina o departamento e as funções iniciais de <strong>{selectedUser.name}</strong>.
+          <Modal
+            isOpen={!!selectedUser}
+            onClose={() => setSelectedUser(null)}
+            title="Aprovar Voluntário"
+            maxWidthClass="max-w-md"
+          >
+            {selectedUser && (
+              <>
+                <p className="meta-text">
+                  Defina o departamento e as funções iniciais de <strong className="font-semibold text-ink">{selectedUser.name}</strong>.
                 </p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    <label htmlFor="aprovar-departamento" className="field-label">
                       Departamento Inicial *
                     </label>
                     <select
+                      id="aprovar-departamento"
                       value={targetDeptId}
                       onChange={(e) => {
                         setTargetDeptId(e.target.value);
                         setSelectedFunctionIds([]);
                       }}
-                      className="w-full px-3 py-2 bg-surface border border-line rounded-control text-sm text-ink font-medium"
+                      className="input"
                     >
                       {departments.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -442,19 +436,16 @@ export function AprovacoesClient({
 
                   {activeDept && activeDept.functions.length > 0 && (
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
-                        Funções Habilitadas (opcional)
-                      </label>
-                      <div className="flex flex-wrap gap-2 pt-1 max-h-40 overflow-y-auto">
+                      <span className="field-label">Funções Habilitadas (opcional)</span>
+                      <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto pt-1">
                         {activeDept.functions.map((f) => (
                           <button
                             key={f.id}
                             type="button"
+                            aria-pressed={selectedFunctionIds.includes(f.id)}
                             onClick={() => handleFunctionToggle(f.id)}
-                            className={`px-3 py-1.5 rounded-control text-xs font-semibold border transition-colors min-h-touch ${
-                              selectedFunctionIds.includes(f.id)
-                                ? 'bg-primary text-white border-primary shadow-sm'
-                                : 'bg-surface text-ink border-line hover:border-primary/50'
+                            className={`btn btn-sm btn-pill ${
+                              selectedFunctionIds.includes(f.id) ? 'btn-primary' : 'btn-secondary'
                             }`}
                           >
                             {f.name}
@@ -464,44 +455,40 @@ export function AprovacoesClient({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-end space-x-2 pt-4 border-t border-line">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedUser(null)}
-                      className="px-4 py-2 border border-line text-ink-muted hover:text-ink text-xs font-semibold rounded-control min-h-touch"
-                    >
+                  <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+                    <button type="button" onClick={() => setSelectedUser(null)} className="btn btn-secondary btn-sm">
                       Cancelar
                     </button>
                     <button
                       type="button"
                       disabled={loading || !targetDeptId}
                       onClick={handleApproveUser}
-                      className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-control hover:bg-primary/90 transition-colors shadow-sm min-h-touch"
+                      className="btn btn-primary btn-sm"
                     >
                       {loading ? 'Aprovando...' : 'Confirmar Aprovação'}
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </Modal>
         </>
       )}
 
       {/* ABA 2: ESCALAS PENDENTES DE APROVAÇÃO */}
       {activeTab === 'schedules' && (
         <div className="space-y-4">
-          {/* Barra de Filtro e Ações em Lote */}
-          <div className="bg-surface rounded-surface border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          {/* Barra de filtro e ações em lote */}
+          <div className="card flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <label htmlFor="dept-filter" className="text-xs font-semibold text-ink-muted">
+              <label htmlFor="dept-filter" className="meta-text shrink-0 font-medium">
                 Departamento:
               </label>
               <select
                 id="dept-filter"
                 value={selectedScheduleDeptId}
                 onChange={(e) => setSelectedScheduleDeptId(e.target.value)}
-                className="bg-surface border border-line rounded-control px-3 py-2 text-sm text-ink font-medium"
+                className="input"
               >
                 <option value="">Todos ({pendingSchedules.length})</option>
                 {scheduleDepartments.map((d) => (
@@ -513,12 +500,8 @@ export function AprovacoesClient({
             </div>
 
             {filteredSchedules.length > 0 && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleSelectAllSchedules}
-                  className="px-3 py-1.5 border border-line rounded-control text-xs font-semibold text-ink hover:bg-bg transition-colors min-h-touch"
-                >
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={handleToggleSelectAllSchedules} className="btn btn-secondary btn-sm">
                   {selectedScheduleIds.size === filteredSchedules.length ? 'Desmarcar Todas' : 'Selecionar Todas'}
                 </button>
 
@@ -527,7 +510,7 @@ export function AprovacoesClient({
                     type="button"
                     disabled={loading}
                     onClick={() => handleApproveSchedules(Array.from(selectedScheduleIds))}
-                    className="px-4 py-1.5 bg-success text-white rounded-control text-xs font-semibold hover:bg-success/90 transition-colors shadow-sm flex items-center gap-1.5 min-h-touch"
+                    className="btn btn-primary btn-sm"
                   >
                     <Check size={16} weight="bold" />
                     <span>Aprovar Selecionadas ({selectedScheduleIds.size})</span>
@@ -538,13 +521,13 @@ export function AprovacoesClient({
           </div>
 
           {filteredSchedules.length === 0 ? (
-            <div className="bg-surface rounded-surface border border-line p-8 text-center shadow-sm">
-              <p className="text-ink-muted text-sm">
+            <div className="card p-8 text-center">
+              <p className="meta-text">
                 Nenhuma escala preliminar aguardando aprovação para os seus departamentos.
               </p>
             </div>
           ) : (
-            <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+            <div className="card divide-y divide-line-soft overflow-hidden">
               {filteredSchedules.map((asg) => {
                 const isSelected = selectedScheduleIds.has(asg.id);
                 const startsAt = new Date(asg.startsAt);
@@ -553,35 +536,34 @@ export function AprovacoesClient({
                 return (
                   <div
                     key={asg.id}
-                    className={`p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
-                      isSelected ? 'bg-primary/5' : 'hover:bg-bg/40'
+                    className={`flex flex-col justify-between gap-4 p-4 transition-colors sm:p-6 md:flex-row md:items-center ${
+                      isSelected ? 'bg-surface-soft' : ''
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleSelectSchedule(asg.id)}
-                        className="mt-1 w-4 h-4 text-primary rounded border-line focus:ring-primary"
-                      />
+                      <label className="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectSchedule(asg.id)}
+                          aria-label={`Selecionar escala de ${asg.userName}`}
+                          className="h-5 w-5 cursor-pointer accent-primary"
+                        />
+                      </label>
 
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-display font-semibold text-base text-ink">
-                            {asg.userName}
-                          </span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-control font-medium bg-warning-soft text-warning-ink border border-warning/40">
-                            Aguardando Seu Aval
-                          </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-semibold text-ink">{asg.userName}</span>
+                          <span className="badge-soft">Aguardando Seu Aval</span>
                         </div>
 
-                        <p className="text-sm font-semibold text-ink flex items-center gap-1">
-                          <Buildings size={14} className="text-primary flex-shrink-0" />
+                        <p className="flex items-center gap-1 text-sm font-medium text-ink">
+                          <Buildings size={14} className="flex-shrink-0 text-ink-muted" />
                           <span>{asg.departmentName} — {asg.functionName || asg.slotTitle}</span>
                         </p>
 
-                        <p className="text-xs text-ink-muted">
-                          Culto: <strong>{asg.programTitle}</strong> • {startsAt.toLocaleDateString('pt-BR', {
+                        <p className="meta-text">
+                          Culto: <strong className="font-medium text-ink">{asg.programTitle}</strong> • {startsAt.toLocaleDateString('pt-BR', {
                             weekday: 'long',
                             day: 'numeric',
                             month: 'long',
@@ -589,18 +571,18 @@ export function AprovacoesClient({
                           às <span className="tabular-nums">{startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span> até <span className="tabular-nums">{endsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                         </p>
 
-                        <p className="text-[11px] text-ink-muted/80">
+                        <p className="meta-text">
                           {asg.userEmail} {asg.userPhone ? `• ${asg.userPhone}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         disabled={loading}
                         onClick={() => handleApproveSchedules([asg.id])}
-                        className="px-4 py-2 bg-success text-white font-semibold rounded-control text-xs sm:text-sm hover:bg-success/90 transition-colors shadow-sm min-h-touch inline-flex items-center gap-1.5"
+                        className="btn btn-primary btn-sm"
                       >
                         <Check size={16} weight="bold" /> Aprovar
                       </button>
@@ -612,7 +594,7 @@ export function AprovacoesClient({
                           setAdjustingAssignment(asg);
                           setNewVolunteerId('');
                         }}
-                        className="px-3.5 py-2 border border-line text-ink hover:border-primary font-semibold rounded-control text-xs sm:text-sm transition-colors min-h-touch inline-flex items-center gap-1.5"
+                        className="btn btn-secondary btn-sm"
                       >
                         <PencilSimple size={16} /> Ajustar Voluntário
                       </button>
@@ -621,7 +603,7 @@ export function AprovacoesClient({
                         type="button"
                         disabled={loading}
                         onClick={() => handleRejectSchedules([asg.id])}
-                        className="px-3 py-2 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold rounded-control text-xs sm:text-sm transition-colors min-h-touch inline-flex items-center gap-1.5"
+                        className="btn btn-secondary btn-sm text-danger-ink"
                       >
                         <Trash size={16} /> Rejeitar
                       </button>
@@ -633,23 +615,31 @@ export function AprovacoesClient({
           )}
 
           {/* Modal de Ajuste de Voluntário */}
-          {adjustingAssignment && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200">
-              <div className="bg-surface rounded-surface border border-line max-w-md w-full p-6 shadow-2xl">
-                <h2 className="font-display font-semibold text-lg text-ink mb-1">Ajustar Escala Preliminar</h2>
-                <p className="text-xs text-ink-muted mb-4">
-                  Substitua o voluntário sugerido (<strong>{adjustingAssignment.userName}</strong>) para a vaga de <strong>{adjustingAssignment.functionName || adjustingAssignment.slotTitle}</strong> no culto <em>{adjustingAssignment.programTitle}</em>.
+          <Modal
+            isOpen={!!adjustingAssignment}
+            onClose={() => {
+              setAdjustingAssignment(null);
+              setNewVolunteerId('');
+            }}
+            title="Ajustar Escala Preliminar"
+            maxWidthClass="max-w-md"
+          >
+            {adjustingAssignment && (
+              <>
+                <p className="meta-text">
+                  Substitua o voluntário sugerido (<strong className="font-semibold text-ink">{adjustingAssignment.userName}</strong>) para a vaga de <strong className="font-semibold text-ink">{adjustingAssignment.functionName || adjustingAssignment.slotTitle}</strong> no culto <em>{adjustingAssignment.programTitle}</em>.
                 </p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted mb-1">
+                    <label htmlFor="ajustar-voluntario" className="field-label">
                       Selecione o Novo Voluntário do Departamento *
                     </label>
                     <select
+                      id="ajustar-voluntario"
                       value={newVolunteerId}
                       onChange={(e) => setNewVolunteerId(e.target.value)}
-                      className="w-full px-3 py-2 bg-surface border border-line rounded-control text-sm text-ink font-medium"
+                      className="input"
                     >
                       <option value="">Selecione um voluntário...</option>
                       {eligibleVolunteersForAdjustment.map((v) => (
@@ -660,14 +650,14 @@ export function AprovacoesClient({
                     </select>
                   </div>
 
-                  <div className="flex items-center justify-end space-x-2 pt-4 border-t border-line">
+                  <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
                     <button
                       type="button"
                       onClick={() => {
                         setAdjustingAssignment(null);
                         setNewVolunteerId('');
                       }}
-                      className="px-4 py-2 border border-line text-ink-muted hover:text-ink text-xs font-semibold rounded-control min-h-touch"
+                      className="btn btn-secondary btn-sm"
                     >
                       Cancelar
                     </button>
@@ -675,16 +665,16 @@ export function AprovacoesClient({
                       type="button"
                       disabled={loading || !newVolunteerId}
                       onClick={handleAdjustAndApproveSchedule}
-                      className="px-4 py-2 bg-success text-white text-xs font-semibold rounded-control hover:bg-success/90 transition-colors shadow-sm disabled:opacity-50 min-h-touch inline-flex items-center gap-1.5"
+                      className="btn btn-primary btn-sm"
                     >
                       <Check size={16} weight="bold" />
                       {loading ? 'Salvando...' : 'Salvar & Aprovar Escala'}
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </>
+            )}
+          </Modal>
         </div>
       )}
     </div>

@@ -178,8 +178,8 @@ export default async function AprovacoesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-foreground">Central de Aprovações</h1>
-        <p className="text-sm text-foreground-muted mt-1">
+        <h1 className="page-title">Central de Aprovações</h1>
+        <p className="meta-text mt-1">
           Gerencie solicitações de novos cadastros e aprove ou ajuste escalas preliminares geradas pela liderança para seus departamentos.
         </p>
       </div>
