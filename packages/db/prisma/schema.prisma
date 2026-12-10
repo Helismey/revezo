@@ -1,12 +1,15 @@
 // Rascunho inicial. Ajustar e migrar na Fase 1.
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
 }
 
+// A URL de conexão não fica mais aqui (Prisma 7):
+// - CLI (migrate, db push): `datasource.url` em prisma.config.ts (DIRECT_URL, sem pool)
+// - app: adaptador @prisma/adapter-pg em src/client.ts (DATABASE_URL, com pool)
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")   // URL com pool (app)
-  directUrl = env("DIRECT_URL")     // URL direta (migrations)
+  provider = "postgresql"
 }
 
 enum GlobalRole {

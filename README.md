@@ -290,7 +290,7 @@ pnpm test:e2e
 
 ## Banco de dados
 
-O schema Prisma fica em `packages/db/prisma/schema.prisma`.
+O schema Prisma fica em `packages/db/prisma/schema.prisma` e a configuração do CLI (URL das migrations) em `packages/db/prisma.config.ts`. O client é gerado em `packages/db/src/generated` (`pnpm db:generate`, também executado no `postinstall` e no build) e não é versionado.
 
 ### Desenvolvimento local (Docker)
 
