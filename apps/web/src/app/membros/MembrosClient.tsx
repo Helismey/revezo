@@ -4,6 +4,7 @@ import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
 import { maskPhoneNumber, maskEmail } from '@revezo/domain';
+import { MagnifyingGlass } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import {
   DownloadSimple,
   UploadSimple,
@@ -583,14 +584,14 @@ export function MembrosClient({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">Equipe e Voluntários</h1>
+            <h1 className="page-title">Equipe e Voluntários</h1>
             {currentChurchName && (
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+              <span className="badge-soft">
                 {currentChurchName}
               </span>
             )}
           </div>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="mt-1 meta-text">
             Gestão de voluntários, equipes por departamento e importação/exportação.
           </p>
         </div>
@@ -599,7 +600,7 @@ export function MembrosClient({
           {(isAdmin || isPastor || isElder) && (
             <a
               href="/api/membros/exportar"
-              className="px-3.5 py-2 bg-surface text-ink border border-line font-medium rounded-control hover:bg-bg text-xs sm:text-sm min-h-touch inline-flex items-center justify-center transition"
+              className="btn btn-secondary btn-sm justify-center"
             >
               <DownloadSimple size={16} className="mr-1.5" /> Exportar CSV
             </a>
@@ -613,7 +614,7 @@ export function MembrosClient({
                 setImportSuccessResult(null);
                 setImportPreview(null);
               }}
-              className="px-3.5 py-2 bg-surface text-ink border border-line font-medium rounded-control hover:bg-bg text-xs sm:text-sm min-h-touch inline-flex items-center justify-center transition"
+              className="btn btn-secondary btn-sm justify-center"
             >
               <UploadSimple size={16} className="mr-1.5" /> Importar Planilha
             </button>
@@ -623,7 +624,7 @@ export function MembrosClient({
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 bg-primary text-white font-semibold rounded-control hover:opacity-95 text-xs sm:text-sm min-h-touch inline-flex items-center justify-center shadow-sm transition"
+              className="btn btn-primary btn-sm justify-center"
             >
               <Plus size={16} className="mr-1.5" /> Novo Voluntário
             </button>
@@ -632,15 +633,21 @@ export function MembrosClient({
       </div>
 
       {/* Barra de Busca e Filtros */}
-      <div className="bg-surface rounded-surface border border-line p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
+      <div className="space-y-3">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1">
+            <MagnifyingGlass
+              size={20}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+            />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por nome, e-mail, departamento ou função..."
-              className="w-full px-3.5 py-2.5 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              aria-label="Buscar voluntários"
+              className="input rounded-full pl-12 pr-5"
             />
           </div>
 
@@ -648,7 +655,8 @@ export function MembrosClient({
             <select
               value={selectedDeptFilter}
               onChange={(e) => setSelectedDeptFilter(e.target.value)}
-              className="px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink min-h-touch"
+              aria-label="Filtrar por departamento"
+              className="input w-auto rounded-full px-5"
             >
               <option value="ALL">Todos os Departamentos</option>
               {departments.map((dept) => (
@@ -661,7 +669,8 @@ export function MembrosClient({
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value as any)}
-              className="px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink min-h-touch"
+              aria-label="Filtrar por situação"
+              className="input w-auto rounded-full px-5"
             >
               <option value="ALL">Todos os Status</option>
               <option value="ACTIVE">Apenas Ativos</option>
@@ -669,12 +678,12 @@ export function MembrosClient({
               <option value="INACTIVE">Apenas Inativos</option>
             </select>
 
-            <label className="inline-flex items-center space-x-2 text-xs sm:text-sm text-ink-muted cursor-pointer px-2 py-1 select-none">
+            <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-muted cursor-pointer px-2 select-none">
               <input
                 type="checkbox"
                 checked={filterMinorsOnly}
                 onChange={(e) => setFilterMinorsOnly(e.target.checked)}
-                className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
               />
               <span>Menores de 18 anos</span>
             </label>
@@ -683,9 +692,9 @@ export function MembrosClient({
       </div>
 
       {/* Lista de Voluntários */}
-      <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden shadow-sm">
+      <div className="card divide-y divide-line overflow-hidden">
         {filteredMembers.length === 0 ? (
-          <div className="p-8 text-center text-ink-muted text-sm">
+          <div className="p-8 text-center meta-text">
             Nenhum voluntário encontrado com os filtros aplicados.
           </div>
         ) : (
@@ -699,10 +708,10 @@ export function MembrosClient({
             return (
               <div
                 key={member.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-bg/40 transition"
+                className="min-h-[56px] p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-soft transition-colors"
               >
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-base overflow-hidden border border-line shrink-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-surface-strong text-ink flex items-center justify-center font-medium text-base overflow-hidden shrink-0">
                     {member.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -716,34 +725,34 @@ export function MembrosClient({
                   </div>
                   <div>
                     <div className="flex items-center space-x-2 flex-wrap">
-                      <h3 className="font-semibold text-ink text-base">{member.name}</h3>
+                      <h3 className="font-medium text-ink text-base">{member.name}</h3>
                       {member.globalRole === 'ADMIN_MASTER' && (
-                        <span className="text-xs font-medium bg-danger-soft text-danger-ink px-2 py-0.5 rounded-control border border-danger/20 inline-flex items-center gap-1">
+                        <span className="badge-soft bg-danger-soft text-danger-ink inline-flex">
                           <Crown size={12} /> Admin Master
                         </span>
                       )}
                       {member.globalRole === 'PASTOR' && (
-                        <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
+                        <span className="badge-soft inline-flex">
                           <Cross size={12} /> Pastor Master
                         </span>
                       )}
                       {member.globalRole === 'ELDER' && (
-                        <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-control border border-primary/20 inline-flex items-center gap-1">
+                        <span className="badge-soft inline-flex">
                           <Church size={12} /> Ancião
                         </span>
                       )}
                       {member.status === 'PENDING' && (
-                        <span className="text-xs font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20">
+                        <span className="badge-soft bg-warning-soft text-warning-ink">
                           Pendente
                         </span>
                       )}
                       {member.status === 'INACTIVE' && (
-                        <span className="text-xs font-medium bg-line/40 text-ink-muted px-2 py-0.5 rounded-control border border-line">
+                        <span className="badge-soft">
                           Inativo
                         </span>
                       )}
                       {member.isMinor && (
-                        <span className="text-xs font-medium bg-info-soft text-info px-2 py-0.5 rounded-control border border-info/20">
+                        <span className="badge-soft">
                           Menor de 18 anos
                         </span>
                       )}
@@ -751,12 +760,12 @@ export function MembrosClient({
 
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {member.memberships.length === 0 ? (
-                        <span className="text-xs text-ink-muted italic">Sem departamento associado</span>
+                        <span className="italic meta-text">Sem departamento associado</span>
                       ) : (
                         member.memberships.map((m) => (
                           <span
                             key={m.id}
-                            className="text-xs bg-bg px-2 py-0.5 rounded-control text-ink-muted font-medium border border-line inline-flex items-center gap-1"
+                            className="badge-soft inline-flex"
                           >
                             {m.role === 'MANAGER' && (
                               <span title="Gestor do Departamento">
@@ -772,7 +781,7 @@ export function MembrosClient({
                     </div>
 
                     {member.isMinor && member.guardianName && canViewContacts && (
-                      <p className="text-xs text-ink-muted mt-1">
+                      <p className="mt-1 meta-text">
                         Responsável: <span className="font-medium text-ink">{member.guardianName}</span>
                         {member.guardianPhone && ` (${member.guardianPhone})`}
                       </p>
@@ -781,18 +790,18 @@ export function MembrosClient({
                 </div>
 
                 {/* Informações de contato (Proteção LGPD) e Ações */}
-                <div className="text-xs text-ink-muted sm:text-right space-y-1.5 shrink-0">
+                <div className="sm:text-right space-y-1.5 shrink-0 meta-text">
                   {canViewContacts ? (
                     <>
                       <p className="font-medium text-ink">{member.phonePrimary || 'Sem telefone'}</p>
                       <p>{member.email}</p>
                       {member.whatsapp && member.whatsapp !== member.phonePrimary && (
-                        <p className="text-xs">WhatsApp: {member.whatsapp}</p>
+                        <p className="text-sm">WhatsApp: {member.whatsapp}</p>
                       )}
                     </>
                   ) : (
                     <>
-                      <p className="italic text-ink-muted text-xs">Contatos protegidos (apenas gestores)</p>
+                      <p className="italic meta-text">Contatos protegidos (apenas gestores)</p>
                       <p>{maskEmail(member.email)} • {maskPhoneNumber(member.phonePrimary)}</p>
                     </>
                   )}
@@ -802,7 +811,7 @@ export function MembrosClient({
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(member)}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-control bg-surface hover:bg-bg border border-line text-ink transition flex items-center gap-1.5 shadow-subtle min-h-touch"
+                        className="btn btn-secondary btn-sm"
                         title="Editar dados cadastrais, cargos e departamentos"
                       >
                         <PencilSimple size={14} /> Editar
@@ -814,7 +823,7 @@ export function MembrosClient({
                         type="button"
                         disabled={loading}
                         onClick={() => handleAssignElder(member.id, member.name)}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-control bg-primary/10 text-primary hover:bg-primary/20 transition flex items-center gap-1.5 border border-primary/20 min-h-touch"
+                        className="btn btn-secondary btn-sm"
                         title="Vincular voluntário como Ancião desta congregação"
                       >
                         <Church size={14} /> Tornar Ancião
@@ -834,11 +843,11 @@ export function MembrosClient({
           role="dialog"
           aria-modal="true"
           aria-label="Novo Voluntário"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="scrim overflow-y-auto"
         >
-          <div className="bg-surface rounded-surface border border-line max-w-lg w-full p-6 space-y-5 shadow-xl my-8">
+          <div className="menu-panel max-w-lg w-full p-6 space-y-5 my-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold font-display text-ink">Novo Voluntário</h2>
+              <h2 className="section-title">Novo Voluntário</h2>
               <button
                 type="button"
                 onClick={() => {
@@ -853,7 +862,7 @@ export function MembrosClient({
 
             <form onSubmit={handleCreateMember} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="field-label">
                   Nome Completo *
                 </label>
                 <input
@@ -862,12 +871,12 @@ export function MembrosClient({
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
                   placeholder="ex: João da Silva"
-                  className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="input"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="field-label">
                   E-mail *
                 </label>
                 <input
@@ -876,13 +885,13 @@ export function MembrosClient({
                   value={createEmail}
                   onChange={(e) => setCreateEmail(e.target.value)}
                   placeholder="joao@exemplo.com"
-                  className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="input"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     Telefone Principal (+55...)
                   </label>
                   <input
@@ -890,12 +899,12 @@ export function MembrosClient({
                     value={createPhone}
                     onChange={(e) => setCreatePhone(e.target.value)}
                     placeholder="+5511999998888"
-                    className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="input"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     WhatsApp (opcional)
                   </label>
                   <input
@@ -903,13 +912,13 @@ export function MembrosClient({
                     value={createWhatsapp}
                     onChange={(e) => setCreateWhatsapp(e.target.value)}
                     placeholder="+5511999998888"
-                    className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="input"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="field-label">
                   Departamento Inicial
                 </label>
                 <select
@@ -918,7 +927,7 @@ export function MembrosClient({
                     setCreateDeptId(e.target.value);
                     setCreateFunctionIds([]);
                   }}
-                  className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="input"
                 >
                   <option value="">Nenhum departamento (geral)</option>
                   {assignableDepartments.map((dept) => (
@@ -931,12 +940,12 @@ export function MembrosClient({
 
               {createDeptId && currentDeptFunctions.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                  <label className="field-label">
                     Funções no Departamento
                   </label>
-                  <div className="grid grid-cols-2 gap-2 bg-bg p-3 rounded-control border border-line max-h-36 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-2 p-3 max-h-36 overflow-y-auto panel-soft">
                     {currentDeptFunctions.map((func) => (
-                      <label key={func.id} className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                      <label key={func.id} className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                         <input
                           type="checkbox"
                           checked={createFunctionIds.includes(func.id)}
@@ -947,7 +956,7 @@ export function MembrosClient({
                               setCreateFunctionIds(createFunctionIds.filter((id) => id !== func.id));
                             }
                           }}
-                          className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                         />
                         <span>{func.name}</span>
                       </label>
@@ -957,21 +966,21 @@ export function MembrosClient({
               )}
 
               {/* Proteção LGPD: Voluntário Menor de Idade */}
-              <div className="bg-bg/60 p-3.5 rounded-control border border-line space-y-3">
+              <div className="p-3.5 space-y-3 panel-soft">
                 <label className="flex items-center space-x-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={createIsMinor}
                     onChange={(e) => setCreateIsMinor(e.target.checked)}
-                    className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                    className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                   />
-                  <span className="text-xs sm:text-sm font-semibold text-ink">
+                  <span className="text-sm font-semibold text-ink">
                     Voluntário menor de 18 anos
                   </span>
                 </label>
 
                 {createIsMinor && (
-                  <div className="space-y-3 pt-2 border-t border-line text-xs">
+                  <div className="space-y-3 pt-2 border-t border-line text-sm">
                     <p className="text-ink-muted">
                       Em conformidade com a LGPD, o cadastro de voluntários menores de idade requer o registro dos dados de contato do responsável legal.
                     </p>
@@ -986,7 +995,7 @@ export function MembrosClient({
                         value={createGuardianName}
                         onChange={(e) => setCreateGuardianName(e.target.value)}
                         placeholder="Nome do pai, mãe ou responsável legal"
-                        className="w-full px-3 py-2 rounded-control border border-line bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        className="input"
                       />
                     </div>
 
@@ -1000,7 +1009,7 @@ export function MembrosClient({
                         value={createGuardianPhone}
                         onChange={(e) => setCreateGuardianPhone(e.target.value)}
                         placeholder="+5511999998888"
-                        className="w-full px-3 py-2 rounded-control border border-line bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        className="input"
                       />
                     </div>
                   </div>
@@ -1008,29 +1017,29 @@ export function MembrosClient({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1">
+                <label className="field-label">
                   Status Inicial
                 </label>
                 <div className="flex gap-4">
-                  <label className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                  <label className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                     <input
                       type="radio"
                       name="createStatus"
                       value="ACTIVE"
                       checked={createStatus === 'ACTIVE'}
                       onChange={() => setCreateStatus('ACTIVE')}
-                      className="text-primary focus:ring-primary"
+                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     />
                     <span>Ativo (Pronto para escalas)</span>
                   </label>
-                  <label className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                  <label className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                     <input
                       type="radio"
                       name="createStatus"
                       value="PENDING"
                       checked={createStatus === 'PENDING'}
                       onChange={() => setCreateStatus('PENDING')}
-                      className="text-primary focus:ring-primary"
+                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     />
                     <span>Pendente de Aprovação</span>
                   </label>
@@ -1044,14 +1053,14 @@ export function MembrosClient({
                     setShowCreateModal(false);
                     resetCreateForm();
                   }}
-                  className="px-4 py-2 border border-line text-ink rounded-control hover:bg-bg text-sm font-medium"
+                  className="btn btn-secondary btn-sm"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 bg-primary text-white rounded-control hover:opacity-95 text-sm font-semibold disabled:opacity-50"
+                  className="btn btn-primary btn-sm"
                 >
                   {loading ? 'Salvando...' : 'Cadastrar Voluntário'}
                 </button>
@@ -1067,11 +1076,11 @@ export function MembrosClient({
           role="dialog"
           aria-modal="true"
           aria-label="Importar Voluntários por Planilha"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="scrim overflow-y-auto"
         >
-          <div className="bg-surface rounded-surface border border-line max-w-2xl w-full p-6 space-y-5 shadow-xl my-8">
+          <div className="menu-panel max-w-2xl w-full p-6 space-y-5 my-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold font-display text-ink">Importar Voluntários por Planilha</h2>
+              <h2 className="section-title">Importar Voluntários por Planilha</h2>
               <button
                 type="button"
                 onClick={closeImportModal}
@@ -1088,12 +1097,12 @@ export function MembrosClient({
                   <Check size={24} />
                 </div>
                 <h3 className="text-lg font-semibold text-ink">Importação finalizada</h3>
-                <div className="text-sm text-ink-muted space-y-1">
+                <div className="space-y-1 meta-text">
                   <p><strong>{importSuccessResult.created}</strong> novo(s) voluntário(s) cadastrado(s).</p>
                   <p><strong>{importSuccessResult.updated}</strong> voluntário(s) atualizado(s).</p>
                   <p><strong>{importSuccessResult.skipped}</strong> registro(s) mantido(s) sem alterações.</p>
                   {importSuccessResult.errors.length > 0 && (
-                    <p className="text-amber-600">
+                    <p className="text-warning-ink">
                       {importSuccessResult.errors.length} erro(s) encontrados durante a gravação.
                     </p>
                   )}
@@ -1102,7 +1111,7 @@ export function MembrosClient({
                 <button
                   type="button"
                   onClick={closeImportModal}
-                  className="px-5 py-2.5 bg-primary text-white rounded-control font-semibold text-sm hover:opacity-95 transition min-h-touch"
+                  className="btn btn-primary btn-sm"
                 >
                   Fechar
                 </button>
@@ -1110,7 +1119,7 @@ export function MembrosClient({
             ) : !importPreview ? (
               /* Passo 1: Seleção de Arquivo */
               <form onSubmit={handlePreviewImport} className="space-y-4">
-                <div className="border-2 border-dashed border-line hover:border-primary rounded-surface p-6 text-center transition">
+                <div className="border-2 border-dashed border-line hover:border-primary rounded-surface p-6 text-center transition-colors">
                   <input
                     type="file"
                     id="spreadsheetFile"
@@ -1119,17 +1128,17 @@ export function MembrosClient({
                     className="hidden"
                   />
                   <label htmlFor="spreadsheetFile" className="cursor-pointer block space-y-2">
-                    <ChartBar size={36} className="text-primary mx-auto mb-1" />
+                    <ChartBar size={36} className="text-ink-muted mx-auto mb-1" />
                     <span className="text-sm font-medium text-ink block">
                       {importFile ? importFile.name : 'Clique para selecionar ou arraste o arquivo CSV ou Excel'}
                     </span>
-                    <span className="text-xs text-ink-muted block">
+                    <span className="block meta-text">
                       Formatos aceitos: .csv ou .xlsx (máximo 5 MB e 1000 linhas)
                     </span>
                   </label>
                 </div>
 
-                <div className="bg-bg/60 p-4 rounded-control border border-line text-xs text-ink-muted space-y-1.5">
+                <div className="p-4 text-sm text-ink-muted space-y-1.5 panel-soft">
                   <p className="font-semibold text-ink">Colunas aceitas na planilha:</p>
                   <p>• <strong>Nome</strong>: Nome completo do voluntário (obrigatório)</p>
                   <p>• <strong>E-mail</strong>: E-mail para contato e login (obrigatório)</p>
@@ -1142,14 +1151,14 @@ export function MembrosClient({
                   <button
                     type="button"
                     onClick={closeImportModal}
-                    className="px-4 py-2 border border-line text-ink rounded-control hover:bg-bg text-sm font-medium"
+                    className="btn btn-secondary btn-sm"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={!importFile || loading}
-                    className="px-4 py-2 bg-primary text-white rounded-control hover:opacity-95 text-sm font-semibold disabled:opacity-50"
+                    className="btn btn-primary btn-sm"
                   >
                     {loading ? 'Analisando arquivo...' : 'Analisar e Ver Prévia'}
                   </button>
@@ -1159,25 +1168,25 @@ export function MembrosClient({
               /* Passo 2: Prévia e Validação */
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                  <div className="bg-bg p-3 rounded-control border border-line">
-                    <span className="text-xs text-ink-muted block">Total de Linhas</span>
+                  <div className="p-3 panel-soft">
+                    <span className="block meta-text">Total de Linhas</span>
                     <span className="text-lg font-semibold text-ink">{importPreview.totalRows}</span>
                   </div>
-                  <div className="bg-green-500/10 p-3 rounded-control border border-green-500/20">
-                    <span className="text-xs text-green-700 dark:text-green-300 block">Válidas</span>
-                    <span className="text-lg font-semibold text-green-700 dark:text-green-300">
+                  <div className="bg-success-soft p-3 rounded-surface border border-success/20">
+                    <span className="text-sm text-success-ink block">Válidas</span>
+                    <span className="text-lg font-semibold text-success-ink">
                       {importPreview.validCount}
                     </span>
                   </div>
-                  <div className="bg-amber-500/10 p-3 rounded-control border border-amber-500/20">
-                    <span className="text-xs text-amber-700 dark:text-amber-300 block">Já Cadastrados</span>
-                    <span className="text-lg font-semibold text-amber-700 dark:text-amber-300">
+                  <div className="bg-warning-soft p-3 rounded-surface border border-warning/30">
+                    <span className="text-sm text-warning-ink block">Já Cadastrados</span>
+                    <span className="text-lg font-semibold text-warning-ink">
                       {importPreview.duplicateCount}
                     </span>
                   </div>
-                  <div className="bg-red-500/10 p-3 rounded-control border border-red-500/20">
-                    <span className="text-xs text-red-700 dark:text-red-300 block">Inválidas</span>
-                    <span className="text-lg font-semibold text-red-700 dark:text-red-300">
+                  <div className="bg-danger-soft p-3 rounded-surface border border-danger/20">
+                    <span className="text-sm text-danger-ink block">Inválidas</span>
+                    <span className="text-lg font-semibold text-danger-ink">
                       {importPreview.invalidCount}
                     </span>
                   </div>
@@ -1185,7 +1194,7 @@ export function MembrosClient({
 
                 {/* Avisos de linhas com erro */}
                 {importPreview.invalidCount > 0 && (
-                  <div className="bg-red-500/10 border border-red-500/20 p-3 rounded-control text-xs text-red-700 dark:text-red-300 max-h-28 overflow-y-auto space-y-1">
+                  <div className="bg-danger-soft border border-danger/20 p-3 rounded-control text-sm text-danger-ink max-h-28 overflow-y-auto space-y-1">
                     <p className="font-semibold">Linhas com erro que serão ignoradas:</p>
                     {importPreview.invalidRows.map((inv) => (
                       <p key={inv.index}>
@@ -1196,7 +1205,7 @@ export function MembrosClient({
                 )}
 
                 {/* Opções de Importação */}
-                <div className="bg-bg p-3.5 rounded-control border border-line space-y-2 text-xs">
+                <div className="p-3.5 space-y-2 text-sm panel-soft">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <label className="font-semibold text-ink">Status dos novos voluntários:</label>
                     <div className="flex gap-3">
@@ -1207,7 +1216,7 @@ export function MembrosClient({
                           value="ACTIVE"
                           checked={importDefaultStatus === 'ACTIVE'}
                           onChange={() => setImportDefaultStatus('ACTIVE')}
-                          className="text-primary focus:ring-primary"
+                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         />
                         <span className="text-ink">Ativo</span>
                       </label>
@@ -1218,7 +1227,7 @@ export function MembrosClient({
                           value="PENDING"
                           checked={importDefaultStatus === 'PENDING'}
                           onChange={() => setImportDefaultStatus('PENDING')}
-                          className="text-primary focus:ring-primary"
+                          className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                         />
                         <span className="text-ink">Pendente</span>
                       </label>
@@ -1231,7 +1240,7 @@ export function MembrosClient({
                         type="checkbox"
                         checked={importUpdateExisting}
                         onChange={(e) => setImportUpdateExisting(e.target.checked)}
-                        className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                       />
                       <span className="text-ink">
                         Atualizar dados dos {importPreview.duplicateCount} voluntários já existentes (telefone, WhatsApp, etc.)
@@ -1242,8 +1251,8 @@ export function MembrosClient({
 
                 {/* Tabela de Amostra das Linhas Válidas */}
                 <div className="border border-line rounded-control overflow-hidden max-h-48 overflow-y-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-bg border-b border-line text-ink-muted">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-surface-soft border-b border-line text-ink-muted">
                       <tr>
                         <th className="p-2">Nome</th>
                         <th className="p-2">E-mail</th>
@@ -1253,11 +1262,11 @@ export function MembrosClient({
                     </thead>
                     <tbody className="divide-y divide-line">
                       {importPreview.validRows.slice(0, 10).map((row, idx) => (
-                        <tr key={idx} className="hover:bg-bg/40">
+                        <tr key={idx} className="hover:bg-surface-soft">
                           <td className="p-2 font-medium text-ink">
                             {row.name}
                             {row.isMinor && (
-                              <span className="ml-1 text-xs text-blue-600 bg-blue-50 px-1 py-0.5 rounded">
+                              <span className="badge-soft">
                                 Menor
                               </span>
                             )}
@@ -1269,9 +1278,9 @@ export function MembrosClient({
                           </td>
                           <td className="p-2 text-right">
                             {row.isExisting ? (
-                              <span className="text-amber-600 font-medium">Existente</span>
+                              <span className="text-warning-ink font-medium">Existente</span>
                             ) : (
-                              <span className="text-green-600 font-medium">Novo</span>
+                              <span className="text-success-ink font-medium">Novo</span>
                             )}
                           </td>
                         </tr>
@@ -1284,7 +1293,7 @@ export function MembrosClient({
                   <button
                     type="button"
                     onClick={() => setImportPreview(null)}
-                    className="px-3 py-1.5 border border-line text-ink rounded-control hover:bg-bg text-xs font-medium inline-flex items-center min-h-touch"
+                    className="btn btn-secondary btn-sm"
                   >
                     <CaretLeft size={14} className="mr-1" /> Trocar Arquivo
                   </button>
@@ -1293,7 +1302,7 @@ export function MembrosClient({
                     <button
                       type="button"
                       onClick={closeImportModal}
-                      className="px-3.5 py-2 border border-line text-ink rounded-control hover:bg-bg text-xs font-medium min-h-touch"
+                      className="btn btn-secondary btn-sm"
                     >
                       Cancelar
                     </button>
@@ -1301,7 +1310,7 @@ export function MembrosClient({
                       type="button"
                       disabled={loading || importPreview.validCount === 0}
                       onClick={handleConfirmImport}
-                      className="px-4 py-2 bg-primary text-white rounded-control hover:opacity-95 text-xs font-semibold disabled:opacity-50 min-h-touch"
+                      className="btn btn-primary btn-sm"
                     >
                       {loading
                         ? 'Gravando no banco...'
@@ -1321,13 +1330,13 @@ export function MembrosClient({
           role="dialog"
           aria-modal="true"
           aria-label={`Editar voluntário ${editingMember.name}`}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="scrim overflow-y-auto"
         >
-          <div className="bg-surface rounded-surface border border-line max-w-2xl w-full p-6 space-y-5 shadow-xl my-8">
+          <div className="menu-panel max-w-2xl w-full p-6 space-y-5 my-8">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-base overflow-hidden border border-line shrink-0">
+                <div className="w-10 h-10 rounded-full bg-surface-strong text-ink flex items-center justify-center font-semibold text-base overflow-hidden shrink-0">
                   {editingMember.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={editingMember.photoUrl} alt={editingMember.name} className="w-full h-full object-cover" />
@@ -1336,10 +1345,10 @@ export function MembrosClient({
                   )}
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-xl font-semibold font-display text-ink flex items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink flex items-center gap-2">
                     Editar: {editingMember.name}
                   </h2>
-                  <p className="text-xs text-ink-muted">Gestão cadastral, cargos eclesiásticos e vínculos departamentais</p>
+                  <p className="meta-text">Gestão cadastral, cargos eclesiásticos e vínculos departamentais</p>
                 </div>
               </div>
               <button
@@ -1356,26 +1365,18 @@ export function MembrosClient({
               <button
                 type="button"
                 onClick={() => setEditTab('pessoal')}
-                className={`px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 transition -mb-px inline-flex items-center gap-1.5 ${
-                  editTab === 'pessoal'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-ink-muted hover:text-ink'
-                }`}
+                className="tab" aria-current={editTab === 'pessoal' ? 'page' : undefined}
               >
                 <UserCircle size={16} /> Dados Pessoais & Eclesiásticos
               </button>
               <button
                 type="button"
                 onClick={() => setEditTab('departamentos')}
-                className={`px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 transition -mb-px flex items-center gap-1.5 ${
-                  editTab === 'departamentos'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-ink-muted hover:text-ink'
-                }`}
+                className="tab" aria-current={editTab === 'departamentos' ? 'page' : undefined}
               >
                 <Church size={16} />
                 <span>Cargos e Departamentos Vinculados</span>
-                <span className="text-xs px-1.5 py-0.5 rounded-control bg-bg border border-line text-ink">
+                <span className="badge-count bg-surface-strong text-ink">
                   {editingMember.memberships.length}
                 </span>
               </button>
@@ -1386,7 +1387,7 @@ export function MembrosClient({
               <form onSubmit={handleSaveEdit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
+                    <label className="field-label">
                       Nome Completo *
                     </label>
                     <input
@@ -1394,12 +1395,12 @@ export function MembrosClient({
                       required
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="input"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
+                    <label className="field-label">
                       E-mail *
                     </label>
                     <input
@@ -1407,14 +1408,14 @@ export function MembrosClient({
                       required
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="input"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
+                    <label className="field-label">
                       Telefone Principal
                     </label>
                     <input
@@ -1422,12 +1423,12 @@ export function MembrosClient({
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+5511999998888"
-                      className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="input"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
+                    <label className="field-label">
                       WhatsApp
                     </label>
                     <input
@@ -1435,68 +1436,68 @@ export function MembrosClient({
                       value={editWhatsapp}
                       onChange={(e) => setEditWhatsapp(e.target.value)}
                       placeholder="+5511999998888"
-                      className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="input"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-ink mb-1">
+                    <label className="field-label">
                       Data de Nascimento
                     </label>
                     <input
                       type="date"
                       value={editBirthDate}
                       onChange={(e) => setEditBirthDate(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="input"
                     />
                   </div>
                 </div>
 
                 {/* Status do Membro */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                  <label className="field-label">
                     Status da Conta
                   </label>
-                  <div className="flex flex-wrap gap-4 bg-bg p-3 rounded-control border border-line">
-                    <label className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                  <div className="flex flex-wrap gap-4 p-3 panel-soft">
+                    <label className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                       <input
                         type="radio"
                         name="editStatus"
                         value="ACTIVE"
                         checked={editStatus === 'ACTIVE'}
                         onChange={() => setEditStatus('ACTIVE')}
-                        className="text-primary focus:ring-primary"
+                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
-                      <span className="font-medium text-green-700 dark:text-green-300">Ativo</span>
+                      <span className="font-medium text-success-ink">Ativo</span>
                     </label>
-                    <label className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                    <label className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                       <input
                         type="radio"
                         name="editStatus"
                         value="PENDING"
                         checked={editStatus === 'PENDING'}
                         onChange={() => setEditStatus('PENDING')}
-                        className="text-primary focus:ring-primary"
+                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
-                      <span className="font-medium text-amber-700 dark:text-amber-300">Pendente</span>
+                      <span className="font-medium text-warning-ink">Pendente</span>
                     </label>
-                    <label className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                    <label className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                       <input
                         type="radio"
                         name="editStatus"
                         value="INACTIVE"
                         checked={editStatus === 'INACTIVE'}
                         onChange={() => setEditStatus('INACTIVE')}
-                        className="text-primary focus:ring-primary"
+                        className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                       />
-                      <span className="font-medium text-zinc-600 dark:text-zinc-400">Inativo (Desativar sem excluir histórico)</span>
+                      <span className="font-medium text-ink-muted">Inativo (Desativar sem excluir histórico)</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Cargo Eclesiástico / Papel Global com Regras Hierárquicas */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">
+                  <label className="field-label">
                     Cargo Eclesiástico / Nível de Acesso
                   </label>
                   {(isAdmin || isPastor) ? (
@@ -1504,21 +1505,21 @@ export function MembrosClient({
                       <select
                         value={editGlobalRole}
                         onChange={(e) => setEditGlobalRole(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 min-h-touch"
+                        className="input"
                       >
                         <option value="USER">Voluntário (Acesso padrão)</option>
                         <option value="ELDER">Ancião</option>
                         <option value="PASTOR">Pastor</option>
                         {isAdmin && <option value="ADMIN_MASTER">Administrador Master</option>}
                       </select>
-                      <p className="text-xs text-ink-muted">
+                      <p className="meta-text">
                         {isAdmin
                           ? 'Como Administrador Master, você pode atribuir qualquer cargo no sistema.'
                           : 'Como Pastor, você pode definir qualquer cargo do seu nível para baixo (inclusive nomear outro Pastor, Ancião ou Voluntário).'}
                       </p>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between p-3 bg-bg rounded-control border border-line text-xs">
+                    <div className="flex items-center justify-between p-3 text-sm panel-soft">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-ink">Cargo Atual:</span>
                         <span className="font-medium text-ink inline-flex items-center gap-1.5">
@@ -1529,12 +1530,12 @@ export function MembrosClient({
                           )}
                           {editGlobalRole === 'PASTOR' && (
                             <>
-                              <Cross size={14} className="text-primary" /> Pastor
+                              <Cross size={14} className="text-ink-muted" /> Pastor
                             </>
                           )}
                           {editGlobalRole === 'ELDER' && (
                             <>
-                              <Church size={14} className="text-primary" /> Ancião
+                              <Church size={14} className="text-ink-muted" /> Ancião
                             </>
                           )}
                           {editGlobalRole === 'USER' && (
@@ -1544,7 +1545,7 @@ export function MembrosClient({
                           )}
                         </span>
                       </div>
-                      <span className="text-xs text-ink-muted italic">
+                      <span className="italic meta-text">
                         {isElder
                           ? 'Anciãos só podem atribuir cargos para níveis estritamente abaixo do seu (não podem nomear outros Anciãos).'
                           : 'Apenas Pastores ou Administradores podem alterar cargos globais.'}
@@ -1554,21 +1555,21 @@ export function MembrosClient({
                 </div>
 
                 {/* Menor de Idade (LGPD) */}
-                <div className="bg-bg/60 p-3.5 rounded-control border border-line space-y-3">
+                <div className="p-3.5 space-y-3 panel-soft">
                   <label className="flex items-center space-x-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={editIsMinor}
                       onChange={(e) => setEditIsMinor(e.target.checked)}
-                      className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                      className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                     />
-                    <span className="text-xs sm:text-sm font-semibold text-ink">
+                    <span className="text-sm font-semibold text-ink">
                       Voluntário menor de 18 anos
                     </span>
                   </label>
 
                   {editIsMinor && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line text-sm">
                       <div>
                         <label className="block font-semibold text-ink mb-1">
                           Nome do Responsável Legal *
@@ -1579,7 +1580,7 @@ export function MembrosClient({
                           value={editGuardianName}
                           onChange={(e) => setEditGuardianName(e.target.value)}
                           placeholder="Nome do responsável"
-                          className="w-full px-3 py-2 rounded-control border border-line bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          className="input"
                         />
                       </div>
                       <div>
@@ -1592,7 +1593,7 @@ export function MembrosClient({
                           value={editGuardianPhone}
                           onChange={(e) => setEditGuardianPhone(e.target.value)}
                           placeholder="+5511999998888"
-                          className="w-full px-3 py-2 rounded-control border border-line bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          className="input"
                         />
                       </div>
                     </div>
@@ -1601,7 +1602,7 @@ export function MembrosClient({
 
                 {/* Observações Internas */}
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1">
+                  <label className="field-label">
                     Observações Internas da Liderança
                   </label>
                   <textarea
@@ -1609,7 +1610,7 @@ export function MembrosClient({
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
                     placeholder="Anotações sobre disponibilidade, restrições ou observações pastorais..."
-                    className="w-full px-3 py-2 text-sm rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="input"
                   />
                 </div>
 
@@ -1617,14 +1618,14 @@ export function MembrosClient({
                   <button
                     type="button"
                     onClick={() => setEditingMember(null)}
-                    className="px-4 py-2 border border-line text-ink rounded-control hover:bg-bg text-sm font-medium"
+                    className="btn btn-secondary btn-sm"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-4 py-2 bg-primary text-white rounded-control hover:opacity-95 text-sm font-semibold disabled:opacity-50"
+                    className="btn btn-primary btn-sm"
                   >
                     {loading ? 'Salvando...' : 'Salvar Alterações'}
                   </button>
@@ -1635,8 +1636,8 @@ export function MembrosClient({
             {/* Tab 2: Cargos e Departamentos Vinculados */}
             {editTab === 'departamentos' && (
               <div className="space-y-5">
-                <div className="p-3 bg-primary/5 border border-primary/20 rounded-control text-xs text-ink space-y-1">
-                  <p className="font-semibold text-primary flex items-center gap-1.5">
+                <div className="p-3 text-sm text-ink space-y-1 panel-soft">
+                  <p className="font-semibold text-ink flex items-center gap-1.5">
                     <ArrowsClockwise size={16} /> Reprocessamento Autônomo de Escalas
                   </p>
                   <p className="text-ink-muted">
@@ -1646,12 +1647,12 @@ export function MembrosClient({
 
                 {/* Lista de Departamentos Atuais */}
                 <div className="space-y-3">
-                  <h3 className="text-xs font-semibold text-ink">
+                  <h3 className="text-sm font-semibold text-ink">
                     Departamentos Atuais ({editingMember.memberships.length})
                   </h3>
 
                   {editingMember.memberships.length === 0 ? (
-                    <div className="p-4 bg-bg rounded-control border border-line text-center text-xs text-ink-muted">
+                    <div className="p-4 text-center text-sm text-ink-muted panel-soft">
                       Este voluntário ainda não está vinculado a nenhum departamento.
                     </div>
                   ) : (
@@ -1666,34 +1667,34 @@ export function MembrosClient({
                         return (
                           <div
                             key={membership.id}
-                            className="p-3 bg-bg rounded-control border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 panel-soft"
                           >
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
                                 <h4 className="font-semibold text-sm text-ink">{membership.departmentName}</h4>
                                 {membership.role === 'MANAGER' ? (
-                                  <span className="text-xs font-medium bg-warning-soft text-warning-ink px-2 py-0.5 rounded-control border border-warning/20 inline-flex items-center gap-1">
+                                  <span className="badge-soft bg-warning-soft text-warning-ink inline-flex">
                                     <Crown size={12} /> Gestor / Líder
                                   </span>
                                 ) : (
-                                  <span className="text-xs font-medium bg-surface text-ink-muted px-2 py-0.5 rounded-control border border-line inline-flex items-center gap-1">
+                                  <span className="badge-soft inline-flex">
                                     <UserCircle size={12} /> Voluntário
                                   </span>
                                 )}
                               </div>
 
-                              <div className="flex flex-wrap gap-1 text-xs">
+                              <div className="flex flex-wrap gap-1 text-sm">
                                 {membership.functions.length > 0 ? (
                                   membership.functions.map((f) => (
                                     <span
                                       key={f.id}
-                                      className="px-2 py-0.5 rounded bg-surface border border-line text-ink-muted text-xs"
+                                      className="badge-soft"
                                     >
                                       {f.name}
                                     </span>
                                   ))
                                 ) : (
-                                  <span className="text-ink-muted italic text-xs">Nenhuma função específica vinculada</span>
+                                  <span className="italic meta-text">Nenhuma função específica vinculada</span>
                                 )}
                               </div>
                             </div>
@@ -1703,13 +1704,13 @@ export function MembrosClient({
                                 type="button"
                                 disabled={loading}
                                 onClick={() => handleUnlinkDepartment(membership.departmentId, membership.departmentName)}
-                                className="px-3 py-1.5 text-xs font-semibold rounded-control bg-danger-soft text-danger-ink hover:bg-danger/20 border border-danger/20 transition self-start sm:self-center inline-flex items-center gap-1.5 min-h-touch"
+                                className="btn btn-secondary btn-sm text-danger-ink border-danger self-start sm:self-center"
                                 title="Desvincular e reprocessar escalas futuras automaticamente"
                               >
                                 <Trash size={14} /> Desvincular
                               </button>
                             ) : (
-                              <span className="text-xs text-ink-muted italic self-start sm:self-center">
+                              <span className="italic self-start sm:self-center meta-text">
                                 Apenas gestor deste departamento
                               </span>
                             )}
@@ -1722,14 +1723,14 @@ export function MembrosClient({
 
                 {/* Adicionar a Novo Departamento */}
                 {availableDepartmentsToAdd.length > 0 && (
-                  <form onSubmit={handleAddDepartmentToMember} className="p-4 bg-surface rounded-control border border-line space-y-3">
-                    <h3 className="text-xs font-semibold text-ink flex items-center gap-1">
+                  <form onSubmit={handleAddDepartmentToMember} className="p-4 space-y-3 card">
+                    <h3 className="text-sm font-semibold text-ink flex items-center gap-1">
                       <Plus size={14} /> Vincular a Outro Departamento
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
+                        <label className="field-label">
                           Departamento
                         </label>
                         <select
@@ -1739,7 +1740,7 @@ export function MembrosClient({
                             setAddDeptFunctionIds([]);
                           }}
                           required
-                          className="w-full px-3 py-2 text-xs rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          className="input"
                         >
                           <option value="">Selecione um departamento...</option>
                           {availableDepartmentsToAdd.map((dept) => (
@@ -1751,13 +1752,13 @@ export function MembrosClient({
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
+                        <label className="field-label">
                           Papel no Departamento
                         </label>
                         <select
                           value={addDeptRole}
                           onChange={(e) => setAddDeptRole(e.target.value as 'MEMBER' | 'MANAGER')}
-                          className="w-full px-3 py-2 text-xs rounded-control border border-line bg-bg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          className="input"
                         >
                           <option value="MEMBER">Voluntário</option>
                           <option value="MANAGER">Gestor / Líder de Departamento</option>
@@ -1767,12 +1768,12 @@ export function MembrosClient({
 
                     {addDeptId && addDeptAvailableFunctions.length > 0 && (
                       <div>
-                        <label className="block text-xs font-semibold text-ink mb-1">
+                        <label className="field-label">
                           Funções no Departamento
                         </label>
-                        <div className="grid grid-cols-2 gap-2 bg-bg p-2.5 rounded-control border border-line max-h-32 overflow-y-auto">
+                        <div className="grid grid-cols-2 gap-2 p-2.5 max-h-32 overflow-y-auto panel-soft">
                           {addDeptAvailableFunctions.map((func) => (
-                            <label key={func.id} className="flex items-center space-x-2 text-xs text-ink cursor-pointer">
+                            <label key={func.id} className="flex items-center text-sm text-ink cursor-pointer gap-2 min-h-[44px]">
                               <input
                                 type="checkbox"
                                 checked={addDeptFunctionIds.includes(func.id)}
@@ -1783,7 +1784,7 @@ export function MembrosClient({
                                     setAddDeptFunctionIds(addDeptFunctionIds.filter((id) => id !== func.id));
                                   }
                                 }}
-                                className="rounded border-line text-primary focus:ring-primary h-4 w-4"
+                                className="h-5 w-5 accent-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-control"
                               />
                               <span>{func.name}</span>
                             </label>
@@ -1796,7 +1797,7 @@ export function MembrosClient({
                       <button
                         type="submit"
                         disabled={loading || !addDeptId}
-                        className="px-4 py-2 bg-primary text-white rounded-control hover:opacity-95 text-xs font-semibold disabled:opacity-50"
+                        className="btn btn-primary btn-sm"
                       >
                         {loading ? 'Vinculando...' : '+ Vincular ao Departamento'}
                       </button>
@@ -1808,7 +1809,7 @@ export function MembrosClient({
                   <button
                     type="button"
                     onClick={() => setEditingMember(null)}
-                    className="px-4 py-2 border border-line text-ink rounded-control hover:bg-bg text-sm font-medium"
+                    className="btn btn-secondary btn-sm"
                   >
                     Fechar
                   </button>

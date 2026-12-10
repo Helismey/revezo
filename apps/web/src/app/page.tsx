@@ -213,44 +213,42 @@ export default async function DashboardPage() {
     revalidatePath('/slots-abertos');
   }
 
+  const primeiroNome = session.name.split(' ')[0];
+
   return (
-    <div className="space-y-8">
-      {/* Saudação */}
+    <div className="space-y-12">
+      {/* Título de contexto */}
       <div>
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
-          Olá, {session.name.split(' ')[0]}!
-        </h1>
-        <p className="text-sm text-ink-muted mt-1">
+        <h1 className="page-title">Olá, {primeiroNome}</h1>
+        <p className="meta-text mt-1">
           Acompanhe suas escalas e participe dos ministérios.
         </p>
       </div>
 
-      {/* Cartão de Destaque: "Sua próxima escala" (Direção Visual da Igreja) */}
+      {/* Cartão principal: "Sua próxima escala" */}
       <section aria-labelledby="proxima-escala-heading">
         <h2 id="proxima-escala-heading" className="sr-only">Sua próxima escala</h2>
 
         {nextAssignment ? (
-          <div className="bg-surface rounded-surface border border-line p-6 shadow-sm">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <span className="inline-block px-2.5 py-1 text-xs font-semibold rounded-control bg-primary/10 text-primary mb-2">
-                  Próxima escala
-                </span>
-                <p className="font-display font-semibold text-xl sm:text-2xl text-ink leading-snug">
+          <div className="card p-6 sm:p-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-3">
+                <span className="badge-soft">Próxima escala</span>
+                <p className="text-2xl sm:text-3xl font-semibold text-ink leading-snug">
                   Você serve em{' '}
-                  <span className="text-primary">{nextAssignment.slot.department.name}</span> como{' '}
-                  <span className="text-ink">{nextAssignment.slot.function?.name || nextAssignment.slot.title}</span>.
+                  <span>{nextAssignment.slot.department.name}</span> como{' '}
+                  <span>{nextAssignment.slot.function?.name || nextAssignment.slot.title}</span>.
                 </p>
-                <div className="flex items-center space-x-3 text-sm text-ink-muted mt-2">
-                  <span className="font-semibold text-ink">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 meta-text">
+                  <span className="font-medium text-ink">
                     {new Date(nextAssignment.slot.startsAt).toLocaleDateString('pt-BR', {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
                     })}
                   </span>
-                  <span>•</span>
-                  <span>
+                  <span aria-hidden="true">•</span>
+                  <span className="tabular-nums">
                     {new Date(nextAssignment.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -265,20 +263,20 @@ export default async function DashboardPage() {
               </div>
 
               {/* Botões de Ação do Voluntário */}
-              <div className="flex items-center space-x-3 pt-2 md:pt-0">
+              <div className="flex flex-wrap items-center gap-3">
                 {nextAssignment.status === 'PENDING' ? (
                   <form action={confirmAction}>
                     <input type="hidden" name="assignmentId" value={nextAssignment.id} />
                     <ActionSubmitButton
                       pendingText="Confirmando..."
-                      className="px-5 py-2.5 bg-success text-white font-semibold rounded-control hover:opacity-95 text-sm min-h-touch active:scale-[0.98] transition-colors shadow-subtle flex items-center gap-1.5"
+                      className="btn btn-primary"
                     >
                       <Check size={16} /> Confirmar presença
                     </ActionSubmitButton>
                   </form>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-semibold bg-success-soft text-success-ink">
-                    <Check size={14} className="text-success" /> Presença confirmada
+                  <span className="badge-soft bg-success-soft text-success-ink">
+                    <Check size={14} /> Presença confirmada
                   </span>
                 )}
 
@@ -287,7 +285,7 @@ export default async function DashboardPage() {
                   <input type="hidden" name="reason" value="Imprevisto informado pelo voluntário" />
                   <ActionSubmitButton
                     pendingText="Desmarcando..."
-                    className="px-4 py-2.5 border border-line text-ink-muted hover:text-danger hover:border-danger font-semibold rounded-control text-sm min-h-touch transition-colors"
+                    className="btn btn-secondary"
                   >
                     Desmarcar da escala
                   </ActionSubmitButton>
@@ -296,12 +294,12 @@ export default async function DashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-surface rounded-surface border border-line p-8 text-center">
-            <div className="w-12 h-12 bg-bg text-ink-muted rounded-full flex items-center justify-center mx-auto mb-3">
+          <div className="card p-8 text-center">
+            <div className="w-12 h-12 bg-surface-strong text-ink-muted rounded-full flex items-center justify-center mx-auto mb-3">
               <CalendarBlank size={24} className="text-ink-muted" />
             </div>
-            <h3 className="font-display font-semibold text-lg text-ink">Nenhuma escala nos próximos dias</h3>
-            <p className="text-sm text-ink-muted mt-1 max-w-md mx-auto">
+            <h3 className="text-lg font-semibold text-ink">Nenhuma escala nos próximos dias</h3>
+            <p className="meta-text mt-1 max-w-md mx-auto">
               Você não está escalado(a) nos próximos dias. Quando for, aparecerá aqui.
             </p>
           </div>
@@ -311,15 +309,15 @@ export default async function DashboardPage() {
       {/* Outras escalas futuras */}
       {upcomingAssignments.length > 0 && (
         <section>
-          <h2 className="font-display font-semibold text-lg text-ink mb-4">Outras escalas agendadas</h2>
-          <div className="bg-surface rounded-surface border border-line divide-y divide-line overflow-hidden">
+          <h2 className="section-title mb-4">Outras escalas agendadas</h2>
+          <div className="card divide-y divide-line overflow-hidden">
             {upcomingAssignments.map((asg) => (
-              <div key={asg.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={asg.id} className="min-h-[56px] p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <span className="font-semibold text-ink text-sm sm:text-base block">
+                  <span className="font-medium text-ink text-base block">
                     {asg.slot.program.title} — {asg.slot.function?.name || asg.slot.title}
                   </span>
-                  <span className="text-xs text-ink-muted">
+                  <span className="meta-text">
                     {asg.slot.department.name} •{' '}
                     {new Date(asg.slot.startsAt).toLocaleDateString('pt-BR', {
                       weekday: 'short',
@@ -334,19 +332,19 @@ export default async function DashboardPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   {asg.status === 'PENDING' ? (
                     <form action={confirmAction}>
                       <input type="hidden" name="assignmentId" value={asg.id} />
                       <ActionSubmitButton
                         pendingText="Confirmando..."
-                        className="px-3 py-1.5 bg-success text-white text-xs font-semibold rounded-control min-h-touch"
+                        className="btn btn-primary btn-sm"
                       >
                         Confirmar
                       </ActionSubmitButton>
                     </form>
                   ) : (
-                    <span className="text-xs font-semibold text-success-ink bg-success-soft px-2.5 py-1 rounded-control">
+                    <span className="badge-soft bg-success-soft text-success-ink">
                       Confirmado
                     </span>
                   )}
@@ -359,114 +357,68 @@ export default async function DashboardPage() {
 
       {/* Painel de Gestão (para Gestor, Ancião, Pastor e Administrador) */}
       {canViewManagement && (
-        <section className="pt-4 border-t border-line">
-          <h2 className="font-display font-semibold text-xl text-ink mb-4">Painel de Gestão</h2>
+        <section>
+          <h2 className="section-title mb-4">Painel de Gestão</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Link
               href="/slots-abertos"
-              className={`p-5 rounded-surface border transition-colors block ${
-                openSlotsCount > 0
-                  ? 'bg-warning-soft/30 border-warning/60 hover:border-warning'
-                  : 'bg-surface border border-line hover:border-primary'
-              }`}
+              className={`card card-hover block p-5 ${openSlotsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted block">
-                  Vagas Abertas
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="meta-text">Vagas Abertas</span>
                 {openSlotsCount > 0 && <Warning size={18} className="text-warning-ink" />}
               </div>
-              <span className={`tabular-nums font-display font-semibold text-3xl ${openSlotsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
+              <span className={`mt-1 block text-3xl font-semibold tabular-nums ${openSlotsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
                 {openSlotsCount}
               </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Ver vagas e sugestões →
-              </span>
+              <span className="meta-text mt-2 block">Ver vagas e sugestões →</span>
             </Link>
 
             <Link
               href="/trocas"
-              className={`p-5 rounded-surface border transition-colors block ${
-                pendingSwapsCount > 0
-                  ? 'bg-warning-soft/30 border-warning/60 hover:border-warning'
-                  : 'bg-surface border border-line hover:border-primary'
-              }`}
+              className={`card card-hover block p-5 ${pendingSwapsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted block">
-                  Trocas Pendentes
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="meta-text">Trocas Pendentes</span>
                 {pendingSwapsCount > 0 && <ArrowsLeftRight size={18} className="text-warning-ink" />}
               </div>
-              <span className={`tabular-nums font-display font-semibold text-3xl ${pendingSwapsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
+              <span className={`mt-1 block text-3xl font-semibold tabular-nums ${pendingSwapsCount > 0 ? 'text-warning-ink' : 'text-ink'}`}>
                 {pendingSwapsCount}
               </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Revisar pedidos de troca →
-              </span>
+              <span className="meta-text mt-2 block">Revisar pedidos de troca →</span>
             </Link>
 
-            <Link
-              href="/escalas"
-              className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
-            >
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
-                Programas e Cultos
-              </span>
-              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
+            <Link href="/escalas" className="card card-hover block p-5">
+              <span className="meta-text block">Programas e Cultos</span>
+              <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {upcomingProgramsCount}
               </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Montar escalas →
-              </span>
+              <span className="meta-text mt-2 block">Montar escalas →</span>
             </Link>
 
-            <Link
-              href="/membros"
-              className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
-            >
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
-                Voluntários Ativos
-              </span>
-              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
+            <Link href="/membros" className="card card-hover block p-5">
+              <span className="meta-text block">Voluntários Ativos</span>
+              <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {totalActiveMembers}
               </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Gerenciar equipe →
-              </span>
+              <span className="meta-text mt-2 block">Gerenciar equipe →</span>
             </Link>
 
-            <Link
-              href="/historico"
-              className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold text-ink-muted block">
-                  Histórico & Relatórios
-                </span>
-                <ChartBar size={20} className="text-primary" />
+            <Link href="/historico" className="card card-hover block p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="meta-text">Histórico & Relatórios</span>
+                <ChartBar size={20} className="text-ink-muted" />
               </div>
-              <span className="font-display font-semibold text-xl text-ink">
-                Métricas
-              </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Acessar métricas e CSV →
-              </span>
+              <span className="mt-1 block text-3xl font-semibold text-ink">Métricas</span>
+              <span className="meta-text mt-2 block">Acessar métricas e CSV →</span>
             </Link>
 
-            <Link
-              href="/aprovacoes"
-              className="bg-surface p-5 rounded-surface border border-line hover:border-primary transition-colors block"
-            >
-              <span className="text-xs font-semibold text-ink-muted block mb-1">
-                Aprovações Pendentes
-              </span>
-              <span className="tabular-nums font-display font-semibold text-3xl text-ink">
+            <Link href="/aprovacoes" className="card card-hover block p-5">
+              <span className="meta-text block">Aprovações Pendentes</span>
+              <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {pendingApprovalsCount}
               </span>
-              <span className="text-xs text-primary font-semibold block mt-2">
-                Ver cadastros →
-              </span>
+              <span className="meta-text mt-2 block">Ver cadastros →</span>
             </Link>
           </div>
         </section>
