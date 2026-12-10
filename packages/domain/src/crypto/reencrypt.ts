@@ -71,10 +71,14 @@ function reencryptString(
   keys: ReencryptKeys
 ): { status: ReencryptStatus; next?: string } {
   if (value === null || value === undefined || value.trim() === '') return { status: 'EMPTY' };
-  if (!isEncryptedPayload(value)) {
-    return { status: 'ENCRYPT_PLAIN', next: encryptField(value.trim(), keys.current) };
+  // `isEncryptedPayload` é um type guard (`value is string`): no ramo negativo o TypeScript
+  // estreita para `never`. Por isso o valor aparado é calculado antes do guard.
+  const trimmed = value.trim();
+  const text = value;
+  if (!isEncryptedPayload(text)) {
+    return { status: 'ENCRYPT_PLAIN', next: encryptField(trimmed, keys.current) };
   }
-  const result = decryptWith(value, keys);
+  const result = decryptWith(text, keys);
   if (!result) return { status: 'UNDECRYPTABLE' };
   if (result.source === 'current') return { status: 'CURRENT' };
   return { status: 'REENCRYPT', next: encryptField(result.plain, keys.current) };
