@@ -20,6 +20,26 @@ function normalizeKey(key: string): Buffer {
   return createHash('sha256').update(keyBuf).digest();
 }
 
+/** Uma chave ou várias (principal primeiro, depois as legadas) para decifragem. */
+export type DecryptionKeys = string | readonly string[] | null | undefined;
+
+function toKeyList(keys: DecryptionKeys): string[] {
+  if (!keys) return [];
+  return (typeof keys === 'string' ? [keys] : [...keys]).filter((k) => !!k);
+}
+
+/** Tenta cada chave em ordem; devolve null se nenhuma decifrar. */
+function tryDecrypt(payload: string, keys: DecryptionKeys): string | null {
+  for (const key of toKeyList(keys)) {
+    try {
+      return decryptField(payload, key);
+    } catch {
+      // tenta a próxima chave (dados legados)
+    }
+  }
+  return null;
+}
+
 /**
  * Criptografa dados em nível de aplicação usando AES-256-GCM.
  * Formato retornado: v1:ivHex:authTagHex:ciphertextHex
@@ -113,16 +133,18 @@ export function encryptSensitiveJson(
  */
 export function decryptSensitiveJson<T = Record<string, unknown>>(
   stored: unknown,
-  encryptionKey?: string | null
+  encryptionKey?: DecryptionKeys
 ): T | null {
   if (!stored || typeof stored !== 'object') return null;
   const obj = stored as Record<string, unknown>;
-  if (isEncryptedPayload(obj.encryptedPayload) && encryptionKey) {
-    try {
-      const jsonStr = decryptField(obj.encryptedPayload, encryptionKey);
-      return JSON.parse(jsonStr) as T;
-    } catch {
-      // Fallback para campos legados se existirem
+  if (isEncryptedPayload(obj.encryptedPayload)) {
+    const jsonStr = tryDecrypt(obj.encryptedPayload, encryptionKey);
+    if (jsonStr !== null) {
+      try {
+        return JSON.parse(jsonStr) as T;
+      } catch {
+        // Fallback para campos legados se existirem
+      }
     }
   }
   const copy = { ...obj };
@@ -167,7 +189,7 @@ export function encryptEmergencyContact(
  */
 export function decryptEmergencyContact(
   stored: unknown,
-  encryptionKey?: string | null
+  encryptionKey?: DecryptionKeys
 ): { name: string; relationship: string; phone: string } | null {
   if (!stored || typeof stored !== 'object') return null;
   const obj = stored as Record<string, unknown>;
@@ -175,18 +197,11 @@ export function decryptEmergencyContact(
   const relationship = typeof obj.relationship === 'string' ? obj.relationship : '';
   let phone = typeof obj.phone === 'string' ? obj.phone : '';
 
-  if (isEncryptedPayload(obj.phoneEnc) && encryptionKey) {
-    try {
-      phone = decryptField(obj.phoneEnc, encryptionKey);
-    } catch {
-      // Mantém fallback vazio ou legado
-    }
-  } else if (isEncryptedPayload(phone) && encryptionKey) {
-    try {
-      phone = decryptField(phone, encryptionKey);
-    } catch {
-      // Mantém fallback
-    }
+  if (isEncryptedPayload(obj.phoneEnc)) {
+    // Mantém fallback vazio ou legado se nenhuma chave decifrar
+    phone = tryDecrypt(obj.phoneEnc, encryptionKey) ?? phone;
+  } else if (isEncryptedPayload(phone)) {
+    phone = tryDecrypt(phone, encryptionKey) ?? phone;
   }
 
   if (!name && !relationship && !phone) return null;
@@ -213,15 +228,11 @@ export function encryptOptionalString(
  */
 export function decryptOptionalString(
   value: string | null | undefined,
-  encryptionKey?: string | null
+  encryptionKey?: DecryptionKeys
 ): string | null {
   if (!value) return null;
-  if (isEncryptedPayload(value) && encryptionKey) {
-    try {
-      return decryptField(value, encryptionKey);
-    } catch {
-      return null;
-    }
+  if (isEncryptedPayload(value) && toKeyList(encryptionKey).length > 0) {
+    return tryDecrypt(value, encryptionKey);
   }
   return value;
 }
