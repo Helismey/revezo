@@ -14,11 +14,6 @@ export default async function SlotsAbertosPage() {
   const userContext = await getCurrentUserContext();
   const { activeChurch } = await getActiveChurchContext();
 
-  const allowed = can(userContext, 'assignment:create');
-  if (!allowed) {
-    redirect('/');
-  }
-
   const isAdmin = userContext?.globalRole === 'ADMIN_MASTER';
   const isPastor = userContext?.globalRole === 'PASTOR';
   const isElder = userContext?.globalRole === 'ELDER';
@@ -29,6 +24,16 @@ export default async function SlotsAbertosPage() {
     : userContext?.departmentMemberships
         .filter((m) => m.role === 'MANAGER')
         .map((m) => m.departmentId) || [];
+
+  // Gestor não tem a permissão em nível global: ela vale por departamento (mesma regra do menu).
+  const allowed = canViewAllInChurch
+    ? can(userContext, 'assignment:create')
+    : (managedDeptIds ?? []).some((departmentId) =>
+        can(userContext, 'assignment:create', { departmentId, churchId: activeChurch?.id }),
+      );
+  if (!allowed) {
+    redirect('/');
+  }
 
   const openSlots = await getOpenSlotsWithSuggestions(managedDeptIds, activeChurch?.id);
 

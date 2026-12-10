@@ -136,7 +136,7 @@ export function ConfirmDialog({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidthClass="max-w-md">
-      <p className="meta-text leading-relaxed">{description}</p>
+      <p className="meta-text whitespace-pre-line leading-relaxed">{description}</p>
 
       {withInput && (
         <div>
@@ -176,4 +176,48 @@ export function ConfirmDialog({
       </div>
     </Modal>
   );
+}
+
+export interface ConfirmOptions {
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
+}
+
+/**
+ * Substitui window.confirm() por um diálogo do Design System, mantendo o fluxo assíncrono:
+ * `if (!(await confirm({ ... }))) return;`. Renderize `confirmDialog` uma vez no componente.
+ */
+export function useConfirm() {
+  const [state, setState] = React.useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
+
+  const confirm = React.useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+        setState({ ...options, resolve });
+      }),
+    [],
+  );
+
+  const settle = (ok: boolean) => {
+    state?.resolve(ok);
+    setState(null);
+  };
+
+  const confirmDialog = (
+    <ConfirmDialog
+      isOpen={state !== null}
+      onClose={() => settle(false)}
+      onConfirm={() => settle(true)}
+      title={state?.title ?? ''}
+      description={state?.description ?? ''}
+      confirmLabel={state?.confirmLabel}
+      cancelLabel={state?.cancelLabel}
+      variant={state?.variant}
+    />
+  );
+
+  return { confirm, confirmDialog };
 }

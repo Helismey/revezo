@@ -18,3 +18,6 @@ reports
 
 # Cliente do Prisma 7 gerado por `prisma generate`
 packages/db/src/generated
+
+# Gerado pelo `next dev` com instruções de agente de terceiros (não faz parte do projeto)
+apps/web/AGENTS.md

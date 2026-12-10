@@ -13,6 +13,7 @@ import {
   Funnel,
   ArrowsClockwise,
 } from '@/components/Icons';
+import { ScrollTabs } from '@/components/ScrollTabs';
 
 interface DepartmentOption {
   id: string;
@@ -297,7 +298,7 @@ export default function HistoricoClient({
       {error && <AlertBanner type="erro" message={error} />}
 
       {/* Navegação por Abas */}
-      <div role="tablist" aria-label="Seções do histórico" className="flex gap-4 border-b border-line">
+      <ScrollTabs ariaLabel="Seções do histórico">
         <button
           type="button"
           role="tab"
@@ -324,7 +325,7 @@ export default function HistoricoClient({
           <Clock size={18} />
           Linha do Tempo de Escalas
         </button>
-      </div>
+      </ScrollTabs>
 
       {/* Barra de Filtros */}
       <div className="card flex flex-col items-stretch justify-between gap-4 p-4 sm:flex-row sm:items-center">

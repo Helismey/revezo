@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertBanner } from '@/components/AlertBanner';
+import { useConfirm } from '@/components/Modal';
 import { EnvelopeSimple, Bell, WhatsappLogo, Phone, Sparkle } from '@/components/Icons';
 
 interface NotificationLogItem {
@@ -23,6 +24,7 @@ interface CanaisClientProps {
 }
 
 export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisClientProps) {
+  const { confirm, confirmDialog } = useConfirm();
   const [flags, setFlags] = useState<Record<string, boolean>>(initialFlags);
   const [savingFlag, setSavingFlag] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
@@ -93,7 +95,13 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
   };
 
   const handleRunRemindersCronNow = async () => {
-    if (!confirm('Deseja executar a verificação e o envio de lembretes agora?')) return;
+    const ok = await confirm({
+      title: 'Enviar lembretes',
+      description: 'Deseja executar a verificação e o envio de lembretes agora?',
+      confirmLabel: 'Executar agora',
+      variant: 'primary',
+    });
+    if (!ok) return;
     setMessage(null);
     setRunningCron(true);
 
@@ -126,6 +134,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
   return (
     <div className="space-y-12">
       {message && <AlertBanner type={message.type} message={message.text} />}
+      {confirmDialog}
 
       {/* Cartões de status dos canais e feature flags */}
       <section className="space-y-4">

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
-import { Modal } from '@/components/Modal';
+import { Modal, useConfirm } from '@/components/Modal';
 import {
   UsersThree,
   CalendarCheck,
@@ -75,6 +75,7 @@ export function AprovacoesClient({
   initialTab = 'users',
 }: AprovacoesClientProps) {
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const [activeTab, setActiveTab] = useState<'users' | 'schedules'>(initialTab);
 
   // Estados da aba de usuários
@@ -157,7 +158,12 @@ export function AprovacoesClient({
   };
 
   const handleRejectUser = async (userId: string, name: string) => {
-    if (!confirm(`Deseja realmente rejeitar o cadastro de ${name}?`)) return;
+    const ok = await confirm({
+      title: 'Rejeitar cadastro',
+      description: `Deseja realmente rejeitar o cadastro de ${name}?`,
+      confirmLabel: 'Rejeitar',
+    });
+    if (!ok) return;
     setMessage(null);
     setLoading(true);
 
@@ -269,7 +275,12 @@ export function AprovacoesClient({
   };
 
   const handleRejectSchedules = async (assignmentIds: string[]) => {
-    if (!confirm(`Deseja rejeitar e remover ${assignmentIds.length} escala(s) preliminar(es)?`)) return;
+    const ok = await confirm({
+      title: 'Rejeitar escalas',
+      description: `Deseja rejeitar e remover ${assignmentIds.length} escala(s) preliminar(es)?`,
+      confirmLabel: 'Rejeitar e remover',
+    });
+    if (!ok) return;
     setMessage(null);
     setLoading(true);
 
@@ -304,6 +315,7 @@ export function AprovacoesClient({
   return (
     <div className="space-y-6">
       {message && <AlertBanner type={message.type} message={message.text} />}
+      {confirmDialog}
 
       {/* Navegação entre abas: novos voluntários vs escalas pendentes */}
       <div className="flex gap-6 border-b border-line">
