@@ -27,7 +27,7 @@ Cada major é um PR próprio, mesclado só com a `main` verde. Versões de refer
 | 2 | Next 15.5 → 16 | Médio | Médio | Muda o empacotador (Turbopack por padrão); fazer antes do Tailwind e do Prisma evita migrar sobre base que ainda vai mudar |
 | 3 | Tailwind 3.4 → 4 | Médio-alto | Médio | Risco visual, não de lógica; independe do Prisma |
 | 4 | Prisma 6 → 7 | Alto | Grande | Toca a camada de dados; só depois do deploy do lote de segurança e da re-cifragem em produção |
-| 5 | TypeScript 5.9 → 6.0.3 → 7 | Alto | Pequeno a médio | Depende de as ferramentas suportarem o compilador novo; por último |
+| 5 | TypeScript 5.9 → 6.0.3 → 7 | Alto | Pequeno a médio | Concluído: as ferramentas já suportam o compilador novo |
 
 ### Passos por etapa
 1. **web-push 4** (concluído, #127): subir a versão e revisar `@types/web-push` (3.6.4; a 4.0.0 não declara tipos próprios); ler o changelog oficial antes do PR (não estava na documentação indexada); validar com testes, pois o envio real exige um serviço de push.
