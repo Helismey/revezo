@@ -11,14 +11,14 @@ A interface usava utilitários Tailwind soltos em cada tela, duas fontes carrega
 3. **Borda de campo `#80868D` mantida** (contraste mínimo de 3:1, WCAG 1.4.11); o cinza mais claro da referência não passa.
 4. **Fonte Inter Variable hospedada** (`@fontsource-variable/inter`), sem `next/font/google`: sem rede no build, sem requisição a terceiros. A fonte proprietária da referência não foi adotada.
 5. **Uma sombra** (`shadow-card`), raios `rounded-control` 8px, `rounded-surface` 14px, `rounded-sheet` 32px, largura `max-w-page` 1280px, alvo de toque de 48px.
-6. **Navegação:** barra superior de 80px com abas no desktop (excedente no menu "Mais", com 7, 5, 4 ou 2 abas visíveis conforme a largura) e barra inferior com folha arredondada no celular. Sem barra lateral.
+6. **Navegação:** barra superior de 80px com abas no desktop (excedente no menu "Mais", com 5, 4 ou 2 abas visíveis conforme a largura do contêiner da barra, que tem no máximo 1280px; a contagem não usa a largura da janela, pois em telas largas as abas transbordavam e cobriam o logotipo) e barra inferior com folha arredondada no celular. Sem barra lateral.
 7. **Texto pequeno não usa a cor da igreja** (usa `text-ink`), pois uma cor configurável pode não atingir contraste AA.
 8. **Tom:** sem exclamações nem emoji na interface; os testes e2e foram ajustados a isso.
 
 ## Alternativas avaliadas
 - **Manter `next/font/google`:** descartada; causou falhas intermitentes de build.
 - **Adotar a paleta de marca da referência:** descartada; apaga a identidade de cada igreja.
-- **Medir a largura real das abas para decidir o excedente:** adiada; a contagem por largura de janela evita sobreposição com custo menor.
+- **Medir a largura real das abas para decidir o excedente:** adiada; a contagem por largura do contêiner (observada com `ResizeObserver`) evita sobreposição com custo menor.
 
 ## Consequências
 - **Mais fácil:** mudar o visual em um lugar; menos variação entre telas; build sem dependência de rede para fontes.

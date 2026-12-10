@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
 import { Modal, useConfirm } from '@/components/Modal';
+import { ScrollTabs } from '@/components/ScrollTabs';
 import {
   UsersThree,
   CalendarCheck,
@@ -318,12 +319,13 @@ export function AprovacoesClient({
       {confirmDialog}
 
       {/* Navegação entre abas: novos voluntários vs escalas pendentes */}
-      <div className="flex gap-6 border-b border-line">
+      <ScrollTabs ariaLabel="Seções de aprovações">
         <button
           type="button"
-          aria-pressed={activeTab === 'users'}
+          role="tab"
+          aria-selected={activeTab === 'users'}
           onClick={() => setActiveTab('users')}
-          className={`tab ${activeTab === 'users' ? 'border-ink text-ink' : ''}`}
+          className={`tab whitespace-nowrap ${activeTab === 'users' ? 'border-ink text-ink' : ''}`}
         >
           <UsersThree size={18} weight={activeTab === 'users' ? 'fill' : 'regular'} />
           <span>Novos Cadastros</span>
@@ -332,15 +334,16 @@ export function AprovacoesClient({
 
         <button
           type="button"
-          aria-pressed={activeTab === 'schedules'}
+          role="tab"
+          aria-selected={activeTab === 'schedules'}
           onClick={() => setActiveTab('schedules')}
-          className={`tab ${activeTab === 'schedules' ? 'border-ink text-ink' : ''}`}
+          className={`tab whitespace-nowrap ${activeTab === 'schedules' ? 'border-ink text-ink' : ''}`}
         >
           <CalendarCheck size={18} weight={activeTab === 'schedules' ? 'fill' : 'regular'} />
           <span>Escalas Aguardando Aprovação</span>
           <span className="badge-soft tabular-nums">{pendingSchedules.length}</span>
         </button>
-      </div>
+      </ScrollTabs>
 
       {/* ABA 1: NOVOS CADASTROS */}
       {activeTab === 'users' && (

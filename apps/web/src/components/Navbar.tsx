@@ -75,9 +75,11 @@ function formatRole(role: string) {
   }
 }
 
-/** Quantidade de abas visíveis na barra conforme a largura; o excedente vai para o menu Mais. */
+/**
+ * Quantidade de abas visíveis na barra conforme a largura do contêiner da barra (não da janela:
+ * o contêiner tem no máximo `max-w-page`, 1280px); o excedente vai para o menu Mais.
+ */
 function visibleCountForWidth(width: number): number {
-  if (width >= 1536) return 7;
   if (width >= 1280) return 5;
   if (width >= 1024) return 4;
   return 2;
@@ -134,14 +136,18 @@ export function Navbar({
 }: NavbarProps) {
   const pathname = usePathname();
   const [visibleCount, setVisibleCount] = useState(3);
+  const barRef = useRef<HTMLDivElement>(null);
   const moreMenu = useFloatingMenu();
   const accountMenu = useFloatingMenu();
 
   useEffect(() => {
-    const update = () => setVisibleCount(visibleCountForWidth(window.innerWidth));
+    const bar = barRef.current;
+    if (!bar) return;
+    const update = () => setVisibleCount(visibleCountForWidth(bar.clientWidth));
     update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
   }, []);
 
   const getBadgeValue = (badgeKind?: string): number | undefined => {
@@ -177,7 +183,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
+      <div ref={barRef} className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center rounded-control" title="Revezo — Início">
           <Logo type="icon" variant="light" className="h-8 w-auto" />
         </Link>

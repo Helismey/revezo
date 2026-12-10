@@ -380,7 +380,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Alternador de Visão Lista / Calendário */}
           <div className="flex items-center gap-2">
             <button
