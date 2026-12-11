@@ -75,8 +75,12 @@ export default async function AprovacoesPage() {
     prisma.assignment.findMany({
       where: {
         status: 'PENDING_APPROVAL',
-        ...(!isMasterOrElder ? { slot: { departmentId: { in: managedDeptIds } } } : {}),
-        ...(activeChurchId ? { slot: { department: { churchId: activeChurchId } } } : {}),
+        // Uma única chave `slot` combinando as condições (AND): chaves repetidas se sobrescrevem
+        // e o filtro de departamento do gestor deixava de valer.
+        slot: {
+          ...(!isMasterOrElder ? { departmentId: { in: managedDeptIds } } : {}),
+          ...(activeChurchId ? { department: { churchId: activeChurchId } } : {}),
+        },
       },
       include: {
         user: {

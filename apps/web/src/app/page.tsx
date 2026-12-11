@@ -137,8 +137,13 @@ export default async function DashboardPage() {
         ? prisma.swapRequest.count({
             where: {
               status: 'PENDING_MANAGER',
-              ...(activeChurchId ? { assignment: { slot: { program: { churchId: activeChurchId } } } } : {}),
-              ...(managedDeptIds ? { assignment: { slot: { departmentId: { in: managedDeptIds } } } } : {}),
+              // Uma única chave `assignment` (AND): chaves repetidas se sobrescrevem e a igreja era ignorada.
+              assignment: {
+                slot: {
+                  ...(activeChurchId ? { program: { churchId: activeChurchId } } : {}),
+                  ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
+                },
+              },
             },
           })
         : Promise.resolve(0),
