@@ -3,6 +3,7 @@ import { cloneProgramSchema } from '@revezo/contracts';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can, cloneSlotsForNewDate } from '@revezo/domain';
+import { assertAuthorityOverDepartments } from '@/lib/program-scope';
 
 export async function POST(request: Request) {
   try {
@@ -44,6 +45,25 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: 'Você não tem permissão para clonar este programa' },
         { status: 403 }
+      );
+    }
+
+    // S4: clonar exige autoridade sobre todos os departamentos do original (lista e slots)
+    const authority = await assertAuthorityOverDepartments({
+      user: userContext,
+      action: 'program:clone',
+      activeChurchId: original.churchId,
+      departmentIds: Array.from(
+        new Set([
+          ...original.departments.map((d) => d.departmentId),
+          ...original.slots.map((s) => s.departmentId),
+        ])
+      ),
+    });
+    if (!authority.ok) {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem permissão para clonar este programa' },
+        { status: authority.status }
       );
     }
 
