@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertBanner } from '@/components/AlertBanner';
 import { Logo } from '@/components/Logo';
 import { Check } from '@/components/Icons';
+import { REGISTRATION_TERMS_TEXT } from '@revezo/contracts';
 export default function RegisterPage() {
   const [churches, setChurches] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [formData, setFormData] = useState({
@@ -433,7 +434,7 @@ export default function RegisterPage() {
                 className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[4px] border-field-border accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
               <span className="text-sm text-ink-muted leading-relaxed">
-                Concordo em disponibilizar meus dados para fins exclusivos de escala e organização dos ministérios da igreja, em conformidade com a Lei Geral de Proteção de Dados (LGPD).
+                {REGISTRATION_TERMS_TEXT}
               </span>
             </label>
           </div>

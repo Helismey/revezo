@@ -50,6 +50,32 @@ contagens e IDs, nunca valores nem chaves; ao aplicar, registra um `AuditLog` `F
 7. Só depois, em uma mudança separada, remover o fallback de leitura com `AUTH_SECRET`
    (`getFieldDecryptionKeys`).
 
+### Critério de pronto para remover o fallback de leitura com `AUTH_SECRET`
+Toda leitura que só foi decifrada por uma chave que não é a principal (aqui, `AUTH_SECRET`) incrementa um contador
+em `packages/domain/src/crypto/aes.ts` (`getLegacyKeyReadCount`) e emite o log
+`[security] LEGACY_FIELD_KEY_READ count=N` (na 1ª ocorrência e a cada 100). O log não traz valor, chave nem ID.
+O contador é por processo (em ambiente serverless, cada instância tem o seu); use a busca de logs, não o valor isolado.
+
+O fallback só pode ser removido quando TODOS forem verdadeiros:
+1. A re-cifragem foi aplicada em produção e a simulação seguinte mostra `ENCRYPT_PLAIN = 0`, `REENCRYPT = 0` e
+   `UNDECRYPTABLE = 0` para os quatro campos.
+2. Há um backup anterior à aplicação, com restauração testada (rollback).
+3. Nos logs de produção, nenhuma ocorrência de `LEGACY_FIELD_KEY_READ` durante pelo menos 14 dias consecutivos após
+   a aplicação, cobrindo as rotas de perfil, aprovações, exportação LGPD e listagem de membros.
+4. Nenhum dado novo foi gravado com `AUTH_SECRET` (o autocadastro usa `FIELD_ENCRYPTION_KEY` desde o ADR-023).
+
+Remoção: mudança separada que tira `AUTH_SECRET` de `getFieldDecryptionKeys` e o teste de compatibilidade
+correspondente. O segredo MFA (`SESSION_SECRET`) não é afetado.
+
+### Passo a passo em produção (sempre simulação primeiro)
+1. Backup + teste de restauração; congelar mudanças de perfil não é necessário (há trava por usuário).
+2. Simulação: `pnpm --filter @revezo/db reencrypt:fields`. Guardar a saída (só contagens e IDs).
+3. Se `UNDECRYPTABLE > 0`, localizar a chave antiga (`FIELD_ENCRYPTION_LEGACY_KEYS`), repetir a simulação. Não aplicar
+   enquanto houver indecifráveis sem decisão registrada.
+4. Aplicar: `pnpm --filter @revezo/db reencrypt:fields -- --apply` (grava `AuditLog FIELD_REENCRYPTION`).
+5. Nova simulação: tudo zerado (idempotência). Acompanhar os logs `LEGACY_FIELD_KEY_READ` pelo período do critério.
+6. Registrar data, executor e contagens no ticket de implantação.
+
 Códigos de saída: `0` ok; `1` configuração inválida ou falha; `2` há campos indecifráveis (não alterados).
 
 ### Rotação futura

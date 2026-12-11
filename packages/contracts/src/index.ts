@@ -1,4 +1,5 @@
 export * from './auth.schema.js';
+export * from './terms.js';
 export * from './member.schema.js';
 export * from './department.schema.js';
 export * from './program.schema.js';

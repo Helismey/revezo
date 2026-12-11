@@ -28,11 +28,38 @@ function toKeyList(keys: DecryptionKeys): string[] {
   return (typeof keys === 'string' ? [keys] : [...keys]).filter((k) => !!k);
 }
 
+let legacyKeyReads = 0;
+const LEGACY_LOG_EVERY = 100;
+
+/**
+ * Quantas leituras (desde o início do processo) só foram decifradas por uma chave
+ * que não é a principal (ex.: AUTH_SECRET legado). Critério de pronto para remover
+ * o fallback: ficar em zero em produção após a re-cifragem (docs/security/field-encryption-key.md).
+ */
+export function getLegacyKeyReadCount(): number {
+  return legacyKeyReads;
+}
+
+export function resetLegacyKeyReadCount(): void {
+  legacyKeyReads = 0;
+}
+
+function recordLegacyKeyRead(): void {
+  legacyKeyReads += 1;
+  // Sem dado pessoal, chave ou ID: somente o evento e a contagem acumulada.
+  if (legacyKeyReads === 1 || legacyKeyReads % LEGACY_LOG_EVERY === 0) {
+    console.warn(`[security] LEGACY_FIELD_KEY_READ count=${legacyKeyReads}`);
+  }
+}
+
 /** Tenta cada chave em ordem; devolve null se nenhuma decifrar. */
 function tryDecrypt(payload: string, keys: DecryptionKeys): string | null {
-  for (const key of toKeyList(keys)) {
+  const list = toKeyList(keys);
+  for (let i = 0; i < list.length; i++) {
     try {
-      return decryptField(payload, key);
+      const plain = decryptField(payload, list[i]!);
+      if (i > 0) recordLegacyKeyRead();
+      return plain;
     } catch {
       // tenta a próxima chave (dados legados)
     }

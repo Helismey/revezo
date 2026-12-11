@@ -26,7 +26,7 @@ import {
   evaluateSessionValidity,
   ACCESS_TOKEN_LIFETIME_SECONDS,
 } from '@revezo/domain';
-import { RegisterInput } from '@revezo/contracts';
+import { RegisterInput, CURRENT_TERMS_VERSION } from '@revezo/contracts';
 import QRCode from 'qrcode';
 
 const SESSION_COOKIE_NAME = 'revezo_sess';
@@ -864,7 +864,7 @@ export async function registerVolunteer(data: RegisterInput, clientIp = '127.0.0
       guardianPhone: encryptedGuardianPhone,
       guardianConsentAt: data.isMinor ? now : null,
       termsAcceptedAt: now,
-      termsVersion: 'v1.0',
+      termsVersion: CURRENT_TERMS_VERSION,
     },
   });
 
