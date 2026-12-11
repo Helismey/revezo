@@ -15,6 +15,12 @@ const PUBLIC_PATHS = [
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+// Marcador de curta duração gravado quando o proxy manda um usuário "já logado" de /login para /.
+// Se ele voltar a /login com o marcador ativo, a página protegida rejeitou a sessão (assinatura
+// inválida, usuário removido ou revogado): o cookie é obsoleto e o ciclo / <-> /login precisa parar.
+const LOGIN_BOUNCE_COOKIE = 'revezo_login_bounce';
+const LOGIN_BOUNCE_TTL_SECONDS = 10;
+
 /**
  * Validação de origem para mitigar CSRF em requisições de mutação de API (Regra 12).
  */
@@ -152,8 +158,17 @@ export function proxy(request: NextRequest) {
   // 4. Redirecionamento se já logado com sessão ativa e dentro do prazo (evita loop com cookie expirado)
   let shouldClearStaleSession = false;
   if (sessionCookie && (pathname === '/login' || pathname === '/cadastro')) {
-    if (isCookiePayloadActiveAndFresh(sessionCookie.value)) {
-      return NextResponse.redirect(new URL('/', request.url));
+    const bounced = request.cookies.has(LOGIN_BOUNCE_COOKIE);
+    if (!bounced && isCookiePayloadActiveAndFresh(sessionCookie.value)) {
+      const redirect = NextResponse.redirect(new URL('/', request.url));
+      redirect.cookies.set(LOGIN_BOUNCE_COOKIE, '1', {
+        maxAge: LOGIN_BOUNCE_TTL_SECONDS,
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: request.nextUrl.protocol === 'https:',
+      });
+      return redirect;
     }
     shouldClearStaleSession = true;
   }
@@ -162,6 +177,7 @@ export function proxy(request: NextRequest) {
 
   if (shouldClearStaleSession) {
     response.cookies.delete('revezo_sess');
+    response.cookies.delete(LOGIN_BOUNCE_COOKIE);
   }
 
   // 5. Injeta cabeçalhos defensivos essenciais em todas as respostas (Regra 12)
