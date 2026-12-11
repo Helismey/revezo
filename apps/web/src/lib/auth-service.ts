@@ -226,20 +226,24 @@ export const getSession = cache(async function getSession(): Promise<SessionData
     return null;
   }
 
-  // Sessão web emitida antes de uma troca/redefinição de senha deixa de valer (SEC-07).
-  // Sessões legadas sem 'pwv' expiram pelo prazo normal. Falha fechado se o banco não responder.
-  if (!isBearerToken && session.pwv) {
-    try {
-      const current = await prisma.user.findUnique({
-        where: { id: session.userId },
-        select: { passwordHash: true },
-      });
-      if (!current || passwordFingerprint(current.passwordHash) !== session.pwv) {
-        return null;
-      }
-    } catch {
+  // Revalida no banco (uma leitura leve por requisição, memoizada por cache()) que a conta segue
+  // ACTIVE: usuário desativado/rejeitado/excluído perde acesso imediatamente, inclusive nas rotas
+  // que só usam getSession (S8). Também invalida sessão web emitida antes de uma troca/redefinição
+  // de senha (SEC-07); sessões legadas sem 'pwv' expiram pelo prazo normal.
+  // Falha fechado se o banco não responder.
+  try {
+    const current = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { passwordHash: true, status: true },
+    });
+    if (!current || current.status !== 'ACTIVE') {
       return null;
     }
+    if (!isBearerToken && session.pwv && passwordFingerprint(current.passwordHash) !== session.pwv) {
+      return null;
+    }
+  } catch {
+    return null;
   }
 
   return session;
