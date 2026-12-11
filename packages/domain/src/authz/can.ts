@@ -38,6 +38,48 @@ export function canModifyResourceByHierarchy(
   return ROLE_HIERARCHY_LEVEL[userRole] >= ROLE_HIERARCHY_LEVEL[resourceCreatedByRole];
 }
 
+/**
+ * Hierarquia sobre contas de outros usuários (Regra 11): ADMIN_MASTER gerencia qualquer conta;
+ * PASTOR gerencia até o próprio nível (pode lidar com outro Pastor); ANCIÃO e GESTOR (USER) só
+ * gerenciam níveis estritamente abaixo (voluntários). O próprio usuário sempre passa por aqui
+ * (a Regra 11 trata separadamente a mudança do próprio papel).
+ */
+export function canManageUserByHierarchy(
+  actorRole: GlobalRole,
+  targetRole: GlobalRole,
+  isSelf = false
+): boolean {
+  if (isSelf) return true;
+  if (actorRole === 'ADMIN_MASTER') return true;
+  if (actorRole === 'PASTOR') {
+    return ROLE_HIERARCHY_LEVEL[targetRole] <= ROLE_HIERARCHY_LEVEL.PASTOR;
+  }
+  // ANCIÃO e GESTOR (USER): apenas voluntários (nível mais baixo)
+  return targetRole === 'USER';
+}
+
+/**
+ * Definir, alterar ou remover o papel MANAGER de um departamento é nomeação de gestor e exige
+ * `manager:assign` (Ancião ou superior). Um gestor só adiciona/edita como MEMBER e não rebaixa
+ * nem promove gestores. `newRole` indefinido ou igual ao papel atual não é mudança de papel.
+ * Esta função avalia APENAS a mudança de papel; o escopo do departamento é checado à parte
+ * (`department:member:add|update|remove`).
+ */
+export function canChangeDepartmentRole(
+  user: UserContext | null | undefined,
+  params: {
+    departmentId?: string;
+    churchId?: string;
+    currentRole?: DepartmentRole | null;
+    newRole?: DepartmentRole;
+  }
+): boolean {
+  const { departmentId, churchId, currentRole, newRole } = params;
+  if (newRole === undefined || newRole === currentRole) return true;
+  if (newRole !== 'MANAGER' && currentRole !== 'MANAGER') return true;
+  return can(user, 'manager:assign', { departmentId, churchId });
+}
+
 export type Action =
   // Sessão & Perfil
   | 'profile:view:own'
