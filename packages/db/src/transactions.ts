@@ -2318,7 +2318,55 @@ export async function getCalendarFeedEventsByToken(rawToken: string) {
 export async function declineWithAutoSubstitution(params: {
   assignmentId: string;
   reason?: string;
-  actorId?: string;
+  /** Obrigatório: identifica quem executa a ação e permite a checagem anti-IDOR. */
+  actorId: string;
+  ip?: string;
+  forceAutoSubstitute?: boolean;
+}) {
+  const { assignmentId, reason, actorId, ip, forceAutoSubstitute } = params;
+  // Falha fechado: sem ator identificado não há como validar o dono da escala.
+  if (typeof actorId !== 'string' || !actorId.trim()) {
+    throw new Error('actorId é obrigatório para desmarcar uma escala.');
+  }
+
+  try {
+    return await declineWithAutoSubstitutionInTx({ assignmentId, reason, actorId, ip, forceAutoSubstitute });
+  } catch (err) {
+    if (err instanceof AssignmentDeclineForbiddenError) {
+      // Fora da transação (o rollback descartaria o registro de auditoria).
+      try {
+        await recordAudit(prisma, {
+          churchId: err.churchId,
+          actorId,
+          action: 'ASSIGNMENT_DECLINE_DENIED',
+          targetType: 'Assignment',
+          targetId: assignmentId,
+          result: 'DENIED',
+          ip,
+          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: err.ownerUserId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de negação de desmarcação:', auditErr);
+      }
+    }
+    throw err;
+  }
+}
+
+class AssignmentDeclineForbiddenError extends Error {
+  constructor(
+    public readonly ownerUserId: string,
+    public readonly churchId?: string | null,
+  ) {
+    super('Operação negada: você só pode desmarcar escalas atribuídas a você.');
+    this.name = 'AssignmentDeclineForbiddenError';
+  }
+}
+
+async function declineWithAutoSubstitutionInTx(params: {
+  assignmentId: string;
+  reason?: string;
+  actorId: string;
   ip?: string;
   forceAutoSubstitute?: boolean;
 }) {
@@ -2344,20 +2392,8 @@ export async function declineWithAutoSubstitution(params: {
       throw new Error('Escala não encontrada.');
     }
 
-    if (actorId && assignment.userId !== actorId) {
-      await tx.auditLog.create({
-        data: {
-          actorId,
-          churchId: assignment.slot.department.churchId || undefined,
-          action: 'ASSIGNMENT_DECLINE_DENIED',
-          targetType: 'Assignment',
-          targetId: assignmentId,
-          result: 'DENIED',
-          ip,
-          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: assignment.userId },
-        },
-      });
-      throw new Error('Operação negada: você só pode desmarcar escalas atribuídas a você.');
+    if (assignment.userId !== actorId) {
+      throw new AssignmentDeclineForbiddenError(assignment.userId, assignment.slot.department.churchId);
     }
 
     // 1.1. Substituição ativa? Lê a flag antes de qualquer escrita para poder travar na ordem certa.
@@ -2395,7 +2431,7 @@ export async function declineWithAutoSubstitution(params: {
 
     await tx.auditLog.create({
       data: {
-        actorId: actorId || assignment.userId,
+        actorId,
         action: 'ASSIGNMENT_DECLINED',
         targetType: 'Assignment',
         targetId: assignmentId,
@@ -2423,7 +2459,7 @@ export async function declineWithAutoSubstitution(params: {
       originalAssignmentId: assignment.id,
       originalUserId: assignment.userId,
       declinedReason: reason || null,
-      actorId: actorId || 'SYSTEM_AUTO_SUB',
+      actorId,
       ip,
     });
 
