@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 import { assignElderSchema } from '@revezo/contracts';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
-import { can } from '@revezo/domain';
+import { can, ROLE_HIERARCHY_LEVEL } from '@revezo/domain';
+import type { GlobalRole } from '@revezo/domain';
+
+class TargetChangedError extends Error {}
 
 export async function POST(request: Request) {
   try {
@@ -58,17 +61,36 @@ export async function POST(request: Request) {
       );
     }
 
+    // Alvo precisa ser conta ACTIVE de nível inferior a Ancião (ou já Ancião): não rebaixa nem
+    // move Pastor/Admin e não reativa contas pendentes/rejeitadas/inativas (S10).
+    if (targetUser.status !== 'ACTIVE') {
+      return NextResponse.json(
+        { success: false, error: 'Apenas voluntários com conta ativa podem ser vinculados como ancião' },
+        { status: 409 }
+      );
+    }
+    if (ROLE_HIERARCHY_LEVEL[targetUser.globalRole as GlobalRole] > ROLE_HIERARCHY_LEVEL.ELDER) {
+      return NextResponse.json(
+        { success: false, error: 'Este usuário já possui um papel superior ao de ancião' },
+        { status: 403 }
+      );
+    }
+
     // Atualiza papel e congregação única do ancião
     const updated = await prisma.$transaction(async (tx) => {
-      const u = await tx.user.update({
-        where: { id: userId },
+      // Condicional: o alvo não pode ter mudado de status/papel entre a leitura e a escrita
+      const changed = await tx.user.updateMany({
+        where: { id: userId, status: 'ACTIVE', globalRole: { in: ['USER', 'ELDER'] } },
         data: {
           globalRole: 'ELDER',
           churchId,
           appointedById: userContext.id,
-          status: 'ACTIVE', // Garante que a conta fique ativa para exercer a função
         },
       });
+      if (changed.count !== 1) {
+        throw new TargetChangedError();
+      }
+      const u = await tx.user.findUniqueOrThrow({ where: { id: userId } });
 
       await tx.auditLog.create({
         data: {
@@ -94,6 +116,12 @@ export async function POST(request: Request) {
       message: `${updated.name} agora é Ancião responsável pela congregação ${church.name}.`,
     });
   } catch (error) {
+    if (error instanceof TargetChangedError) {
+      return NextResponse.json(
+        { success: false, error: 'O usuário foi alterado por outra pessoa. Atualize a página e tente novamente.' },
+        { status: 409 }
+      );
+    }
     console.error('Erro ao vincular ancião:', error);
     return NextResponse.json(
       { success: false, error: 'Erro interno ao vincular ancião' },
