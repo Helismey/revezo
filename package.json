@@ -13,7 +13,7 @@
     "test:prop": "vitest run packages/domain/test/scheduling.prop.test.ts",
     "test:matrix": "vitest run packages/domain/test/authz-matrix.test.ts",
     "test:concurrency": "vitest run packages/domain/test/concurrency.test.ts",
-    "test:int": "pnpm --filter @revezo/db... build && vitest run packages/db/test/integration-db.test.ts",
+    "test:int": "pnpm --filter @revezo/db... build && vitest run --no-file-parallelism packages/db/test/integration-db.test.ts packages/db/test/assignment-integrity.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:smoke": "playwright test e2e/smoke.spec.ts",
     "test:mutation": "pnpm --filter @revezo/domain test:mutation",

@@ -42,13 +42,21 @@ import {
 } from '@revezo/domain';
 import {
   acquireUserLock,
+  acquireUserLocks,
   mapStatusForConflictCheck,
   findAndAssignSubstituteInternal,
+  lockSubstituteCandidates,
+  createOrReactivateAssignment,
+  guardAssignmentWrite,
   validateSwapTargetCandidateInTx,
 } from './transactions/helpers.js';
 
 export * from './transactions/churches.js';
 export * from './transactions/programs.js';
+export {
+  AssignmentDuplicateError,
+  isAssignmentUniqueViolation,
+} from './transactions/helpers.js';
 
 export interface AssignMemberParams {
   slotId: string;
@@ -203,12 +211,11 @@ export async function assignMemberWithLock(params: AssignMemberParams) {
     }
 
     // 6. Criação do Assignment
-    const newAssignment = await tx.assignment.create({
-      data: {
-        slotId,
-        userId,
-        status: 'PENDING',
-      },
+    // Reativa a linha da mesma pessoa nesta vaga se ela havia recusado/sido substituída (ADR-025).
+    const newAssignment = await createOrReactivateAssignment(tx, {
+      slotId,
+      userId,
+      status: 'PENDING',
     });
 
     // 7. Registro de auditoria somente-inserção
@@ -2353,6 +2360,30 @@ export async function declineWithAutoSubstitution(params: {
       throw new Error('Operação negada: você só pode desmarcar escalas atribuídas a você.');
     }
 
+    // 1.1. Substituição ativa? Lê a flag antes de qualquer escrita para poder travar na ordem certa.
+    let isAutoSubActive = !!forceAutoSubstitute;
+    if (!isAutoSubActive) {
+      const flag = await tx.featureFlag.findUnique({
+        where: { key: 'auto_substitution' },
+      });
+      isAutoSubActive = flag?.enabled ?? false;
+    }
+
+    // 1.2. Locks de usuário (original + candidatos, ordenados) ANTES de escrever linhas de
+    // Assignment: ordem "advisory locks, depois linhas" igual à dos demais fluxos (ADR-025).
+    if (isAutoSubActive) {
+      await lockSubstituteCandidates(tx, assignment.slot, assignment.userId);
+
+      // Revalida sob o lock: uma desmarcação concorrente da mesma escala já pode ter criado substituto.
+      const fresh = await tx.assignment.findUnique({
+        where: { id: assignmentId },
+        select: { status: true },
+      });
+      if (fresh && (fresh.status === 'DECLINED' || fresh.status === 'SUBSTITUTED')) {
+        throw new Error('Esta escala já foi desmarcada.');
+      }
+    }
+
     // 2. Atualiza a escala original para DECLINED
     const declinedAssignment = await tx.assignment.update({
       where: { id: assignmentId },
@@ -2374,15 +2405,7 @@ export async function declineWithAutoSubstitution(params: {
       },
     });
 
-    // 3. Verifica se a substituição automática está ativa
-    let isAutoSubActive = !!forceAutoSubstitute;
-    if (!isAutoSubActive) {
-      const flag = await tx.featureFlag.findUnique({
-        where: { key: 'auto_substitution' },
-      });
-      isAutoSubActive = flag?.enabled ?? false;
-    }
-
+    // 3. Substituição automática desativada: apenas registra a recusa
     if (!isAutoSubActive) {
       return {
         declinedAssignment,
@@ -2810,8 +2833,22 @@ async function approveSwapRequestInTx(params: {
       throw new Error('Não há voluntário substituto definido para esta troca.');
     }
 
-    // Adquire lock e revalida elegibilidade do substituto (evita race condition entre aceite e aprovação)
-    await acquireUserLock(tx, swap.targetUserId);
+    // Locks dos dois envolvidos em ordem determinística ANTES de reler o estado (ADR-025): duas
+    // aprovações cruzadas (A<->B e B<->A) não podem travar em ordens opostas e dar deadlock.
+    await acquireUserLocks(tx, [swap.targetUserId, swap.requesterId]);
+
+    // Revalida o pedido sob o lock: outra aprovação/rejeição pode ter concluído enquanto esperávamos.
+    const lockedSwap = await tx.swapRequest.findUnique({
+      where: { id: swapRequestId },
+      select: { status: true },
+    });
+    if (lockedSwap?.status !== 'PENDING_MANAGER') {
+      throw new Error(
+        `Este pedido de troca não está aguardando aprovação do gestor (status atual: ${lockedSwap?.status ?? 'inexistente'}).`
+      );
+    }
+
+    // Revalida elegibilidade do substituto (evita race condition entre aceite e aprovação)
     await validateSwapTargetCandidateInTx(tx, {
       requesterId: swap.requesterId,
       targetUserId: swap.targetUserId,
@@ -2820,7 +2857,6 @@ async function approveSwapRequestInTx(params: {
     });
 
     if (swap.targetAssignmentId) {
-      await acquireUserLock(tx, swap.requesterId);
       const targetAsg = await tx.assignment.findUnique({
         where: { id: swap.targetAssignmentId },
         include: {
@@ -2843,23 +2879,27 @@ async function approveSwapRequestInTx(params: {
     }
 
     // 1. Atualiza a titularidade da escala de origem para o novo voluntário
-    await tx.assignment.update({
-      where: { id: swap.assignmentId },
-      data: {
-        userId: swap.targetUserId,
-        status: 'CONFIRMED',
-      },
-    });
+    await guardAssignmentWrite(() =>
+      tx.assignment.update({
+        where: { id: swap.assignmentId },
+        data: {
+          userId: swap.targetUserId!,
+          status: 'CONFIRMED',
+        },
+      })
+    );
 
     // 2. Se for permuta mútua com escala de volta
     if (swap.targetAssignmentId) {
-      await tx.assignment.update({
-        where: { id: swap.targetAssignmentId },
-        data: {
-          userId: swap.requesterId,
-          status: 'CONFIRMED',
-        },
-      });
+      await guardAssignmentWrite(() =>
+        tx.assignment.update({
+          where: { id: swap.targetAssignmentId! },
+          data: {
+            userId: swap.requesterId,
+            status: 'CONFIRMED',
+          },
+        })
+      );
     }
 
     // 3. Atualiza o status do pedido de troca
@@ -3290,14 +3330,21 @@ export async function applyAutoScheduleWithLock(params: {
 
     const createdAssignments = [];
 
-    // 2. Itera e valida cada atribuição com lock transacional e verificação de conflito/limite diário
+    // Locks de TODOS os voluntários do lote em ordem determinística (ADR-025), antes de ler
+    // qualquer estado: dois lotes com os mesmos usuários em ordens opostas não podem dar deadlock.
     for (const item of assignments) {
-      const slot = program.slots.find((s) => s.id === item.slotId);
-      if (!slot) {
+      if (!program.slots.some((s) => s.id === item.slotId)) {
         throw new Error(`Slot ${item.slotId} não pertence a este programa.`);
       }
+    }
+    await acquireUserLocks(
+      tx,
+      assignments.map((a) => a.userId)
+    );
 
-      await acquireUserLock(tx, item.userId);
+    // 2. Itera e valida cada atribuição com verificação de conflito/limite diário sob o lock
+    for (const item of assignments) {
+      const slot = program.slots.find((s) => s.id === item.slotId)!;
 
       // Verifica se o slot já não está cheio
       const currentActiveCount = await tx.assignment.count({
@@ -3311,7 +3358,7 @@ export async function applyAutoScheduleWithLock(params: {
         continue; // Já preenchido, pula para o próximo
       }
 
-      // Checa se o usuário já não está escalado neste slot
+      // Checa se o usuário já não está escalado (ativo) neste slot
       const alreadyInSlot = await tx.assignment.findFirst({
         where: {
           slotId: slot.id,
@@ -3370,12 +3417,13 @@ export async function applyAutoScheduleWithLock(params: {
       }
 
       // Cria a escala em estado PENDING ou PENDING_APPROVAL (quando gerada por Pastor/Ancião)
-      const newAssignment = await tx.assignment.create({
-        data: {
-          slotId: slot.id,
-          userId: item.userId,
-          status: targetStatus,
-        },
+      const saved = await createOrReactivateAssignment(tx, {
+        slotId: slot.id,
+        userId: item.userId,
+        status: targetStatus,
+      });
+      const newAssignment = await tx.assignment.findUniqueOrThrow({
+        where: { id: saved.id },
         include: {
           user: { select: { id: true, name: true } },
           slot: {

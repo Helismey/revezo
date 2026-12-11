@@ -300,6 +300,9 @@ model Assignment {
   approver       User?            @relation("AssignmentApprover", fields: [approvedById], references: [id])
   logs           NotificationLog[]
   swapRequests   SwapRequest[]
+  // ADR-025: uma pessoa tem no máximo UMA linha por vaga (qualquer status). Quem recusou e é
+  // reatribuído à mesma vaga reativa a linha existente em vez de criar outra.
+  @@unique([slotId, userId])
   @@index([userId, status])
   @@index([slotId])
   @@index([slotId, status])

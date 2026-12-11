@@ -20,6 +20,72 @@ export async function acquireUserLock(
 }
 
 /**
+ * Ordem determinística de aquisição de locks: ids sem repetição, em ordem lexicográfica.
+ * Toda transação que precisa travar mais de um usuário DEVE usar esta ordem (ADR-025),
+ * senão duas transações que travam {A, B} e {B, A} podem entrar em deadlock.
+ */
+export function sortedUniqueUserIds(userIds: readonly (string | null | undefined)[]): string[] {
+  return Array.from(new Set(userIds.filter((id): id is string => !!id))).sort();
+}
+
+/**
+ * Adquire os locks de vários usuários sempre na mesma ordem (ver `sortedUniqueUserIds`).
+ * Chame ANTES de ler o estado usado na validação: o lock só protege se a leitura vem depois dele.
+ */
+export async function acquireUserLocks(
+  tx: Prisma.TransactionClient,
+  userIds: readonly (string | null | undefined)[]
+): Promise<void> {
+  for (const id of sortedUniqueUserIds(userIds)) {
+    await acquireUserLock(tx, id);
+  }
+}
+
+/**
+ * Violação da constraint única (slotId, userId) de Assignment (ADR-025).
+ * Mensagem em pt-BR, sem detalhes de banco.
+ */
+export class AssignmentDuplicateError extends Error {
+  readonly code = 'ASSIGNMENT_DUPLICATE';
+  constructor(
+    message = 'Este voluntário já possui registro nesta vaga (escalado, ou que ele recusou ou foi substituído antes). Escolha outra pessoa ou reative a escala existente.'
+  ) {
+    super(message);
+    this.name = 'AssignmentDuplicateError';
+  }
+}
+
+/** Detecta P2002 da constraint (slotId, userId) de Assignment, e só ela. */
+export function isAssignmentUniqueViolation(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const e = err as { code?: unknown; meta?: unknown; message?: unknown };
+  if (e.code !== 'P2002') return false;
+  let haystack = '';
+  try {
+    haystack = `${JSON.stringify(e.meta ?? {})} ${String(e.message ?? '')}`;
+  } catch {
+    haystack = String(e.message ?? '');
+  }
+  return /Assignment_slotId_userId_key/.test(haystack) || (/slotId/.test(haystack) && /userId/.test(haystack));
+}
+
+/**
+ * Executa uma escrita de Assignment convertendo a violação da constraint única em erro de domínio.
+ * Dentro de uma transação o Postgres já marcou a transação como abortada: o erro deve propagar
+ * (rollback), nunca ser engolido.
+ */
+export async function guardAssignmentWrite<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (err) {
+    if (isAssignmentUniqueViolation(err)) {
+      throw new AssignmentDuplicateError();
+    }
+    throw err;
+  }
+}
+
+/**
  * Normaliza o status do banco para verificação de conflito e limite diário no domínio
  * (tratando PENDING_APPROVAL como escala ativa).
  */
@@ -28,6 +94,56 @@ export function mapStatusForConflictCheck(
 ): 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'SUBSTITUTED' {
   if (status === 'PENDING_APPROVAL') return 'PENDING';
   return status as 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'SUBSTITUTED';
+}
+
+/**
+ * Escopo da substituição: quem já recusou/foi substituído na vaga (nunca candidato) e o filtro dos
+ * membros do departamento (e função) da mesma congregação. Trava, em ordem determinística, o
+ * usuário original e todos os candidatos possíveis ANTES de qualquer leitura de estado (ADR-025).
+ * Travar só o escolhido e gravar depois deixaria conflito/limite diário desatualizados: duas
+ * desmarcações simultâneas escolheriam o mesmo substituto. Idempotente dentro da transação
+ * (advisory lock transacional é reentrante), então pode ser chamada antes das escritas do
+ * chamador para manter a ordem "locks de usuário, depois linhas" e evitar deadlock.
+ */
+export async function lockSubstituteCandidates(
+  tx: Prisma.TransactionClient,
+  slot: {
+    id: string;
+    departmentId: string;
+    functionId: string | null;
+    department: { churchId: string | null };
+  },
+  originalUserId: string
+) {
+  const previousDeclined = await tx.assignment.findMany({
+    where: {
+      slotId: slot.id,
+      status: { in: ['DECLINED', 'SUBSTITUTED'] },
+    },
+    select: { userId: true },
+  });
+  const declinedUserIds = Array.from(
+    new Set([originalUserId, ...previousDeclined.map((p) => p.userId)])
+  );
+
+  const memberWhere = {
+    status: 'ACTIVE' as const,
+    ...(slot.department.churchId ? { churchId: slot.department.churchId } : {}),
+    memberships: {
+      some: {
+        departmentId: slot.departmentId,
+        ...(slot.functionId ? { functions: { some: { functionId: slot.functionId } } } : {}),
+      },
+    },
+  };
+
+  const candidateIds = await tx.user.findMany({
+    where: { ...memberWhere, id: { notIn: declinedUserIds } },
+    select: { id: true },
+  });
+  await acquireUserLocks(tx, [originalUserId, ...candidateIds.map((c) => c.id)]);
+
+  return { declinedUserIds, memberWhere };
 }
 
 /**
@@ -67,28 +183,14 @@ export async function findAndAssignSubstituteInternal(
 
   const now = new Date();
 
-  const previousDeclined = await tx.assignment.findMany({
-    where: {
-      slotId: slot.id,
-      status: { in: ['DECLINED', 'SUBSTITUTED'] },
-    },
-    select: { userId: true },
-  });
-  const declinedUserIds = Array.from(
-    new Set([originalUserId, ...previousDeclined.map((p) => p.userId)])
+  const { declinedUserIds, memberWhere } = await lockSubstituteCandidates(
+    tx,
+    slot,
+    originalUserId
   );
 
   const members = await tx.user.findMany({
-    where: {
-      status: 'ACTIVE',
-      ...(slot.department.churchId ? { churchId: slot.department.churchId } : {}),
-      memberships: {
-        some: {
-          departmentId: slot.departmentId,
-          ...(slot.functionId ? { functions: { some: { functionId: slot.functionId } } } : {}),
-        },
-      },
-    },
+    where: memberWhere,
     include: {
       memberships: {
         include: {
@@ -199,8 +301,6 @@ export async function findAndAssignSubstituteInternal(
     };
   }
 
-  await acquireUserLock(tx, subResult.candidate.id);
-
   // Atualiza a escala original para SUBSTITUTED
   await tx.assignment.update({
     where: { id: originalAssignmentId },
@@ -210,24 +310,26 @@ export async function findAndAssignSubstituteInternal(
     },
   });
 
-  const newAssignment = await tx.assignment.create({
-    data: {
-      slotId: slot.id,
-      userId: subResult.candidate.id,
-      status: 'PENDING',
-      replacedById: originalAssignmentId,
-    },
-    include: {
-      user: true,
-      slot: {
-        include: {
-          program: true,
-          department: true,
-          function: true,
+  const newAssignment = await guardAssignmentWrite(() =>
+    tx.assignment.create({
+      data: {
+        slotId: slot.id,
+        userId: subResult.candidate!.id,
+        status: 'PENDING',
+        replacedById: originalAssignmentId,
+      },
+      include: {
+        user: true,
+        slot: {
+          include: {
+            program: true,
+            department: true,
+            function: true,
+          },
         },
       },
-    },
-  });
+    })
+  );
 
   await tx.auditLog.create({
     data: {
@@ -350,4 +452,40 @@ export async function validateSwapTargetCandidateInTx(
   if (!val.valid) {
     throw new Error(val.error || 'Voluntário indicado não está apto para esta escala.');
   }
+}
+
+/**
+ * Cria a escala (slotId, userId) ou, se já existir uma linha INATIVA (DECLINED/SUBSTITUTED) da mesma
+ * pessoa na mesma vaga, reativa essa linha. A constraint única (ADR-025) impede uma segunda linha;
+ * o histórico da recusa permanece na auditoria (ASSIGNMENT_DECLINED).
+ * Deve rodar DENTRO da transação, com o lock do usuário já adquirido.
+ */
+export async function createOrReactivateAssignment(
+  tx: Prisma.TransactionClient,
+  params: {
+    slotId: string;
+    userId: string;
+    status: 'PENDING' | 'PENDING_APPROVAL';
+  }
+) {
+  const { slotId, userId, status } = params;
+  return guardAssignmentWrite(async () => {
+    const inactive = await tx.assignment.findFirst({
+      where: { slotId, userId, status: { in: ['DECLINED', 'SUBSTITUTED'] } },
+      select: { id: true },
+    });
+    if (inactive) {
+      return tx.assignment.update({
+        where: { id: inactive.id },
+        data: {
+          status,
+          declinedReason: null,
+          replacedById: null,
+          approvedById: null,
+          approvedAt: null,
+        },
+      });
+    }
+    return tx.assignment.create({ data: { slotId, userId, status } });
+  });
 }

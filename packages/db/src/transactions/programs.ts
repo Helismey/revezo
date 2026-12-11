@@ -9,7 +9,7 @@ import {
   formatISODateOnly,
   parseSaoPauloDateTimeToUtc,
 } from '@revezo/domain';
-import { acquireUserLock, mapStatusForConflictCheck } from './helpers.js';
+import { acquireUserLock, guardAssignmentWrite, mapStatusForConflictCheck } from './helpers.js';
 
 export interface CreateBatchProgramsParams {
   title: string;
@@ -347,14 +347,24 @@ export async function adjustAndApproveScheduleAssignmentWithAudit(
       );
     }
 
-    const updated = await tx.assignment.update({
+    // Atualização condicional: se outro gestor já aprovou/ajustou esta escala enquanto esperávamos
+    // o lock, nenhuma linha casa e a operação falha em vez de sobrescrever a decisão dele.
+    const claimed = await guardAssignmentWrite(() =>
+      tx.assignment.updateMany({
+        where: { id: assignmentId, status: 'PENDING_APPROVAL' },
+        data: {
+          userId: newUserId,
+          status: 'PENDING',
+          approvedById: actorId,
+          approvedAt: new Date(),
+        },
+      })
+    );
+    if (claimed.count !== 1) {
+      throw new Error('Esta escala já foi aprovada ou ajustada por outra pessoa.');
+    }
+    const updated = await tx.assignment.findUniqueOrThrow({
       where: { id: assignmentId },
-      data: {
-        userId: newUserId,
-        status: 'PENDING',
-        approvedById: actorId,
-        approvedAt: new Date(),
-      },
       include: {
         user: true,
         slot: true,
