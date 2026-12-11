@@ -283,6 +283,30 @@ describe('6. Escopo de igreja falha fechado (Q-13/M-05)', () => {
     }
   });
 
+  it('PASTOR sem vínculos é negado também SEM recurso de igreja (S11: alinhado ao contexto de igreja)', () => {
+    const semLista: UserContext = { id: 'p', globalRole: 'PASTOR', pastorChurchIds: [], ...base };
+    const semCampo: UserContext = { id: 'p', globalRole: 'PASTOR', ...base };
+    const escopadas: Action[] = [
+      'program:view', 'program:create', 'member:list', 'registration:approve', 'registration:reject',
+      'department:view', 'assignment:view:all', 'schedule:approve', 'church:switch', 'church:elder:assign',
+    ];
+    for (const p of [semLista, semCampo]) {
+      for (const action of escopadas) {
+        expect(can(p, action), `${action}`).toBe(false);
+      }
+      // Autosserviço (dados próprios) continua permitido
+      expect(can(p, 'profile:view:own', { targetUserId: 'p' })).toBe(true);
+      expect(can(p, 'availability:manage:own', { targetUserId: 'p' })).toBe(true);
+      expect(can(p, 'assignment:confirm:own', { targetUserId: 'p' })).toBe(true);
+    }
+  });
+
+  it('PASTOR com vínculos mantém o acesso sem recurso de igreja', () => {
+    const comLista: UserContext = { id: 'p', globalRole: 'PASTOR', pastorChurchIds: ['igreja-x'], ...base };
+    expect(can(comLista, 'program:view')).toBe(true);
+    expect(can(comLista, 'church:switch')).toBe(true);
+  });
+
   it('ELDER com churchId nulo/ausente é negado em recurso de igreja', () => {
     for (const churchId of [null, undefined]) {
       const elder: UserContext = { id: 'e', globalRole: 'ELDER', churchId, ...base };

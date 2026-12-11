@@ -451,24 +451,9 @@ export const getActiveChurchContext = cache(async function getActiveChurchContex
         },
       });
 
-      let churches = pastorChurches.map((pc) => pc.church).filter((c) => c.active);
-
-      // Se ainda não tiver congregação vinculada explicitamente, busca todas as ativas
-      if (churches.length === 0) {
-        churches = await prisma.church.findMany({
-          where: { active: true },
-          orderBy: { name: 'asc' },
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            primaryColor: true,
-            secondaryColor: true,
-            logoUrl: true,
-            active: true,
-          },
-        });
-      }
+      // Falha fechado (S11): sem vínculo explícito em PastorChurch, o Pastor não enxerga
+      // congregação alguma (antes recebia todas as ativas). can() também nega ações escopadas.
+      const churches = pastorChurches.map((pc) => pc.church).filter((c) => c.active);
 
       const activeChurch = (activeCookie && churches.find((c) => c.id === activeCookie)) || churches[0] || null;
 
@@ -555,8 +540,9 @@ export async function switchActiveChurch(targetChurchId: string): Promise<{ succ
   }
 
   // Se for Pastor, verifica se a congregação está autorizada para ele
-  if (userContext.globalRole === 'PASTOR' && userContext.pastorChurchIds && userContext.pastorChurchIds.length > 0) {
-    if (!userContext.pastorChurchIds.includes(targetChurchId)) {
+  // Falha fechado (S11): Pastor sem nenhum vínculo em PastorChurch não acessa congregação alguma.
+  if (userContext.globalRole === 'PASTOR') {
+    if (!userContext.pastorChurchIds?.includes(targetChurchId)) {
       return { success: false, error: 'Você não possui permissão para acessar esta congregação' };
     }
   }

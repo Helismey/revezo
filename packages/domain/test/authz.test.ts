@@ -509,8 +509,8 @@ describe('Cobertura Exaustiva de Hierarquia, Escopo Multi-Departamento (departme
     // Pastor sem lista definida (undefined) também é negado
     const pastorSemCampo: UserContext = { id: 'p-3', globalRole: 'PASTOR', status: 'ACTIVE', departmentMemberships: [] };
     expect(can(pastorSemCampo, 'program:create', { churchId: 'c-1' })).toBe(false);
-    // Sem recurso de igreja, ações não escopadas continuam como antes
-    expect(can(pastorSemLista, 'program:view')).toBe(true);
+    // S11: sem vínculos, mesmo ações sem recurso de igreja são negadas (falha fechado)
+    expect(can(pastorSemLista, 'program:view')).toBe(false);
 
     // ELDER e USER sem churchId (campo opcional nulo) não acessam recurso de igreja (fail closed)
     const elderSemIgreja: UserContext = { id: 'e-2', globalRole: 'ELDER', status: 'ACTIVE', churchId: null, departmentMemberships: [] };

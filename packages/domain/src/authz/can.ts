@@ -170,7 +170,22 @@ export function can(
     }
   }
 
-  // Pastores só acessam as congregações atribuídas (PastorChurch); sem vínculos, nenhuma.
+  // Pastores só acessam as congregações atribuídas (PastorChurch); sem vínculos, nenhuma —
+  // nem mesmo em ações sem recurso de igreja (S11). Só o autosserviço (dados próprios) segue liberado.
+  if (user.globalRole === 'PASTOR' && !(user.pastorChurchIds && user.pastorChurchIds.length > 0)) {
+    switch (action) {
+      case 'profile:view:own':
+      case 'profile:update:own':
+      case 'profile:export:own':
+      case 'availability:manage:own':
+      case 'assignment:confirm:own':
+      case 'assignment:decline:own':
+      case 'assignment:view:own':
+        return !resource?.targetUserId || resource.targetUserId === user.id;
+      default:
+        return false;
+    }
+  }
   if (user.globalRole === 'PASTOR') {
     if (resource?.churchId && !user.pastorChurchIds?.includes(resource.churchId)) {
       return false;
