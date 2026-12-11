@@ -58,7 +58,9 @@ export async function GET(request: Request) {
     }
 
     // Se não for admin, pastor ou ancião (ou seja, apenas gestor de depto), restringe aos departamentos que gerencia
+    // O escopo (interseção com os departamentos geridos) é SEMPRE enviado ao banco, mesmo sem filtro.
     let deptFilter = parsed.data.departmentId;
+    let scopedDeptIds: string[] | undefined;
     if (!isAdmin && !isPastor && !isElder) {
       const managedDeptIds = userContext.departmentMemberships
         .filter((m) => m.role === 'MANAGER')
@@ -71,13 +73,12 @@ export async function GET(request: Request) {
         );
       }
 
-      if (!deptFilter && managedDeptIds.length === 1) {
-        deptFilter = managedDeptIds[0];
-      }
+      scopedDeptIds = managedDeptIds;
     }
 
     const report = await getDepartmentParticipationReport({
       departmentId: deptFilter,
+      departmentIds: scopedDeptIds,
       from: parsed.data.from,
       to: parsed.data.to,
       churchId: activeChurch?.id,
@@ -96,6 +97,7 @@ export async function GET(request: Request) {
         meta: {
           reportType: 'PARTICIPATION_REPORT',
           departmentId: deptFilter,
+          departmentIds: scopedDeptIds,
           from: parsed.data.from,
           to: parsed.data.to,
           totalVolunteers: report.volunteers.length,

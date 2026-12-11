@@ -66,7 +66,9 @@ export async function GET(request: Request) {
     }
 
     // Se for apenas gestor de departamento, restringe ao(s) departamento(s) sob sua gestão
+    // O escopo (interseção com os departamentos geridos) é SEMPRE enviado ao banco, mesmo sem filtro.
     let deptFilter = parsed.data.departmentId;
+    let scopedDeptIds: string[] | undefined;
     if (!isAdmin && !isPastor && !isElder) {
       if (deptFilter && !managedDeptIds.includes(deptFilter)) {
         return NextResponse.json(
@@ -74,13 +76,12 @@ export async function GET(request: Request) {
           { status: 403 }
         );
       }
-      if (!deptFilter && managedDeptIds.length === 1) {
-        deptFilter = managedDeptIds[0];
-      }
+      scopedDeptIds = managedDeptIds;
     }
 
     const result = await getScheduleHistory({
       departmentId: deptFilter,
+      departmentIds: scopedDeptIds,
       churchId: activeChurch?.id,
       programId: parsed.data.programId,
       userId: parsed.data.userId,
