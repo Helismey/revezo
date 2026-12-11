@@ -88,6 +88,16 @@ export interface SessionData {
   isManager?: boolean;
   createdAt: number;
   lastActiveAt?: number;
+  /** Impressão digital da senha vigente na emissão; troca/reset de senha derruba a sessão (SEC-07). */
+  pwv?: string;
+}
+
+/**
+ * Impressão digital (HMAC) do hash de senha atual. Não expõe o hash no cookie e muda a cada
+ * troca ou redefinição de senha, o que invalida as sessões web emitidas antes disso.
+ */
+export function passwordFingerprint(passwordHash: string): string {
+  return createHmac('sha256', SESSION_SECRET).update('pwv:' + passwordHash).digest('base64url').slice(0, 22);
 }
 
 /**
@@ -216,6 +226,22 @@ export const getSession = cache(async function getSession(): Promise<SessionData
     return null;
   }
 
+  // Sessão web emitida antes de uma troca/redefinição de senha deixa de valer (SEC-07).
+  // Sessões legadas sem 'pwv' expiram pelo prazo normal. Falha fechado se o banco não responder.
+  if (!isBearerToken && session.pwv) {
+    try {
+      const current = await prisma.user.findUnique({
+        where: { id: session.userId },
+        select: { passwordHash: true },
+      });
+      if (!current || passwordFingerprint(current.passwordHash) !== session.pwv) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+
   return session;
 });
 
@@ -230,6 +256,7 @@ export async function createSession(user: {
   email: string;
   mfaEnabled?: boolean;
   isManager?: boolean;
+  passwordHash?: string;
 }) {
   const now = Date.now();
   const sessionData: SessionData = {
@@ -243,6 +270,7 @@ export async function createSession(user: {
     isManager: user.isManager,
     createdAt: now,
     lastActiveAt: now,
+    ...(user.passwordHash ? { pwv: passwordFingerprint(user.passwordHash) } : {}),
   };
 
   const token = signSessionPayload(sessionData);
@@ -762,6 +790,7 @@ export async function authenticateUser(email: string, password: string, totpCode
     email: user.email,
     mfaEnabled: user.mfaEnabled,
     isManager,
+    passwordHash: user.passwordHash,
   });
 
   await prisma.auditLog.create({

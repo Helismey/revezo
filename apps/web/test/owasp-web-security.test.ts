@@ -39,9 +39,15 @@ describe('OWASP Web Security & Headers (/api/upload, middleware, next.config)', 
       expect(headerMap.get('X-DNS-Prefetch-Control')).toBe('off');
       expect(headerMap.get('X-Permitted-Cross-Domain-Policies')).toBe('none');
 
-      // CSP
-      const csp = headerMap.get('Content-Security-Policy');
-      expect(csp).toBeDefined();
+      // CSP é gerada com nonce por requisição no proxy (SEC-12); não pode haver CSP estática aqui.
+      expect(headerMap.has('Content-Security-Policy')).toBe(false);
+    });
+  });
+
+  describe('CSP do proxy (A05)', () => {
+    it('define a CSP com os diretivos exigidos pela Regra 12', () => {
+      const res = middleware(new NextRequest('https://escala.igreja.org/login'));
+      const csp = res.headers.get('Content-Security-Policy') ?? '';
       expect(csp).toContain("default-src 'self'");
       expect(csp).toContain("object-src 'none'");
       expect(csp).toContain("base-uri 'self'");

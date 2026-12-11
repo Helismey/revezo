@@ -47,7 +47,6 @@ export default async function DepartamentosPage() {
                 id: true,
                 name: true,
                 email: true,
-                phonePrimary: true,
               },
             },
             functions: {

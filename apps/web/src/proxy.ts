@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
 
 const PUBLIC_PATHS = [
   '/login',
@@ -173,7 +174,18 @@ export function proxy(request: NextRequest) {
     shouldClearStaleSession = true;
   }
 
-  const response = NextResponse.next();
+  // CSP com nonce por requisição (SEC-12): o Next lê o nonce do cabeçalho CSP da requisição.
+  const nonce = generateNonce();
+  const csp = buildContentSecurityPolicy({
+    nonce,
+    isProduction: process.env.NODE_ENV === 'production',
+  });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', csp);
 
   if (shouldClearStaleSession) {
     response.cookies.delete('revezo_sess');

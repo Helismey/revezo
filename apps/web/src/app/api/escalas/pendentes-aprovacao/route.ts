@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@revezo/db';
+import { contactForViewer } from '@/lib/pii-view';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 
 export async function GET(request: Request) {
@@ -31,8 +32,10 @@ export async function GET(request: Request) {
     const pendingAssignments = await prisma.assignment.findMany({
       where: {
         status: 'PENDING_APPROVAL',
-        ...(!isGlobalOrElder ? { slot: { departmentId: { in: managedDeptIds } } } : {}),
-        ...(activeChurchId ? { slot: { department: { churchId: activeChurchId } } } : {}),
+        slot: {
+          ...(!isGlobalOrElder ? { departmentId: { in: managedDeptIds } } : {}),
+          ...(activeChurchId ? { department: { churchId: activeChurchId } } : {}),
+        },
       },
       include: {
         user: {
@@ -83,8 +86,8 @@ export async function GET(request: Request) {
         createdAt: a.createdAt.toISOString(),
         userId: a.userId,
         userName: a.user.name,
-        userEmail: a.user.email,
-        userPhone: a.user.phonePrimary,
+        userEmail: contactForViewer(a.user, isGlobalOrElder).email,
+        userPhone: contactForViewer(a.user, isGlobalOrElder).phone,
         userPhoto: a.user.photoUrl,
         slotId: a.slot.id,
         slotTitle: a.slot.title,

@@ -237,12 +237,16 @@ export async function assignMemberWithLock(params: AssignMemberParams) {
 export interface DeclineAssignmentParams {
   assignmentId: string;
   reason?: string;
-  actorId?: string;
+  /** Obrigatório: identifica quem executa a ação e permite a checagem anti-IDOR. */
+  actorId: string;
   ip?: string;
 }
 
 export async function declineAssignmentWithAudit(params: DeclineAssignmentParams) {
   const { assignmentId, reason, actorId, ip } = params;
+  if (!actorId) {
+    throw new Error('actorId é obrigatório para desmarcar uma escala.');
+  }
 
   return await prisma.$transaction(async (tx) => {
     const existing = await tx.assignment.findUnique({
@@ -253,7 +257,7 @@ export async function declineAssignmentWithAudit(params: DeclineAssignmentParams
       throw new Error('Escala não encontrada.');
     }
 
-    if (actorId && existing.userId !== actorId) {
+    if (existing.userId !== actorId) {
       await tx.auditLog.create({
         data: {
           actorId,
@@ -278,7 +282,7 @@ export async function declineAssignmentWithAudit(params: DeclineAssignmentParams
 
     await tx.auditLog.create({
       data: {
-        actorId: actorId || existing.userId,
+        actorId,
         action: 'ASSIGNMENT_DECLINED',
         targetType: 'Assignment',
         targetId: assignmentId,
@@ -294,12 +298,16 @@ export async function declineAssignmentWithAudit(params: DeclineAssignmentParams
 
 export interface ConfirmAssignmentParams {
   assignmentId: string;
-  actorId?: string;
+  /** Obrigatório: identifica quem executa a ação e permite a checagem anti-IDOR. */
+  actorId: string;
   ip?: string;
 }
 
 export async function confirmAssignmentWithAudit(params: ConfirmAssignmentParams) {
   const { assignmentId, actorId, ip } = params;
+  if (!actorId) {
+    throw new Error('actorId é obrigatório para confirmar uma escala.');
+  }
 
   return await prisma.$transaction(async (tx) => {
     const existing = await tx.assignment.findUnique({
@@ -310,7 +318,7 @@ export async function confirmAssignmentWithAudit(params: ConfirmAssignmentParams
       throw new Error('Escala não encontrada.');
     }
 
-    if (actorId && existing.userId !== actorId) {
+    if (existing.userId !== actorId) {
       await tx.auditLog.create({
         data: {
           actorId,
@@ -334,7 +342,7 @@ export async function confirmAssignmentWithAudit(params: ConfirmAssignmentParams
 
     await tx.auditLog.create({
       data: {
-        actorId: actorId || existing.userId,
+        actorId,
         action: 'ASSIGNMENT_CONFIRMED',
         targetType: 'Assignment',
         targetId: assignmentId,

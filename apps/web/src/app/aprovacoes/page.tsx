@@ -10,6 +10,7 @@ import {
   ActiveVolunteerOption,
 } from './AprovacoesClient';
 import { can, maskEmail, maskPhoneNumber } from '@revezo/domain';
+import { contactForViewer } from '@/lib/pii-view';
 
 export default async function AprovacoesPage() {
   const session = await getSession();
@@ -154,8 +155,8 @@ export default async function AprovacoesPage() {
     createdAt: a.createdAt.toISOString(),
     userId: a.userId,
     userName: a.user.name,
-    userEmail: a.user.email,
-    userPhone: a.user.phonePrimary,
+    userEmail: contactForViewer(a.user, isMasterOrElder).email,
+    userPhone: contactForViewer(a.user, isMasterOrElder).phone,
     slotId: a.slot.id,
     slotTitle: a.slot.title,
     startsAt: a.slot.startsAt.toISOString(),
