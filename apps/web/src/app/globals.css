@@ -150,7 +150,7 @@ button, a, input, select, textarea {
     @apply mb-1.5 block text-sm font-medium text-ink-muted;
   }
   .input {
-    @apply min-h-[56px] w-full rounded-control border border-field-border bg-surface px-3 py-3.5 text-base text-ink placeholder:text-ink-muted;
+    @apply min-h-[56px] w-full max-w-full min-w-0 rounded-control border border-field-border bg-surface px-3 py-3.5 text-base text-ink placeholder:text-ink-muted;
     @apply focus:border-ink focus:outline-hidden;
     @apply disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-muted;
   }
