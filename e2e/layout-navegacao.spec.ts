@@ -24,6 +24,8 @@ test.describe('Layout da navegação', () => {
 
   test('nenhuma tela fica mais larga que o aparelho', async ({ page }, info) => {
     test.skip(!info.project.name.includes('Mobile'), 'verificação específica do celular');
+    // 16 telas x 2 larguras; com `next dev` cada rota compila na primeira visita e estoura os 30 s padrão
+    test.setTimeout(180_000);
     const telas = [
       '/', '/minha-escala', '/escalas', '/trocas', '/disponibilidade', '/perfil', '/membros', '/departamentos',
       '/programas', '/slots-abertos', '/aprovacoes', '/historico', '/canais', '/configuracoes', '/igrejas', '/auditoria',

@@ -99,8 +99,8 @@ test.describe('E2E: Cadastro e Triagem/Aprovação de Voluntários', () => {
     await expect(page.getByRole('heading', { name: /central de aprovações/i })).toBeVisible();
 
     // Abas de triagem
-    const tabNovosCadastros = page.getByRole('button', { name: /novos cadastros/i });
-    const tabEscalas = page.getByRole('button', { name: /escalas aguardando aprovação/i });
+    const tabNovosCadastros = page.getByRole('tab', { name: /novos cadastros/i });
+    const tabEscalas = page.getByRole('tab', { name: /escalas aguardando aprovação/i });
 
     await expect(tabNovosCadastros).toBeVisible();
     await expect(tabEscalas).toBeVisible();
