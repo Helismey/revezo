@@ -7,9 +7,11 @@ interface AlertBannerProps {
   title?: string;
   message: string;
   className?: string;
+  /** Ação opcional à direita (ex.: "Tentar de novo"). */
+  actions?: React.ReactNode;
 }
 
-export function AlertBanner({ type, title, message, className = '' }: AlertBannerProps) {
+export function AlertBanner({ type, title, message, className = '', actions }: AlertBannerProps) {
   let containerClasses = '';
   let borderClasses = '';
   let textClasses = '';
@@ -48,6 +50,7 @@ export function AlertBanner({ type, title, message, className = '' }: AlertBanne
         {title && <span className="font-semibold block mb-0.5">{title}</span>}
         <span className={textClasses}>{message}</span>
       </div>
+      {actions && <div className="shrink-0">{actions}</div>}
     </div>
   );
 }
