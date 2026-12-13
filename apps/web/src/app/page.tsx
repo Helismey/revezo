@@ -2,10 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import { confirmAssignmentAction, declineAssignmentAction } from './_actions/assignment-actions';
+import { confirmAssignmentWithResult, declineAssignmentWithResult } from './_actions/assignment-actions';
 import { redirect } from 'next/navigation';
-import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar, Check } from '@/components/Icons';
-import { ActionSubmitButton } from '@/components/ActionSubmitButton';
+import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
+import { AssignmentCardActions } from '@/components/AssignmentCardActions';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -212,35 +212,15 @@ export default async function DashboardPage() {
                 </div>
               </div>
 
-              {/* Botões de Ação do Voluntário */}
-              <div className="flex flex-wrap items-center gap-3">
-                {nextAssignment.status === 'PENDING' ? (
-                  <form action={confirmAssignmentAction}>
-                    <input type="hidden" name="assignmentId" value={nextAssignment.id} />
-                    <ActionSubmitButton
-                      pendingText="Confirmando..."
-                      className="btn btn-primary"
-                    >
-                      <Check size={16} /> Confirmar presença
-                    </ActionSubmitButton>
-                  </form>
-                ) : (
-                  <span className="badge-soft bg-success-soft text-success-ink">
-                    <Check size={14} /> Presença confirmada
-                  </span>
-                )}
-
-                <form action={declineAssignmentAction}>
-                  <input type="hidden" name="assignmentId" value={nextAssignment.id} />
-                  <input type="hidden" name="reason" value="Imprevisto informado pelo voluntário" />
-                  <ActionSubmitButton
-                    pendingText="Desmarcando..."
-                    className="btn btn-secondary"
-                  >
-                    Desmarcar da escala
-                  </ActionSubmitButton>
-                </form>
-              </div>
+              {/* Ações do voluntário: confirmar em 1 clique; desmarcar pede confirmação no próprio cartão */}
+              <AssignmentCardActions
+                key={nextAssignment.id}
+                assignmentId={nextAssignment.id}
+                status={nextAssignment.status === 'CONFIRMED' ? 'CONFIRMED' : 'PENDING'}
+                startsAt={nextAssignment.slot.startsAt.toISOString()}
+                confirmAction={confirmAssignmentWithResult}
+                declineAction={declineAssignmentWithResult}
+              />
             </div>
           </div>
         ) : (
@@ -255,6 +235,13 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
+
+      <p className="meta-text -mt-6">
+        Vai se ausentar em alguma data?{' '}
+        <Link href="/minha-escala?aba=disponibilidade" className="font-medium text-ink underline underline-offset-2">
+          Informe sua indisponibilidade
+        </Link>
+      </p>
 
       {/* Outras escalas futuras */}
       {upcomingAssignments.length > 0 && (
@@ -282,23 +269,16 @@ export default async function DashboardPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {asg.status === 'PENDING' ? (
-                    <form action={confirmAssignmentAction}>
-                      <input type="hidden" name="assignmentId" value={asg.id} />
-                      <ActionSubmitButton
-                        pendingText="Confirmando..."
-                        className="btn btn-primary btn-sm"
-                      >
-                        Confirmar
-                      </ActionSubmitButton>
-                    </form>
-                  ) : (
-                    <span className="badge-soft bg-success-soft text-success-ink">
-                      Confirmado
-                    </span>
-                  )}
-                </div>
+                <AssignmentCardActions
+                  key={asg.id}
+                  assignmentId={asg.id}
+                  status={asg.status === 'CONFIRMED' ? 'CONFIRMED' : 'PENDING'}
+                  startsAt={asg.slot.startsAt.toISOString()}
+                  confirmAction={confirmAssignmentWithResult}
+                  declineAction={declineAssignmentWithResult}
+                  compact
+                  canDecline={false}
+                />
               </div>
             ))}
           </div>

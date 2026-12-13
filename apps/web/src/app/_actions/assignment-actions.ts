@@ -97,3 +97,19 @@ export async function declineAssignmentAction(formData: FormData): Promise<void>
   await runDecline(formData);
   revalidateAssignmentViews();
 }
+
+/**
+ * Variantes que devolvem o resultado (em vez de `void`), para telas que mostram o erro no próprio
+ * cartão com "Tentar de novo". Mesma validação, mesmo ator (sessão) e mesma revalidação das acima.
+ */
+export async function confirmAssignmentWithResult(formData: FormData): Promise<AssignmentActionResult> {
+  const result = await runConfirm(formData);
+  revalidateAssignmentViews();
+  return result;
+}
+
+export async function declineAssignmentWithResult(formData: FormData): Promise<AssignmentActionResult> {
+  const result = await runDecline(formData);
+  revalidateAssignmentViews();
+  return result;
+}

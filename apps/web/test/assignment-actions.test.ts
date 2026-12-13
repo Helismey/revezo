@@ -21,6 +21,8 @@ import {
 import {
   confirmAssignmentAction,
   declineAssignmentAction,
+  confirmAssignmentWithResult,
+  declineAssignmentWithResult,
 } from '../src/app/_actions/assignment-actions';
 
 function form(fields: Record<string, string>) {
@@ -125,5 +127,41 @@ describe('server actions de escala do voluntário (módulo único)', () => {
     await declineAssignmentAction(new FormData());
     expect(confirmAssignmentWithAudit).not.toHaveBeenCalled();
     expect(declineWithAutoSubstitution).not.toHaveBeenCalled();
+  });
+
+  describe('variantes com resultado (para o cartão mostrar o erro e "Tentar de novo")', () => {
+    it('sucesso: devolve ok e revalida as telas', async () => {
+      vi.mocked(confirmAssignmentWithAudit).mockResolvedValue({} as never);
+      vi.mocked(declineWithAutoSubstitution).mockResolvedValue({ autoSubstituted: false, newAssignment: null } as never);
+
+      await expect(confirmAssignmentWithResult(form({ assignmentId: 'a1' }))).resolves.toEqual({ ok: true });
+      await expect(declineAssignmentWithResult(form({ assignmentId: 'a1', reason: 'Viagem' }))).resolves.toEqual({
+        ok: true,
+      });
+      expect(confirmAssignmentWithAudit).toHaveBeenCalledWith({ assignmentId: 'a1', actorId: 'u-sessao' });
+      expect(declineWithAutoSubstitution).toHaveBeenCalledWith({
+        assignmentId: 'a1',
+        reason: 'Viagem',
+        actorId: 'u-sessao',
+      });
+      expect(revalidated()).toEqual(expect.arrayContaining(['/', '/minha-escala']));
+    });
+
+    it('falha do banco: devolve a mensagem em vez de lançar exceção', async () => {
+      vi.mocked(declineWithAutoSubstitution).mockRejectedValue(new Error('Esta escala já foi desmarcada.'));
+      await expect(declineAssignmentWithResult(form({ assignmentId: 'a1' }))).resolves.toEqual({
+        ok: false,
+        error: 'Esta escala já foi desmarcada.',
+      });
+    });
+
+    it('sem sessão: recusa e não chama o banco', async () => {
+      vi.mocked(authService.getSession).mockResolvedValue(null as never);
+      await expect(confirmAssignmentWithResult(form({ assignmentId: 'a1' }))).resolves.toEqual({
+        ok: false,
+        error: 'Sessão expirada. Entre novamente.',
+      });
+      expect(confirmAssignmentWithAudit).not.toHaveBeenCalled();
+    });
   });
 });
