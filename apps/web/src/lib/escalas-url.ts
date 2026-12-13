@@ -61,18 +61,52 @@ export function contarVagasAbertas(programs: ProgramaComVagas[], agora: Date = n
   return total;
 }
 
+/** Janela, em dias, para uma vaga aberta contar como urgente. */
+export const VAGA_URGENTE_DIAS = 7;
+
+interface ParteParaUrgencia {
+  startsAt: string;
+  requiredCount: number;
+  assignments: { status: string }[];
+  /** Escalas desmarcadas (DECLINED) da parte; `undefined` equivale a zero. */
+  desmarcadas?: number;
+}
+
 /**
- * Aba inicial: a explícita (`?aba=`) vence; com programa escolhido na URL fica a Montagem; sem
- * nada selecionado, a que tem pendência (vagas abertas) é a primeira.
+ * Há vaga urgente quando uma parte futura ainda incompleta começa nos próximos 7 dias ou tem
+ * desmarcação registrada (alguém saiu e a vaga reabriu). Decisão de produto registrada em
+ * docs/cliques.md: só isso faz a página abrir direto em "Vagas abertas" sem pedido explícito.
+ */
+export function temVagaUrgente(
+  programs: { slots: ParteParaUrgencia[] }[],
+  agora: Date = new Date(),
+): boolean {
+  const limite = agora.getTime() + VAGA_URGENTE_DIAS * 24 * 60 * 60 * 1000;
+  for (const p of programs) {
+    for (const s of p.slots) {
+      const inicio = new Date(s.startsAt).getTime();
+      if (inicio < agora.getTime()) continue;
+      const ativas = s.assignments.filter((a) => a.status !== 'DECLINED' && a.status !== 'SUBSTITUTED').length;
+      if (ativas >= s.requiredCount) continue;
+      if (inicio <= limite || (s.desmarcadas ?? 0) > 0) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Aba inicial: a explícita (`?aba=`, como nos links de notificações e do card da home) vence; com
+ * programa escolhido na URL fica a Montagem; sem nada selecionado, Vagas só se houver vaga
+ * urgente. Nos demais casos abre em Montagem, que é para onde o menu "Montar escalas" leva.
  */
 export function abaInicial(opts: {
   aba?: EscalasAba;
   programaSelecionado: boolean;
-  vagasAbertas: number;
+  vagaUrgente: boolean;
 }): EscalasAba {
   if (opts.aba) return opts.aba;
   if (opts.programaSelecionado) return 'montagem';
-  return opts.vagasAbertas > 0 ? 'vagas' : 'montagem';
+  return opts.vagaUrgente ? 'vagas' : 'montagem';
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   escalasDoProgramaUrl,
   parseAba,
   programaPadrao,
+  temVagaUrgente,
 } from '../../src/lib/escalas-url';
 
 describe('escalas-url', () => {
@@ -29,17 +30,40 @@ describe('escalas-url', () => {
 
   describe('abaInicial', () => {
     it('aba explícita vence', () => {
-      expect(abaInicial({ aba: 'montagem', programaSelecionado: false, vagasAbertas: 5 })).toBe('montagem');
-      expect(abaInicial({ aba: 'vagas', programaSelecionado: true, vagasAbertas: 0 })).toBe('vagas');
+      expect(abaInicial({ aba: 'montagem', programaSelecionado: false, vagaUrgente: true })).toBe('montagem');
+      expect(abaInicial({ aba: 'vagas', programaSelecionado: true, vagaUrgente: false })).toBe('vagas');
     });
-    it('sem seleção e com vagas abertas: Vagas', () => {
-      expect(abaInicial({ programaSelecionado: false, vagasAbertas: 1 })).toBe('vagas');
+    it('sem seleção e com vaga urgente: Vagas', () => {
+      expect(abaInicial({ programaSelecionado: false, vagaUrgente: true })).toBe('vagas');
     });
-    it('sem vagas abertas: Montagem', () => {
-      expect(abaInicial({ programaSelecionado: false, vagasAbertas: 0 })).toBe('montagem');
+    it('sem seleção e sem vaga urgente: Montagem', () => {
+      expect(abaInicial({ programaSelecionado: false, vagaUrgente: false })).toBe('montagem');
     });
-    it('com programa selecionado: Montagem mesmo com vagas', () => {
-      expect(abaInicial({ programaSelecionado: true, vagasAbertas: 9 })).toBe('montagem');
+    it('com programa selecionado: Montagem mesmo com vaga urgente', () => {
+      expect(abaInicial({ programaSelecionado: true, vagaUrgente: true })).toBe('montagem');
+    });
+  });
+
+  describe('temVagaUrgente', () => {
+    const agora = new Date('2026-12-13T12:00:00Z');
+    const parte = (startsAt: string, required: number, statuses: string[], desmarcadas?: number) => ({
+      slots: [{ startsAt, requiredCount: required, assignments: statuses.map((status) => ({ status })), desmarcadas }],
+    });
+    it('vaga aberta nos próximos 7 dias é urgente', () => {
+      expect(temVagaUrgente([parte('2026-12-20T11:00:00Z', 1, [])], agora)).toBe(true);
+    });
+    it('vaga aberta além de 7 dias, sem desmarcação, não é urgente', () => {
+      expect(temVagaUrgente([parte('2026-12-20T13:00:00Z', 1, [])], agora)).toBe(false);
+    });
+    it('vaga distante com desmarcação é urgente', () => {
+      expect(temVagaUrgente([parte('2027-01-20T13:00:00Z', 1, [], 1)], agora)).toBe(true);
+    });
+    it('parte completa próxima ou parte passada não é urgente', () => {
+      expect(temVagaUrgente([parte('2026-12-15T12:00:00Z', 1, ['CONFIRMED'])], agora)).toBe(false);
+      expect(temVagaUrgente([parte('2026-12-10T12:00:00Z', 1, [], 1)], agora)).toBe(false);
+    });
+    it('escala recusada não conta como ocupada', () => {
+      expect(temVagaUrgente([parte('2026-12-15T12:00:00Z', 1, ['DECLINED'])], agora)).toBe(true);
     });
   });
 

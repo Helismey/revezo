@@ -68,7 +68,7 @@ function entrar(perfil: string) {
 
 const day = (offset: number) => new Date(Date.now() + offset * 24 * 60 * 60 * 1000);
 
-function programa(id: string, offsetDias: number, assignments: { status: string }[] = [], requiredCount = 1) {
+function programa(id: string, offsetDias: number, assignments: { status: string }[] = [], requiredCount = 1, desmarcadas = 0) {
   const date = day(offsetDias);
   return {
     id,
@@ -85,6 +85,7 @@ function programa(id: string, offsetDias: number, assignments: { status: string 
         startsAt: date,
         endsAt: new Date(date.getTime() + 3600_000),
         requiredCount,
+        _count: { assignments: desmarcadas },
         assignments: assignments.map((a, i) => ({ id: `a${i}`, userId: `u${i}`, user: { id: `u${i}`, name: 'N' }, ...a })),
       },
     ],
@@ -110,7 +111,7 @@ async function renderizar(query: Record<string, string> = {}) {
 describe('/escalas: abas, programa inicial e escopo das sugestões', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(prisma.program.findMany).mockResolvedValue([programa('proximo', 3), programa('depois', 10)] as never);
+    vi.mocked(prisma.program.findMany).mockResolvedValue([programa('proximo', 12), programa('depois', 20)] as never);
   });
 
   it('voluntário recebe redirect mesmo com ?aba=vagas e nada é consultado', async () => {
@@ -144,12 +145,34 @@ describe('/escalas: abas, programa inicial e escopo das sugestões', () => {
     expect(props.openSlots).toBeNull();
   });
 
-  it('sem nada selecionado e com vagas abertas, a aba inicial é Vagas (e só então calcula as sugestões)', async () => {
+  it('sem nada selecionado e sem vaga urgente, abre em Montagem e não calcula as sugestões', async () => {
+    entrar('anciao');
+    const props = await renderizar();
+    expect(props.aba).toBe('montagem');
+    expect(props.vagasAbertasCount).toBe(2);
+    expect(getOpenSlotsWithSuggestions).not.toHaveBeenCalled();
+  });
+
+  it('?aba=vagas explícito abre em Vagas mesmo sem urgência', async () => {
+    entrar('anciao');
+    const props = await renderizar({ aba: 'vagas' });
+    expect(props.aba).toBe('vagas');
+    expect(getOpenSlotsWithSuggestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('vaga aberta nos próximos 7 dias abre em Vagas (e só então calcula as sugestões)', async () => {
+    vi.mocked(prisma.program.findMany).mockResolvedValue([programa('urgente', 3), programa('depois', 20)] as never);
     entrar('anciao');
     const props = await renderizar();
     expect(props.aba).toBe('vagas');
-    expect(props.vagasAbertasCount).toBe(2);
     expect(getOpenSlotsWithSuggestions).toHaveBeenCalledTimes(1);
+  });
+
+  it('vaga distante com desmarcação abre em Vagas', async () => {
+    vi.mocked(prisma.program.findMany).mockResolvedValue([programa('longe', 30, [], 1, 1)] as never);
+    entrar('anciao');
+    const props = await renderizar();
+    expect(props.aba).toBe('vagas');
   });
 
   it('sem vagas abertas a aba inicial é Montagem', async () => {
@@ -172,7 +195,7 @@ describe('/escalas: abas, programa inicial e escopo das sugestões', () => {
     entrar('gestor');
     const props = await renderizar({ programa: 'de-outra-igreja' });
     expect(props.initialProgramId).toBe('proximo');
-    expect(props.aba).toBe('vagas'); // nada foi selecionado de fato
+    expect(props.aba).toBe('montagem'); // nada foi selecionado de fato, mas não há urgência
   });
 
   it('o programa padrão é o próximo futuro, não o mais antigo', async () => {

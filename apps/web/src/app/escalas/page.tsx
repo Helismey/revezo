@@ -11,6 +11,7 @@ import {
   firstParam,
   parseAba,
   programaPadrao,
+  temVagaUrgente,
   type QueryRecord,
 } from '@/lib/escalas-url';
 
@@ -73,6 +74,9 @@ export default async function EscalasPage({
         slots: {
           ...(deptFilter ? { where: deptFilter } : {}),
           include: {
+            _count: {
+              select: { assignments: { where: { status: 'DECLINED' as const } } },
+            },
             department: {
               select: { id: true, name: true },
             },
@@ -141,6 +145,12 @@ export default async function EscalasPage({
     }),
   ]);
 
+  // Desmarcações por parte (DECLINED), só para decidir a urgência; não vão ao cliente.
+  const desmarcadasPorParte = new Map<string, number>();
+  for (const p of programs) {
+    for (const s of p.slots) desmarcadasPorParte.set(s.id, s._count?.assignments ?? 0);
+  }
+
   const serializedPrograms: SerializedProgram[] = programs.map((p) => ({
     id: p.id,
     title: p.title,
@@ -198,12 +208,18 @@ export default async function EscalasPage({
   const initialProgramId = programaPadrao(serializedPrograms, requestedProgramId);
   const programaSelecionado = Boolean(requestedProgramId) && requestedProgramId === initialProgramId;
 
-  // Aba inicial: a explícita vence; sem nada selecionado, a que tem pendência (vagas abertas).
+  // Aba inicial: a explícita (`?aba=`) vence; sem nada selecionado, Vagas só com vaga urgente
+  // (próximos 7 dias ou com desmarcação); caso contrário, Montagem.
   const vagasAbertasCount = contarVagasAbertas(serializedPrograms);
+  const vagaUrgente = temVagaUrgente(
+    serializedPrograms.map((p) => ({
+      slots: p.slots.map((s) => ({ ...s, desmarcadas: desmarcadasPorParte.get(s.id) ?? 0 })),
+    })),
+  );
   const aba = abaInicial({
     aba: parseAba(query.aba),
     programaSelecionado,
-    vagasAbertas: vagasAbertasCount,
+    vagaUrgente,
   });
 
   // As sugestões (consulta pesada) só são calculadas com a aba Vagas ativa, no mesmo escopo da página.
