@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
 import {
   Sparkle,
   Lightbulb,
@@ -65,7 +65,16 @@ interface EscalasClientProps {
   isManagerOrAdmin: boolean;
   canManageAll?: boolean;
   managedDepartmentIds?: string[];
+  /** Programa pré-selecionado (já validado no servidor: pertence ao escopo do usuário). */
+  initialProgramId?: string;
+  /** `false` enquanto outra aba está à frente: o painel segue montado (estado preservado), mas oculto. */
+  active?: boolean;
 }
+
+/** Escopos de feedback desta tela (ver docs/validacoes.md). */
+const slotScope = (slotId: string) => scopes.item(`slot-${slotId}`);
+const assignmentScope = (assignmentId: string) => scopes.item(`assignment-${assignmentId}`);
+const PREVIA_MODAL = 'previa';
 
 export function EscalasClient({
   programs,
@@ -73,13 +82,15 @@ export function EscalasClient({
   isManagerOrAdmin,
   canManageAll = false,
   managedDepartmentIds = [],
+  initialProgramId,
+  active = true,
 }: EscalasClientProps) {
   const router = useRouter();
+  const fb = useScopedFeedback();
   const [selectedProgramId, setSelectedProgramId] = useState<string>(
-    programs[0]?.id || ''
+    initialProgramId || programs[0]?.id || ''
   );
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [copiedAssignmentId, setCopiedAssignmentId] = useState<string | null>(null);
 
@@ -107,52 +118,63 @@ export function EscalasClient({
   const [selectedVolunteerId, setSelectedVolunteerId] = useState<string>('');
   const [selectedProposals, setSelectedProposals] = useState<Set<string>>(new Set());
 
-  // Função para solicitar prévia de escala automática
+  const currentProgram = programs.find((p) => p.id === selectedProgramId);
+
+  // Um novo `?programa=` (ex.: link de /programas ou de uma notificação) troca o programa à frente.
+  useEffect(() => {
+    if (initialProgramId) setSelectedProgramId(initialProgramId);
+  }, [initialProgramId]);
+
+  // Trocar de aba limpa as mensagens desta aba (o painel continua montado, com o estado preservado).
+  useClearFeedbackOnChange(fb, active);
+
+  // Função para solicitar prévia de escala automática (erros ficam dentro do modal)
   const handleOpenAutoSchedule = async () => {
     if (!currentProgram) return;
-    setMessage(null);
-    setIsGenerating(true);
+    fb.clearAll();
     setShowAutoModal(true);
+    setAutoPreview(null);
 
-    try {
-      const res = await fetch('/api/escalas/gerar-preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ programId: currentProgram.id }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Erro ao gerar prévia da escala automática.',
-        });
-        setShowAutoModal(false);
-        return;
+    await fb.run(
+      scopes.modal(PREVIA_MODAL),
+      async () => {
+        setIsGenerating(true);
+        try {
+          const res = await fetch('/api/escalas/gerar-preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ programId: currentProgram.id }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { ok: false, error: data.error || 'Erro ao gerar prévia da escala automática.' };
+          }
+          setAutoPreview(data.data);
+          // Seleciona todas as propostas por padrão
+          setSelectedProposals(
+            new Set<string>(data.data.proposals.map((p: any) => `${p.slotId}-${p.candidate.id}`))
+          );
+          return { ok: true };
+        } finally {
+          setIsGenerating(false);
+        }
+      },
+      {
+        retryable: true,
+        fallbackError: 'Erro ao gerar prévia da escala automática.',
+        networkError: 'Falha de comunicação ao gerar prévia da escala.',
       }
-
-      setAutoPreview(data.data);
-      // Seleciona todas as propostas por padrão
-      const allProposalKeys = new Set<string>(
-        data.data.proposals.map((p: any) => `${p.slotId}-${p.candidate.id}`)
-      );
-      setSelectedProposals(allProposalKeys);
-    } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Falha de comunicação ao gerar prévia da escala.',
-      });
-      setShowAutoModal(false);
-    } finally {
-      setIsGenerating(false);
-    }
+    );
   };
 
-  // Função para aplicar as atribuições propostas
+  const closeAutoModal = () => {
+    setShowAutoModal(false);
+    fb.clearModal(PREVIA_MODAL);
+  };
+
+  // Função para aplicar as atribuições propostas (erros ficam dentro do modal)
   const handleApplyAutoSchedule = async () => {
     if (!autoPreview || !currentProgram) return;
-    setLoading(true);
-    setMessage(null);
 
     const assignmentsToApply = autoPreview.proposals
       .filter((p) => selectedProposals.has(`${p.slotId}-${p.candidate.id}`))
@@ -162,50 +184,54 @@ export function EscalasClient({
       }));
 
     if (assignmentsToApply.length === 0) {
-      setMessage({
-        type: 'erro',
-        text: 'Nenhuma escala foi selecionada para aplicação.',
-      });
-      setLoading(false);
+      fb.error(scopes.modal(PREVIA_MODAL), 'Nenhuma escala foi selecionada para aplicação.');
       return;
     }
 
+    setLoading(true);
     try {
-      const res = await fetch('/api/escalas/aplicar-geracao', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          programId: currentProgram.id,
-          assignments: assignmentsToApply,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Erro ao aplicar geração de escalas.',
-        });
-        return;
+      const ok = await fb.run(
+        scopes.modal(PREVIA_MODAL),
+        async () => {
+          const res = await fetch('/api/escalas/aplicar-geracao', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              programId: currentProgram.id,
+              assignments: assignmentsToApply,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { ok: false, error: data.error || 'Erro ao aplicar geração de escalas.' };
+          }
+          return {
+            ok: true,
+            message:
+              data.message ||
+              `${data.data.createdCount} escala(s) aplicada(s) em ${currentProgram.title}.`,
+          };
+        },
+        {
+          // O modal fecha: o sucesso aparece no topo da página.
+          successScope: scopes.page,
+          retryable: true,
+          fallbackError: 'Erro ao aplicar geração de escalas.',
+          networkError: 'Erro ao conectar com o servidor para aplicar escalas.',
+        }
+      );
+      if (ok) {
+        setShowAutoModal(false);
+        router.refresh();
       }
-
-      setMessage({
-        type: 'sucesso',
-        text: data.message || `${data.data.createdCount} escala(s) aplicada(s) com sucesso.`,
-      });
-      setShowAutoModal(false);
-      router.refresh();
-    } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro ao conectar com o servidor para aplicar escalas.',
-      });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCopyConfirmationLink = async (assignmentId: string) => {
+  const handleCopyConfirmationLink = async (assignmentId: string, userName: string) => {
+    const scope = assignmentScope(assignmentId);
+    fb.clear(scope);
     try {
       const res = await fetch('/api/escalas/token-confirmacao', {
         method: 'POST',
@@ -214,86 +240,81 @@ export function EscalasClient({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao gerar link de confirmação' });
+        fb.error(scope, data.error || 'Erro ao gerar link de confirmação');
         return;
       }
       await navigator.clipboard.writeText(data.whatsappMessage || data.confirmationUrl);
       setCopiedAssignmentId(assignmentId);
-      setMessage({
-        type: 'sucesso',
-        text: 'Mensagem com link de confirmação copiada. Cole no WhatsApp do voluntário.',
-      });
+      fb.success(
+        scope,
+        `Mensagem com link de confirmação de ${userName} copiada. Cole no WhatsApp do voluntário.`
+      );
       setTimeout(() => setCopiedAssignmentId(null), 4000);
     } catch {
-      setMessage({ type: 'erro', text: 'Não foi possível copiar o link de confirmação.' });
+      fb.error(scope, 'Não foi possível copiar o link de confirmação.');
     }
   };
 
-  const handleQuickApprove = async (assignmentId: string) => {
+  const handleQuickApprove = async (assignmentId: string, userName: string) => {
     setLoading(true);
-    setMessage(null);
     try {
-      const res = await fetch('/api/escalas/aprovar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assignmentIds: [assignmentId] }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Erro ao aprovar escala');
-      }
-      setMessage({
-        type: 'sucesso',
-        text: 'Escala aprovada com sucesso. O voluntário já pode visualizar e confirmar a presença.',
-      });
-      router.refresh();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao aprovar escala';
-      setMessage({ type: 'erro', text: msg });
+      const ok = await fb.run(
+        assignmentScope(assignmentId),
+        async () => {
+          const res = await fetch('/api/escalas/aprovar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assignmentIds: [assignmentId] }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { ok: false, error: data.error || 'Erro ao aprovar escala' };
+          }
+          return {
+            ok: true,
+            message: `Escala de ${userName} aprovada. O voluntário já pode visualizar e confirmar a presença.`,
+          };
+        },
+        { retryable: true, fallbackError: 'Falha ao aprovar escala' }
+      );
+      if (ok) router.refresh();
     } finally {
       setLoading(false);
     }
   };
 
-  const currentProgram = programs.find((p) => p.id === selectedProgramId);
-
-  const handleAssign = async (slotId: string) => {
+  const handleAssign = async (slot: SerializedSlot) => {
     if (!selectedVolunteerId) return;
-    setMessage(null);
+    const volunteerName = volunteers.find((v) => v.id === selectedVolunteerId)?.name ?? 'Voluntário';
     setLoading(true);
-
     try {
-      const res = await fetch('/api/escalas/atribuir', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          slotId,
-          userId: selectedVolunteerId,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Não foi possível atribuir a escala.',
-        });
-        return;
+      const ok = await fb.run(
+        slotScope(slot.id),
+        async () => {
+          const res = await fetch('/api/escalas/atribuir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              slotId: slot.id,
+              userId: selectedVolunteerId,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { ok: false, error: data.error || 'Não foi possível atribuir a escala.' };
+          }
+          return { ok: true, message: `${volunteerName} escalado(a) em ${slot.title}.` };
+        },
+        {
+          fallbackError: 'Não foi possível atribuir a escala.',
+          networkError: 'Erro de comunicação ao salvar escala.',
+        }
+      );
+      if (ok) {
+        setActiveSlotId(null);
+        setSelectedVolunteerId('');
+        router.refresh();
       }
-
-      setMessage({
-        type: 'sucesso',
-        text: 'Voluntário escalado com sucesso.',
-      });
-      setActiveSlotId(null);
-      setSelectedVolunteerId('');
-      router.refresh();
-    } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de comunicação ao salvar escala.',
-      });
     } finally {
       setLoading(false);
     }
@@ -302,44 +323,48 @@ export function EscalasClient({
   const [pendingRemoveAssignmentId, setPendingRemoveAssignmentId] = useState<string | null>(null);
 
   const handleRemove = async (assignmentId: string) => {
-    setMessage(null);
+    const owner = currentProgram?.slots
+      .flatMap((s) => s.assignments.map((a) => ({ slot: s, asg: a })))
+      .find((x) => x.asg.id === assignmentId);
     setLoading(true);
-
     try {
-      const res = await fetch('/api/escalas/remover', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assignmentId }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Erro ao remover voluntário da escala.',
-        });
-        return;
-      }
-
-      setMessage({
-        type: 'sucesso',
-        text: 'Escala removida com sucesso.',
-      });
+      const ok = await fb.run(
+        assignmentScope(assignmentId),
+        async () => {
+          const res = await fetch('/api/escalas/remover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ assignmentId }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { ok: false, error: data.error || 'Erro ao remover voluntário da escala.' };
+          }
+          return {
+            ok: true,
+            message: owner
+              ? `${owner.asg.userName} removido(a) de ${owner.slot.title}.`
+              : 'Escala removida com sucesso.',
+          };
+        },
+        {
+          // A linha some depois do refresh: o sucesso fica no cartão da parte, que continua na tela.
+          successScope: owner ? slotScope(owner.slot.id) : scopes.page,
+          retryable: true,
+          fallbackError: 'Erro ao remover voluntário da escala.',
+          networkError: 'Erro de comunicação ao remover escala.',
+        }
+      );
+      // Sucesso ou falha, o diálogo fecha: o erro aparece na linha do voluntário, com "Tentar de novo".
       setPendingRemoveAssignmentId(null);
-      router.refresh();
-    } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de comunicação ao remover escala.',
-      });
+      if (ok) router.refresh();
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" hidden={!active}>
       {/* Seleção do Programa e Ações do Gestor */}
       <div className="card flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
@@ -351,7 +376,7 @@ export function EscalasClient({
             value={selectedProgramId}
             onChange={(e) => {
               setSelectedProgramId(e.target.value);
-              setMessage(null);
+              fb.clearAll();
               setActiveSlotId(null);
               setAutoPreview(null);
             }}
@@ -396,9 +421,8 @@ export function EscalasClient({
         </div>
       </div>
 
-      {message && (
-        <AlertBanner type={message.type} message={message.text} />
-      )}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
+
 
       {/* Grade de Slots do Programa Selecionado */}
       {currentProgram && (
@@ -460,7 +484,7 @@ export function EscalasClient({
                         onClick={() => {
                           setActiveSlotId(activeSlotId === slot.id ? null : slot.id);
                           setSelectedVolunteerId('');
-                          setMessage(null);
+                          fb.clear(slotScope(slot.id));
                         }}
                         className="btn btn-secondary btn-sm self-start sm:self-auto"
                       >
@@ -528,7 +552,7 @@ export function EscalasClient({
                         <button
                           type="button"
                           disabled={!selectedVolunteerId || loading}
-                          onClick={() => handleAssign(slot.id)}
+                          onClick={() => handleAssign(slot)}
                           className="btn btn-primary btn-sm"
                         >
                           <Check size={14} weight="bold" />
@@ -538,6 +562,8 @@ export function EscalasClient({
                     </div>
                   )}
 
+                  <ScopedFeedback feedback={fb} scope={slotScope(slot.id)} />
+
                   {/* Lista de voluntários escalados neste slot */}
                   <div className="pt-1">
                     {slot.assignments.length === 0 ? (
@@ -545,8 +571,8 @@ export function EscalasClient({
                     ) : (
                       <div className="space-y-2">
                         {slot.assignments.map((asg) => (
+                          <div key={asg.id} className="space-y-2">
                           <div
-                            key={asg.id}
                             className="panel-soft flex items-center justify-between gap-2 px-4 py-2 text-sm"
                           >
                             <div className="flex flex-wrap items-center gap-2">
@@ -573,7 +599,7 @@ export function EscalasClient({
                               {asg.status === 'PENDING_APPROVAL' && canManageSlot && (
                                 <button
                                   type="button"
-                                  onClick={() => handleQuickApprove(asg.id)}
+                                  onClick={() => handleQuickApprove(asg.id, asg.userName)}
                                   className="btn btn-primary btn-sm"
                                   title="Aprovar escala preliminar gerada pela liderança"
                                 >
@@ -584,7 +610,7 @@ export function EscalasClient({
                               {asg.status !== 'PENDING_APPROVAL' && canManageSlot && (
                                 <button
                                   type="button"
-                                  onClick={() => handleCopyConfirmationLink(asg.id)}
+                                  onClick={() => handleCopyConfirmationLink(asg.id, asg.userName)}
                                   className="btn btn-ghost btn-sm gap-1.5 px-3"
                                   title="Copiar mensagem com link de confirmação para o WhatsApp"
                                 >
@@ -614,6 +640,8 @@ export function EscalasClient({
                                 </button>
                               )}
                             </div>
+                          </div>
+                          <ScopedFeedback feedback={fb} scope={assignmentScope(asg.id)} />
                           </div>
                         ))}
                       </div>
@@ -650,7 +678,7 @@ export function EscalasClient({
               </div>
               <button
                 type="button"
-                onClick={() => setShowAutoModal(false)}
+                onClick={closeAutoModal}
                 className="btn-icon"
                 aria-label="Fechar modal"
               >
@@ -660,6 +688,7 @@ export function EscalasClient({
 
             {/* Conteúdo do Modal */}
             <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+              <ScopedFeedback feedback={fb} scope={scopes.modal(PREVIA_MODAL)} />
               {isGenerating ? (
                 <div className="py-12 text-center space-y-3">
                   <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -791,7 +820,7 @@ export function EscalasClient({
             <div className="flex flex-col items-center justify-end gap-3 border-t border-line p-4 sm:flex-row sm:p-5">
               <button
                 type="button"
-                onClick={() => setShowAutoModal(false)}
+                onClick={closeAutoModal}
                 className="btn btn-secondary btn-sm w-full sm:w-auto"
               >
                 Cancelar
@@ -800,7 +829,7 @@ export function EscalasClient({
               <button
                 type="button"
                 onClick={handleApplyAutoSchedule}
-                disabled={loading || isGenerating || selectedProposals.size === 0}
+                disabled={loading || isGenerating || !autoPreview || selectedProposals.size === 0}
                 className="btn btn-primary btn-sm w-full sm:w-auto"
               >
                 <Check size={16} weight="bold" />

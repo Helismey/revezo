@@ -15,8 +15,9 @@ vi.mock('../src/lib/auth-service', () => ({
   getCurrentUserContext: vi.fn(),
   getActiveChurchContext: vi.fn(),
 }));
-vi.mock('../src/app/escalas/EscalasClient', () => ({ EscalasClient: () => null }));
+vi.mock('../src/app/escalas/EscalasTabs', () => ({ EscalasTabs: () => null }));
 vi.mock('@revezo/db', () => ({
+  getOpenSlotsWithSuggestions: vi.fn().mockResolvedValue([]),
   prisma: {
     program: { findMany: vi.fn().mockResolvedValue([]) },
     user: { findMany: vi.fn().mockResolvedValue([]) },
