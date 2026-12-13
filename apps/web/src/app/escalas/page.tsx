@@ -1,6 +1,6 @@
 import React from 'react';
 import { prisma } from '@revezo/db';
-import { detectVolunteerOverload } from '@revezo/domain';
+import { can, detectVolunteerOverload } from '@revezo/domain';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { redirect } from 'next/navigation';
 import { EscalasClient, SerializedProgram, AvailableVolunteer } from './EscalasClient';
@@ -19,17 +19,43 @@ export default async function EscalasPage() {
   const isAdmin = userContext?.globalRole === 'ADMIN_MASTER';
   const isPastor = userContext?.globalRole === 'PASTOR';
   const isElder = userContext?.globalRole === 'ELDER';
-  const isManager = userContext?.departmentMemberships.some((m) => m.role === 'MANAGER');
-  const isAuthorized = Boolean(isAdmin || isPastor || isElder || isManager);
+  const canViewAllInChurch = isAdmin || isPastor || isElder;
+  const activeChurchId = activeChurch?.id;
 
-  // Busca em paralelo todos os programas com seus slots/escalas e voluntários ativos da congregação
+  // Falha fechado: fora o ADMIN_MASTER (global), sem igreja ativa não há escopo para filtrar.
+  if (!isAdmin && !activeChurchId) {
+    redirect('/');
+  }
+
+  const managedDeptIds = (userContext?.departmentMemberships ?? [])
+    .filter((m) => m.role === 'MANAGER')
+    .map((m) => m.departmentId);
+
+  // Guard de página no servidor (mesmo modelo de /slots-abertos). Gestor não tem a permissão em
+  // nível global: ela vale por departamento, dentro da igreja ativa.
+  const allowed = canViewAllInChurch
+    ? can(userContext, 'assignment:create', { churchId: activeChurchId })
+    : managedDeptIds.some((departmentId) =>
+        can(userContext, 'assignment:create', { departmentId, churchId: activeChurchId }),
+      );
+  if (!allowed) {
+    redirect('/');
+  }
+
+  // Gestor só enxerga os departamentos que gerencia (nunca lista vazia: o guard acima garante ao menos um).
+  const scopedDeptIds = canViewAllInChurch ? undefined : managedDeptIds;
+  const deptFilter = scopedDeptIds ? { departmentId: { in: scopedDeptIds } } : undefined;
+
+  // Busca em paralelo programas com seus slots/escalas e voluntários ativos, já restritos ao escopo
   const [programs, activeUsers] = await Promise.all([
     prisma.program.findMany({
       where: {
-        ...(activeChurch ? { churchId: activeChurch.id } : {}),
+        ...(activeChurchId ? { churchId: activeChurchId } : {}),
+        ...(deptFilter ? { slots: { some: deptFilter } } : {}),
       },
       include: {
         slots: {
+          ...(deptFilter ? { where: deptFilter } : {}),
           include: {
             department: {
               select: { id: true, name: true },
@@ -60,12 +86,14 @@ export default async function EscalasPage() {
     prisma.user.findMany({
       where: {
         status: 'ACTIVE',
-        ...(activeChurch ? { churchId: activeChurch.id } : {}),
+        ...(activeChurchId ? { churchId: activeChurchId } : {}),
+        ...(scopedDeptIds ? { memberships: { some: { departmentId: { in: scopedDeptIds } } } } : {}),
       },
       select: {
         id: true,
         name: true,
         memberships: {
+          ...(deptFilter ? { where: deptFilter } : {}),
           select: {
             departmentId: true,
             functions: {
@@ -147,10 +175,6 @@ export default async function EscalasPage() {
     };
   });
 
-  const managedDeptIds = (userContext?.departmentMemberships ?? [])
-    .filter((m) => m.role === 'MANAGER')
-    .map((m) => m.departmentId);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -172,8 +196,8 @@ export default async function EscalasPage() {
         <EscalasClient
           programs={serializedPrograms}
           volunteers={serializedVolunteers}
-          isManagerOrAdmin={isAuthorized}
-          canManageAll={Boolean(isAdmin || isPastor || isElder)}
+          isManagerOrAdmin
+          canManageAll={canViewAllInChurch}
           managedDepartmentIds={managedDeptIds}
         />
       )}

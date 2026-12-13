@@ -1,16 +1,12 @@
 import React from 'react';
-import { prisma, confirmAssignmentWithAudit, declineWithAutoSubstitution } from '@revezo/db';
+import { prisma } from '@revezo/db';
 import { detectVolunteerOverload } from '@revezo/domain';
 import { getSession } from '@/lib/auth-service';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 
 import { CalendarSubscriptionButton } from '@/components/CalendarSubscriptionButton';
 import { HandsPraying } from '@/components/Icons';
-import {
-  notifyAutoSubstitution,
-  notifyManagerOpenSlot,
-} from '@/services/notifications/swap-and-sub-notifications';
+import { confirmAssignmentAction, declineAssignmentAction } from '../_actions/assignment-actions';
 import { MinhaEscalaClient, VolunteerAssignmentItem } from './MinhaEscalaClient';
 
 export default async function MinhaEscalaPage() {
@@ -49,58 +45,6 @@ export default async function MinhaEscalaPage() {
       status: a.status,
     }))
   );
-
-  async function confirmAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    if (!assignmentId) return;
-
-    await confirmAssignmentWithAudit({
-      assignmentId,
-      actorId: currentSession.userId,
-    });
-
-    revalidatePath('/minha-escala');
-    revalidatePath('/');
-  }
-
-  async function declineAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    const reason = formData.get('reason') as string;
-    if (!assignmentId) return;
-
-    const result = await declineWithAutoSubstitution({
-      assignmentId,
-      reason,
-      actorId: currentSession.userId,
-    });
-
-    if (result.autoSubstituted && result.newAssignment) {
-      notifyAutoSubstitution({
-        substituteAssignmentId: result.newAssignment.id,
-        originalAssignmentId: assignmentId,
-        reason,
-        actorId: currentSession.userId,
-      }).catch((err) => console.error('Erro ao notificar substituto:', err));
-    } else {
-      notifyManagerOpenSlot({
-        assignmentId,
-        reason,
-        diagnosis: result.diagnosis,
-      }).catch((err) => console.error('Erro ao notificar gestor sobre vaga aberta:', err));
-    }
-
-    revalidatePath('/minha-escala');
-    revalidatePath('/');
-    revalidatePath('/slots-abertos');
-  }
 
   // Serializa dados com tipos seguros para o componente cliente
   const serializedAssignments: VolunteerAssignmentItem[] = assignments.map((a) => ({
@@ -158,8 +102,8 @@ export default async function MinhaEscalaPage() {
 
       <MinhaEscalaClient
         assignments={serializedAssignments}
-        confirmAction={confirmAction}
-        declineAction={declineAction}
+        confirmAction={confirmAssignmentAction}
+        declineAction={declineAssignmentAction}
       />
     </div>
   );

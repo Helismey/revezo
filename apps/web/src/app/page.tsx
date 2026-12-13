@@ -1,13 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
-import { prisma, confirmAssignmentWithAudit, declineWithAutoSubstitution } from '@revezo/db';
+import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import {
-  notifyAutoSubstitution,
-  notifyManagerOpenSlot,
-} from '@/services/notifications/swap-and-sub-notifications';
+import { confirmAssignmentAction, declineAssignmentAction } from './_actions/assignment-actions';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar, Check } from '@/components/Icons';
 import { ActionSubmitButton } from '@/components/ActionSubmitButton';
 
@@ -141,8 +137,13 @@ export default async function DashboardPage() {
         ? prisma.swapRequest.count({
             where: {
               status: 'PENDING_MANAGER',
-              ...(activeChurchId ? { assignment: { slot: { program: { churchId: activeChurchId } } } } : {}),
-              ...(managedDeptIds ? { assignment: { slot: { departmentId: { in: managedDeptIds } } } } : {}),
+              // Uma única chave `assignment` (AND): chaves repetidas se sobrescrevem e a igreja era ignorada.
+              assignment: {
+                slot: {
+                  ...(activeChurchId ? { program: { churchId: activeChurchId } } : {}),
+                  ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
+                },
+              },
             },
           })
         : Promise.resolve(0),
@@ -160,57 +161,6 @@ export default async function DashboardPage() {
     }
   } catch {
     // Tolerante a falha de banco no teste ou desconexão temporária
-  }
-
-  // Server Actions para confirmar ou recusar escala
-  async function confirmAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    if (!assignmentId) return;
-
-    await confirmAssignmentWithAudit({
-      assignmentId,
-      actorId: currentSession.userId,
-    });
-
-    revalidatePath('/');
-  }
-
-  async function declineAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    const reason = formData.get('reason') as string;
-    if (!assignmentId) return;
-
-    const result = await declineWithAutoSubstitution({
-      assignmentId,
-      reason,
-      actorId: currentSession.userId,
-    });
-
-    if (result.autoSubstituted && result.newAssignment) {
-      notifyAutoSubstitution({
-        substituteAssignmentId: result.newAssignment.id,
-        originalAssignmentId: assignmentId,
-        reason,
-        actorId: currentSession.userId,
-      }).catch((err) => console.error('Erro ao notificar substituto:', err));
-    } else {
-      notifyManagerOpenSlot({
-        assignmentId,
-        reason,
-        diagnosis: result.diagnosis,
-      }).catch((err) => console.error('Erro ao notificar gestor sobre vaga aberta:', err));
-    }
-
-    revalidatePath('/');
-    revalidatePath('/slots-abertos');
   }
 
   const primeiroNome = session.name.split(' ')[0];
@@ -265,7 +215,7 @@ export default async function DashboardPage() {
               {/* Botões de Ação do Voluntário */}
               <div className="flex flex-wrap items-center gap-3">
                 {nextAssignment.status === 'PENDING' ? (
-                  <form action={confirmAction}>
+                  <form action={confirmAssignmentAction}>
                     <input type="hidden" name="assignmentId" value={nextAssignment.id} />
                     <ActionSubmitButton
                       pendingText="Confirmando..."
@@ -280,7 +230,7 @@ export default async function DashboardPage() {
                   </span>
                 )}
 
-                <form action={declineAction}>
+                <form action={declineAssignmentAction}>
                   <input type="hidden" name="assignmentId" value={nextAssignment.id} />
                   <input type="hidden" name="reason" value="Imprevisto informado pelo voluntário" />
                   <ActionSubmitButton
@@ -334,7 +284,7 @@ export default async function DashboardPage() {
 
                 <div className="flex items-center gap-2">
                   {asg.status === 'PENDING' ? (
-                    <form action={confirmAction}>
+                    <form action={confirmAssignmentAction}>
                       <input type="hidden" name="assignmentId" value={asg.id} />
                       <ActionSubmitButton
                         pendingText="Confirmando..."
