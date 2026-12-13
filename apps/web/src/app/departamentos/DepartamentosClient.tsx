@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { ConfirmDialog, Modal } from '@/components/Modal';
 
 export interface DepartmentMemberInfo {
@@ -35,6 +35,10 @@ interface DepartamentosClientProps {
   managedDepartmentIds: string[];
 }
 
+const DEPT_MODAL = 'novo-departamento';
+const ADD_MODAL = 'adicionar-membro';
+const EDIT_MODAL = 'editar-membro';
+
 export function DepartamentosClient({
   departments,
   activeUsers,
@@ -62,7 +66,22 @@ export function DepartamentosClient({
     functionIds: string[];
   } | null>(null);
 
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const deptScope = (id: string) => scopes.item(`dept-${id}`);
+  const functionScope = (id: string) => scopes.item(`funcao-${id}`);
+
+  const closeDeptModal = () => {
+    fb.clearModal(DEPT_MODAL);
+    setShowDeptModal(false);
+  };
+  const closeAddMemberModal = () => {
+    fb.clearModal(ADD_MODAL);
+    setAddMemberDeptId(null);
+  };
+  const closeEditMemberModal = () => {
+    fb.clearModal(EDIT_MODAL);
+    setEditingMember(null);
+  };
   const [loading, setLoading] = useState(false);
 
   const canManageDept = (deptId: string) => isAdmin || managedDepartmentIds.includes(deptId);
@@ -70,7 +89,7 @@ export function DepartamentosClient({
   // Criar Departamento
   const handleCreateDept = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage(null);
+    fb.clear(scopes.modal(DEPT_MODAL));
     setLoading(true);
 
     try {
@@ -82,16 +101,16 @@ export function DepartamentosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao criar departamento.' });
+        fb.error(scopes.modal(DEPT_MODAL), data.error || 'Erro ao criar departamento.');
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Departamento criado com sucesso.' });
-      setShowDeptModal(false);
+      closeDeptModal();
+      fb.success(scopes.page, 'Departamento criado com sucesso.');
       setNewDeptName('');
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão.' });
+      fb.error(scopes.modal(DEPT_MODAL), 'Erro de conexão.');
     } finally {
       setLoading(false);
     }
@@ -100,7 +119,7 @@ export function DepartamentosClient({
   // Criar Função Interna
   const handleCreateFunction = async (departmentId: string) => {
     if (!newFunctionName.trim()) return;
-    setMessage(null);
+    fb.clear(functionScope(departmentId));
     setLoading(true);
 
     try {
@@ -115,16 +134,17 @@ export function DepartamentosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao criar função.' });
+        fb.error(functionScope(departmentId), data.error || 'Erro ao criar função.');
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Função criada com sucesso.' });
+      fb.clear(functionScope(departmentId));
+      fb.success(deptScope(departmentId), 'Função criada com sucesso.');
       setActiveDeptIdForFunction(null);
       setNewFunctionName('');
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão.' });
+      fb.error(functionScope(departmentId), 'Erro de conexão.');
     } finally {
       setLoading(false);
     }
@@ -134,7 +154,7 @@ export function DepartamentosClient({
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addMemberDeptId || !selectedUserId) return;
-    setMessage(null);
+    fb.clear(scopes.modal(ADD_MODAL));
     setLoading(true);
 
     try {
@@ -151,18 +171,19 @@ export function DepartamentosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao adicionar voluntário à equipe.' });
+        fb.error(scopes.modal(ADD_MODAL), data.error || 'Erro ao adicionar voluntário à equipe.');
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Voluntário vinculado ao departamento com sucesso.' });
-      setAddMemberDeptId(null);
+      const addedDeptId = addMemberDeptId;
+      closeAddMemberModal();
+      fb.success(deptScope(addedDeptId), 'Voluntário vinculado ao departamento com sucesso.');
       setSelectedUserId('');
       setSelectedRole('MEMBER');
       setSelectedFunctionIds([]);
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao salvar voluntário.' });
+      fb.error(scopes.modal(ADD_MODAL), 'Erro de conexão ao salvar voluntário.');
     } finally {
       setLoading(false);
     }
@@ -172,7 +193,7 @@ export function DepartamentosClient({
   const handleUpdateMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember) return;
-    setMessage(null);
+    fb.clear(scopes.modal(EDIT_MODAL));
     setLoading(true);
 
     try {
@@ -189,15 +210,16 @@ export function DepartamentosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao atualizar dados do membro.' });
+        fb.error(scopes.modal(EDIT_MODAL), data.error || 'Erro ao atualizar dados do membro.');
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Funções e atribuições atualizadas com sucesso.' });
-      setEditingMember(null);
+      const editedDeptId = editingMember.departmentId;
+      closeEditMemberModal();
+      fb.success(deptScope(editedDeptId), 'Funções e atribuições atualizadas com sucesso.');
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao atualizar membro.' });
+      fb.error(scopes.modal(EDIT_MODAL), 'Erro de conexão ao atualizar membro.');
     } finally {
       setLoading(false);
     }
@@ -211,7 +233,7 @@ export function DepartamentosClient({
   } | null>(null);
 
   const handleRemoveMember = async (departmentId: string, userId: string) => {
-    setMessage(null);
+    fb.clear(deptScope(departmentId));
     setLoading(true);
 
     try {
@@ -223,15 +245,22 @@ export function DepartamentosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao desvincular voluntário.' });
+        // O diálogo de confirmação fecha e o erro aparece no cartão do departamento.
+        setPendingRemoveMember(null);
+        fb.error(deptScope(departmentId), data.error || 'Erro ao desvincular voluntário.', {
+          retry: () => void handleRemoveMember(departmentId, userId),
+        });
         return;
       }
 
-      setMessage({ type: 'sucesso', text: 'Voluntário desvinculado com sucesso.' });
+      fb.success(deptScope(departmentId), 'Voluntário desvinculado com sucesso.');
       setPendingRemoveMember(null);
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao desvincular membro.' });
+      setPendingRemoveMember(null);
+      fb.error(deptScope(departmentId), 'Erro de conexão ao desvincular membro.', {
+        retry: () => void handleRemoveMember(departmentId, userId),
+      });
     } finally {
       setLoading(false);
     }
@@ -244,7 +273,7 @@ export function DepartamentosClient({
 
   return (
     <div className="space-y-6">
-      {message && <AlertBanner type={message.type} message={message.text} />}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -255,7 +284,10 @@ export function DepartamentosClient({
         </div>
 
         {isAdmin && (
-          <button type="button" onClick={() => setShowDeptModal(true)} className="btn btn-primary">
+          <button type="button" onClick={() => {
+              fb.clearModal(DEPT_MODAL);
+              setShowDeptModal(true);
+            }} className="btn btn-primary">
             + Novo Departamento
           </button>
         )}
@@ -293,6 +325,8 @@ export function DepartamentosClient({
                   )}
                 </div>
 
+                <ScopedFeedback feedback={fb} scope={deptScope(dept.id)} />
+
                 {/* Formulário inline para nova função */}
                 {activeDeptIdForFunction === dept.id && (
                   <div className="panel-soft flex items-center gap-2 p-3">
@@ -313,6 +347,9 @@ export function DepartamentosClient({
                       Salvar
                     </button>
                   </div>
+                )}
+                {activeDeptIdForFunction === dept.id && (
+                  <ScopedFeedback feedback={fb} scope={functionScope(dept.id)} />
                 )}
 
                 {/* Funções do departamento */}
@@ -427,7 +464,7 @@ export function DepartamentosClient({
       {/* Modal Novo Departamento */}
       <Modal
         isOpen={showDeptModal}
-        onClose={() => setShowDeptModal(false)}
+        onClose={closeDeptModal}
         title="Novo Departamento"
         maxWidthClass="max-w-sm"
       >
@@ -447,8 +484,10 @@ export function DepartamentosClient({
             />
           </div>
 
+          <ScopedFeedback feedback={fb} scope={scopes.modal(DEPT_MODAL)} />
+
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setShowDeptModal(false)} className="btn btn-secondary btn-sm">
+            <button type="button" onClick={closeDeptModal} className="btn btn-secondary btn-sm">
               Cancelar
             </button>
             <button type="submit" disabled={loading} className="btn btn-primary btn-sm">
@@ -461,7 +500,7 @@ export function DepartamentosClient({
       {/* Modal Adicionar Voluntário à Equipe */}
       <Modal
         isOpen={Boolean(addMemberDeptId && activeDeptForAdd)}
-        onClose={() => setAddMemberDeptId(null)}
+        onClose={closeAddMemberModal}
         title={`Adicionar à Equipe: ${activeDeptForAdd?.name ?? ''}`}
         maxWidthClass="max-w-md"
       >
@@ -534,8 +573,10 @@ export function DepartamentosClient({
               </div>
             )}
 
+            <ScopedFeedback feedback={fb} scope={scopes.modal(ADD_MODAL)} />
+
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <button type="button" onClick={() => setAddMemberDeptId(null)} className="btn btn-secondary btn-sm">
+              <button type="button" onClick={closeAddMemberModal} className="btn btn-secondary btn-sm">
                 Cancelar
               </button>
               <button
@@ -553,7 +594,7 @@ export function DepartamentosClient({
       {/* Modal Editar Membro da Equipe */}
       <Modal
         isOpen={Boolean(editingMember && activeDeptForEdit)}
-        onClose={() => setEditingMember(null)}
+        onClose={closeEditMemberModal}
         title={`Editar: ${editingMember?.userName ?? ''}`}
         subtitle={activeDeptForEdit ? `Departamento: ${activeDeptForEdit.name}` : undefined}
         maxWidthClass="max-w-md"
@@ -613,8 +654,10 @@ export function DepartamentosClient({
               </div>
             )}
 
+            <ScopedFeedback feedback={fb} scope={scopes.modal(EDIT_MODAL)} />
+
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <button type="button" onClick={() => setEditingMember(null)} className="btn btn-secondary btn-sm">
+              <button type="button" onClick={closeEditMemberModal} className="btn btn-secondary btn-sm">
                 Cancelar
               </button>
               <button type="submit" disabled={loading} className="btn btn-primary btn-sm">
