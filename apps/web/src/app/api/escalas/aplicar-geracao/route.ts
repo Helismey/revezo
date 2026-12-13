@@ -3,6 +3,7 @@ import { applyAutoScheduleSchema } from '@revezo/contracts';
 import { applyAutoScheduleWithLock, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { runAfterResponse, notifyLeadersPreliminarySchedule } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -66,6 +67,14 @@ export async function POST(request: Request) {
     });
 
     const isPastoralOrElder = userContext.globalRole === 'PASTOR' || userContext.globalRole === 'ELDER';
+    if (result.requiresLeaderApproval) {
+      runAfterResponse('escala preliminar', () =>
+        notifyLeadersPreliminarySchedule({
+          programId,
+          assignmentIds: result.assignments.map((a) => a.id),
+        })
+      );
+    }
     const message = isPastoralOrElder
       ? `${result.createdCount} escala(s) gerada(s) com pendência para aprovação dos líderes de departamento!`
       : `${result.createdCount} escala(s) gerada(s) e atribuída(s) com sucesso!`;

@@ -3,6 +3,7 @@ import { adminCreateMemberSchema, adminUpdateMemberSchema } from '@revezo/contra
 import { createMemberWithAudit, adminUpdateMemberWithAudit, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can, canChangeDepartmentRole, canManageUserByHierarchy } from '@revezo/domain';
+import { runAfterResponse, notifyMemberInvite } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -48,6 +49,11 @@ export async function POST(request: Request) {
       actorId: session.userId,
       ip: clientIp,
     });
+
+    // Senha aleatória oculta: convite com link de definição de senha (fluxo de reset), só se ACTIVE
+    if (user.status === 'ACTIVE') {
+      runAfterResponse('convite de membro', () => notifyMemberInvite({ email: user.email }));
+    }
 
     return NextResponse.json({
       success: true,

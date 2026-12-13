@@ -10,6 +10,8 @@ import {
   removeDepartmentMemberWithAudit,
   prisma,
 } from '@revezo/db';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
+import { notifyDepartmentUnlinkOutcome } from '@/services/notifications/unlink-notifications';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can, canChangeDepartmentRole } from '@revezo/domain';
 
@@ -230,6 +232,16 @@ export async function DELETE(request: Request) {
       actorId: session.userId,
       ip: clientIp,
     });
+
+    if (result.success && result.reprocessedCount > 0) {
+      runAfterResponse('desvinculação de membro', () =>
+        notifyDepartmentUnlinkOutcome({
+          userId: parsed.data.userId,
+          departmentId: parsed.data.departmentId,
+          actorId: session.userId,
+        })
+      );
+    }
 
     return NextResponse.json({
       success: true,

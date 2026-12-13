@@ -14,7 +14,12 @@ import {
 
 export interface DispatchNotificationOptions {
   recipient: NotificationRecipient;
-  message: RenderedMessage;
+  /**
+   * Mensagem pronta ou função que a monta. A função só roda DEPOIS da reserva de idempotência,
+   * para que efeitos colaterais da montagem (ex.: emitir token de confirmação, que revoga o
+   * anterior) não aconteçam em envios duplicados.
+   */
+  message: RenderedMessage | (() => Promise<RenderedMessage>);
   assignmentId?: string;
   kind?: 'D7' | 'D2' | 'D1' | 'SUBSTITUTION' | 'OPEN_SLOT';
   forcedChannel?: 'whatsapp' | 'email' | 'push' | 'sms';
@@ -96,7 +101,7 @@ export class NotificationDispatcher {
    * Envia a notificação respeitando o canal preferido, flags ativas e fallbacks automáticos.
    */
   async dispatch(options: DispatchNotificationOptions): Promise<DispatchResult> {
-    const { recipient, message, assignmentId, kind = 'D1', forcedChannel, dedupeKey } = options;
+    const { recipient, message: messageOrBuilder, assignmentId, kind = 'D1', forcedChannel, dedupeKey } = options;
 
     // 1. Verificação anti-abuso: Limite diário de envios por usuário (Regra 16)
     if (recipient.userId) {
@@ -170,6 +175,9 @@ export class NotificationDispatcher {
     };
 
     try {
+      const message =
+        typeof messageOrBuilder === 'function' ? await messageOrBuilder() : messageOrBuilder;
+
       for (const chName of channelOrder) {
         // Checagem de feature flags
         if (chName === 'whatsapp' && !whatsappEnabled) {

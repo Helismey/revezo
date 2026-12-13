@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { respondSwapRequestSchema } from '@revezo/contracts';
 import { respondSwapRequestWithAudit } from '@revezo/db';
 import { getSession } from '@/lib/auth-service';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
+import { notifySwapResponded } from '@/services/notifications/swap-event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -29,6 +31,10 @@ export async function POST(request: Request) {
       reason: parsed.data.reason,
       ip: clientIp,
     });
+
+    runAfterResponse('resposta de troca', () =>
+      notifySwapResponded({ swapRequestId: parsed.data.swapRequestId, action: parsed.data.action })
+    );
 
     return NextResponse.json({ success: true, data: updated });
   } catch (err: unknown) {

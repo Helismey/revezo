@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createBatchProgramsSchema } from '@revezo/contracts';
 import { createBatchProgramsWithAudit } from '@revezo/db';
+import { runAfterResponse, notifyLeadersRecurringPrograms } from '@/services/notifications/event-notifications';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
 import { validateProgramCreationScope } from '@/lib/program-scope';
@@ -64,6 +65,16 @@ export async function POST(request: Request) {
       actorRole: userContext.globalRole,
       ip: clientIp,
     });
+
+    // Aviso real aos gestores (antes eram só linhas de auditoria), pós-transação
+    runAfterResponse('programas recorrentes', () =>
+      notifyLeadersRecurringPrograms({
+        recurrenceGroupId: result.recurrenceGroupId,
+        title: parsed.data.title,
+        departmentIds: parsed.data.departmentIds,
+        createdCount: result.createdCount,
+      })
+    );
 
     return NextResponse.json({
       success: true,
