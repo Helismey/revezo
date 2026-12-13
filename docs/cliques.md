@@ -26,26 +26,28 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 
 | Perfil | Fluxo | Caminho atual (passo a passo, a partir de) | Medido (cliques / nav) | Alvo (cliques / nav) | Caminho alvo | Meta | Resultado final |
 |---|---|---|---|---|---|---|---|
-| Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | não atingida | |
-| Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas, Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | |
-| Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | igual (na aba Trocas de Aprovações) | atingida | |
-| Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | Aprovações direto na barra, Vincular & Aprovar, Confirmar | não atingida | |
-| Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | Aprovações, Aprovar (aba já aberta quando só há escalas) | não atingida | |
-| Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | |
-| Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar (confirmação será adicionada; o teto sobe de propósito) | atingida | |
-| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | |
-| Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | igual | atingida | |
-| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | |
-| Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual | atingida | |
-| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | |
-| Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | |
-| Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | |
+| Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | não atingida | 5 / 1 (Montar escalas na barra: -1; falta o botão no programa; etapa de escalas) |
+| Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas, Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
+| Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | igual (na aba Trocas de Aprovações) | atingida | 2 / 1 (Trocas segue na barra principal; sem isso passaria a 3 por causa do "Mais") |
+| Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | Aprovações direto na barra, Vincular & Aprovar, Confirmar | atingida | 3 / 1 (Aprovações passou a ficar na barra principal) |
+| Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | Aprovações, Aprovar (aba já aberta quando só há escalas) | não atingida | 3 / 1 (Aprovações na barra; falta a aba abrir já em Escalas; etapa de aprovações) |
+| Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | 1 / 0 |
+| Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
+| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | 5 / 2 (sem mudança; etapa de trocas) |
+| Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
+| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | 4 / 1 (Montar escalas agora fica na barra: -1 clique; falta o programa padrão; etapa de escalas) |
+| Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual (Minha escala na barra principal da liderança) | atingida | 1 / 1 |
+| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | 4 / 1 (idem Pastor) |
+| Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
+| Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
 
 Observações das medições:
 - Em "Gerar escala automática" o programa fixture não é o primeiro da lista (o seed tem um programa mais cedo), por isso há o clique de seleção; se o padrão passar a ser o próximo programa futuro, a seleção some.
 - "Aprovar troca" e "Confirmar presença" já cumprem a meta; as estimativas da análise estavam acima do real.
 - "Pedir troca" medido indicando um substituto no select (caminho completo). Sem indicar, seriam 4.
-- "Desmarcar" hoje é 1 clique na tela inicial, sem confirmação; pela tela Minha Escala seriam 3 (menu, Desmarcar, Confirmar desmarcação).
+- "Desmarcar" na tela inicial passou de 1 clique sem confirmação para 2 (Desmarcar, Confirmar desmarcação), de propósito. Pela tela Minha escala seriam 3 (menu, Desmarcar, Confirmar desmarcação; o motivo continua obrigatório ali).
+- Navegação da liderança (admin, pastor, ancião e gestor): Minha escala, Montar escalas e Aprovações ficam na barra principal do desktop. "Trocas de escala" segue na barra de forma transitória; ao entrar na aba Trocas isso deixa de valer.
+- "Resultado final" medido em Chromium 1280x720, banco `revezo_cliques_*`, depois das mudanças desta etapa (menu, `/disponibilidade` como aba de Minha escala, desmarcar inline).
 - Os valores de "Mais" mudam com a largura da janela e os badges de contagem; o 1 clique extra de Aprovações e Auditoria é do viewport 1280.
 
 ## Não medido

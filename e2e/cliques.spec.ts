@@ -76,7 +76,7 @@ export const FLUXOS = {
     estimativaHoje: '4-5',
     cliques: 3,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   gestorAprovarEscalaPreliminar: {
     perfil: 'Gestor',
@@ -97,7 +97,7 @@ export const FLUXOS = {
   voluntarioDesmarcar: {
     perfil: 'Voluntário',
     nome: 'Desmarcar escala',
-    estimativaHoje: '1 (a meta de 2 inclui a confirmação que será adicionada)',
+    estimativaHoje: '1 (hoje; a meta de 2 inclui a confirmação adicionada)',
     cliques: 2,
     navegacoes: 0,
     metaAtingida: true,
@@ -113,7 +113,7 @@ export const FLUXOS = {
   voluntarioIndisponibilidade: {
     perfil: 'Voluntário',
     nome: 'Registrar indisponibilidade',
-    estimativaHoje: '~3',
+    estimativaHoje: '~3 (atalho da tela inicial: 2; pelo menu, Minha escala > aba: 3)',
     cliques: 2,
     navegacoes: 1,
     metaAtingida: true,
@@ -247,7 +247,7 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/programas');
 
     await medirEVerificar(page, 'gestorMontarEscala', async () => {
-      await irParaMenu(page, /^escalas/i);
+      await irParaMenu(page, /^(montar )?escalas/i);
       await expect(page.locator('#program-select')).toBeVisible();
       await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
       await page.getByRole('button', { name: /escalar voluntário/i }).first().click();
@@ -335,13 +335,11 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'voluntarioDesmarcar', async () => {
-      await page.getByRole('button', { name: /desmarcar da escala/i }).first().click();
-      // Quando a confirmação for adicionada, o diálogo aparece e este clique passa a contar (meta: 2).
-      const confirmar = page.getByRole('dialog').getByRole('button', { name: /confirmar|desmarcar/i });
-      if (await confirmar.first().isVisible().catch(() => false)) {
-        await confirmar.first().click();
-      }
-      await expect(page.getByRole('button', { name: /desmarcar da escala/i })).toHaveCount(0, { timeout: 20_000 });
+      // 1º clique abre a confirmação no próprio cartão (sem navegar); o 2º conclui.
+      await page.getByRole('button', { name: /^desmarcar$/i }).first().click();
+      await expect(page.getByText('Confirmar desmarcação?')).toBeVisible();
+      await page.getByRole('button', { name: /^confirmar desmarcação$/i }).click();
+      await expect(page.getByRole('button', { name: /^desmarcar$/i })).toHaveCount(0, { timeout: 20_000 });
     });
   });
 
@@ -367,7 +365,9 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'voluntarioIndisponibilidade', async () => {
-      await irParaMenu(page, /^disponibilidade/i);
+      // Atalho da tela inicial leva direto à aba Disponibilidade de Minha escala (1 clique, 1 navegação).
+      await page.getByRole('link', { name: /informe sua indisponibilidade/i }).click();
+      await expect(page).toHaveURL(/minha-escala\?aba=disponibilidade/);
       await page.locator('#period-from').fill('2027-03-10');
       await page.locator('#period-to').fill('2027-03-12');
       await page.getByRole('button', { name: /adicionar período/i }).click();
@@ -385,7 +385,7 @@ test.describe('Cliques por fluxo (medição)', () => {
       await iniciarEm(page, '/');
 
       await medirEVerificar(page, idGerar, async () => {
-        await irParaMenu(page, /^escalas/i);
+        await irParaMenu(page, /^(montar )?escalas/i);
         await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
         await page.getByRole('button', { name: /gerar escala automática/i }).click();
         await page.getByRole('button', { name: /aplicar \d+ escala/i }).click();

@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { CalendarMonthView, CalendarEventItem } from '@/components/CalendarMonthView';
 import { ListBullets, Calendar, Check, ArrowsLeftRight, X, Warning } from '@/components/Icons';
 import { ActionSubmitButton } from '@/components/ActionSubmitButton';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { buildDeclineReason, isUrgentDecline } from '@/lib/decline-reason';
+
+type ActionResult = { ok: true } | { ok: false; error: string };
 
 export interface VolunteerAssignmentItem {
   id: string;
@@ -32,9 +36,11 @@ export interface VolunteerAssignmentItem {
 
 interface MinhaEscalaClientProps {
   assignments: VolunteerAssignmentItem[];
-  confirmAction: (formData: FormData) => Promise<void>;
-  declineAction: (formData: FormData) => Promise<void>;
+  confirmAction: (formData: FormData) => Promise<ActionResult>;
+  declineAction: (formData: FormData) => Promise<ActionResult>;
 }
+
+const DECLINE_MODAL = 'desmarcar';
 
 export function MinhaEscalaClient({
   assignments,
@@ -46,6 +52,8 @@ export function MinhaEscalaClient({
   const [declineTarget, setDeclineTarget] = useState<VolunteerAssignmentItem | null>(null);
   const [declineReason, setDeclineReason] = useState('');
   const [isSubmittingDecline, setIsSubmittingDecline] = useState(false);
+  // Feedback por contexto: erro de confirmar fica no cartão; erro de desmarcar fica dentro do modal.
+  const fb = useScopedFeedback();
 
   // Atualização otimista imediata de status na listagem e no calendário
   const [optimisticAssignments, applyOptimisticUpdate] = useOptimistic(
@@ -223,7 +231,15 @@ export function MinhaEscalaClient({
                       <form
                         action={async (formData) => {
                           applyOptimisticUpdate({ id: asg.id, status: 'CONFIRMED' });
-                          await confirmAction(formData);
+                          // Se falhar, a atualização otimista é desfeita e o erro aparece neste cartão.
+                          await fb.run(
+                            scopes.item(asg.id),
+                            async () => {
+                              const result = await confirmAction(formData);
+                              return result.ok ? { ok: true } : { ok: false, error: result.error };
+                            },
+                            { retryable: true, fallbackError: 'Não foi possível confirmar sua presença.' },
+                          );
                         }}
                       >
                         <input type="hidden" name="assignmentId" value={asg.id} />
@@ -246,6 +262,7 @@ export function MinhaEscalaClient({
                     <button
                       type="button"
                       onClick={() => {
+                        fb.clearModal(DECLINE_MODAL);
                         setDeclineTarget(asg);
                         setDeclineReason('');
                       }}
@@ -255,6 +272,7 @@ export function MinhaEscalaClient({
                     </button>
                   </div>
                 )}
+                <ScopedFeedback feedback={fb} scope={scopes.item(asg.id)} className="w-full md:max-w-sm" />
               </div>
             );
           })}
@@ -263,8 +281,13 @@ export function MinhaEscalaClient({
 
       {/* Modal de Desmarcação com Verificação de Urgência (<24h) */}
       {declineTarget && (() => {
-        const hoursUntilStart = (new Date(declineTarget.slot.startsAt).getTime() - Date.now()) / (1000 * 60 * 60);
-        const isUrgent = hoursUntilStart > 0 && hoursUntilStart < 24;
+        const isUrgent = isUrgentDecline(declineTarget.slot.startsAt);
+        const modalScope = scopes.modal(DECLINE_MODAL);
+
+        const closeDeclineModal = () => {
+          fb.clearModal(DECLINE_MODAL);
+          setDeclineTarget(null);
+        };
 
         const handleConfirmDecline = async (e: React.FormEvent) => {
           e.preventDefault();
@@ -272,12 +295,19 @@ export function MinhaEscalaClient({
           try {
             const formData = new FormData();
             formData.set('assignmentId', declineTarget.id);
-            const prefix = isUrgent ? '[URGENTE <24H] ' : '';
-            const finalReason = `${prefix}${declineReason.trim() || 'Imprevisto informado pelo voluntário'}`;
-            formData.set('reason', finalReason);
-            await declineAction(formData);
-            setDeclineTarget(null);
-            setDeclineReason('');
+            formData.set('reason', buildDeclineReason(declineReason, declineTarget.slot.startsAt));
+            const ok = await fb.run(
+              modalScope,
+              async () => {
+                const result = await declineAction(formData);
+                return result.ok ? { ok: true } : { ok: false, error: result.error };
+              },
+              { fallbackError: 'Não foi possível desmarcar da escala.' },
+            );
+            if (ok) {
+              setDeclineTarget(null);
+              setDeclineReason('');
+            }
           } finally {
             setIsSubmittingDecline(false);
           }
@@ -297,7 +327,7 @@ export function MinhaEscalaClient({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setDeclineTarget(null)}
+                  onClick={closeDeclineModal}
                   aria-label="Fechar"
                   className="btn-icon"
                 >
@@ -343,6 +373,7 @@ export function MinhaEscalaClient({
               )}
 
               <form onSubmit={handleConfirmDecline} className="space-y-4">
+                <ScopedFeedback feedback={fb} scope={modalScope} />
                 <div>
                   <label htmlFor="decline-reason" className="field-label">
                     Motivo da ausência:
@@ -361,7 +392,7 @@ export function MinhaEscalaClient({
                 <div className="flex items-center justify-end gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setDeclineTarget(null)}
+                    onClick={closeDeclineModal}
                     disabled={isSubmittingDecline}
                     className="btn btn-secondary btn-sm"
                   >

@@ -103,7 +103,7 @@ Em ações com resposta otimista, reverta o estado local quando `run` devolver `
 | canais | n/a | Alternar WhatsApp e SMS: `item:<flag>`, no cartão do canal; rotina de lembretes: `item:cron`; teste: `item:teste` | n/a | Erro de um canal aparecia no topo e parecia valer para todos |
 | auditoria | n/a | Exportação: `item:exportar` | Falha de consulta: `pagina` | Aviso de exportação e erro de consulta competiam pelo mesmo espaço |
 | historico | n/a | Exportação: `item:exportar` | Erro por aba: `aba:participacao` e `aba:timeline` | Erro de uma aba aparecia na outra; trocar de aba não limpava |
-| disponibilidade | Datas do novo período: `campo:inicio` e `campo:fim`, dentro de `item:novo-periodo` | Remover período: `item:periodo-<id>`, na linha; sucesso de remoção: `item:periodos` | Dias preferidos: `item:dias-preferidos`; novo período: `item:novo-periodo` | Validação de datas aparecia no topo; erro de remover não ficava na linha |
+| disponibilidade (agora aba de minha-escala) | Datas do novo período: `campo:inicio` e `campo:fim`, dentro de `item:novo-periodo` | Remover período: `item:periodo-<id>`, na linha; sucesso de remoção: `item:periodos` | Dias preferidos: `item:dias-preferidos`; novo período: `item:novo-periodo` | Validação de datas aparecia no topo; erro de remover não ficava na linha |
 | igrejas | n/a | Alternar congregação: `item:<churchId>`, no cartão, com "Tentar de novo" | Criar/editar: `modal:igreja`, dentro do modal; sucesso em `pagina` | Erro de criar/editar aparecia atrás do modal |
 | departamentos | n/a | Criar função: `item:funcao-<deptId>`; desvincular voluntário: `item:dept-<deptId>` com "Tentar de novo" | Novo departamento: `modal:novo-departamento`; adicionar membro: `modal:adicionar-membro`; editar membro: `modal:editar-membro` | Erros de modais e do diálogo de desvincular ficavam atrás dos diálogos |
 | programas | Data de clonagem: `campo:data-clone`, dentro de `item:<programId>` | Clonar programa: `item:<programId>`, na linha, com "Tentar de novo" | Criar programa único: `modal:programa-unico`; recorrente: `modal:programa-recorrente`; limpam ao trocar a aba do modal e ao fechar | Erros do modal apareciam atrás do modal; erro de clonar ia para o topo |
@@ -113,7 +113,9 @@ Em ações com resposta otimista, reverta o estado local quando `run` devolver `
 | slots-abertos | pendente | pendente | pendente | Migra na etapa de unificação |
 | aprovacoes | pendente | pendente | pendente | Erros em `AprovacoesClient.tsx` (modais) aparecem atrás do modal; migra na unificação |
 | trocas | pendente | pendente | pendente | Erro em `TrocasClient.tsx` (modal) aparece atrás do modal; migra na unificação |
-| minha-escala | pendente | pendente | pendente | Migra na etapa de unificação |
+| minha-escala | n/a | Confirmar presença: `item:<assignmentId>`, no cartão, com "Tentar de novo" (a confirmação otimista é desfeita se falhar) | Desmarcar: `modal:desmarcar`, dentro do modal (não fecha em caso de erro); limpo ao fechar | Falha ao desmarcar/confirmar era engolida pela server action e o modal fechava como se tivesse dado certo |
+| minha-escala (aba disponibilidade) | Datas do novo período: `campo:inicio` e `campo:fim` | Remover período: `item:periodo-<id>` | Dias preferidos: `item:dias-preferidos`; novo período: `item:novo-periodo` | `/disponibilidade` virou aba de `/minha-escala`; os escopos são os de `disponibilidade` (acima) |
+| home (cartões de escala) | n/a | Confirmar e Desmarcar: `item:<assignmentId>`, no próprio cartão, com "Tentar de novo" | n/a | Desmarcar com 1 clique e sem aviso de erro; agora pede confirmação inline (`AssignmentCardActions`) |
 
 ## Como migrar uma tela pendente
 
@@ -127,4 +129,5 @@ Em ações com resposta otimista, reverta o estado local quando `run` devolver `
 
 - `scoped-feedback.test.tsx`: reducer, hook (isolamento, limpeza, `run`, repetição) e acessibilidade dos componentes.
 - `screens-simple.test.tsx`, `screens-auth.test.tsx`, `screens-admin.test.tsx`: um ou mais testes por tela migrada.
+- `screens-minha-escala.test.tsx` e `assignment-card-actions.test.tsx`: isolamento do erro entre cartões, erro de desmarcar dentro do modal, "Tentar de novo" e confirmação em dois cliques.
 - Infraestrutura: `jsdom` e Testing Library entraram como devDependencies na raiz; arquivos `.test.tsx` usam `// @vitest-environment jsdom`.
