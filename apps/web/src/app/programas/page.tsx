@@ -21,6 +21,15 @@ export default async function ProgramasPage() {
     churchId: activeChurchId,
   });
 
+  // Quem pode montar escala: admin, pastor e ancião na igreja ativa; gestor só nos departamentos que gerencia.
+  const canBuildScheduleAnywhere =
+    can(userContext, 'assignment:create', { churchId: activeChurchId }) ||
+    (userContext?.departmentMemberships ?? []).some(
+      (m) =>
+        m.role === 'MANAGER' &&
+        can(userContext, 'assignment:create', { departmentId: m.departmentId, churchId: activeChurchId }),
+    );
+
   // Filtro por congregação ativa
   const churchFilter = activeChurchId
     ? { OR: [{ churchId: activeChurchId }, { churchId: null }] }
@@ -38,6 +47,11 @@ export default async function ProgramasPage() {
         // instead of fetching full relation arrays just to count the length in JS.
         _count: {
           select: { slots: true },
+        },
+        // Departamentos com partes no programa: decidem quem pode montar a escala (por departamento).
+        slots: {
+          distinct: ['departmentId'],
+          select: { departmentId: true },
         },
       },
       orderBy: {
@@ -70,6 +84,15 @@ export default async function ProgramasPage() {
         name: d.department.name,
       })),
       slotsCount: p._count.slots,
+      canBuildSchedule:
+        p._count.slots > 0 &&
+        // /escalas só lista programas da igreja ativa (programas sem igreja não aparecem lá)
+        (!activeChurchId || p.churchId === activeChurchId) &&
+        (can(userContext, 'assignment:create', { churchId: activeChurchId }) ||
+          can(userContext, 'assignment:create', {
+            departmentIds: p.slots.map((s) => s.departmentId),
+            churchId: activeChurchId,
+          })),
       createdByRole: p.createdByRole,
       isCreatedBySuperior,
     };
@@ -86,6 +109,7 @@ export default async function ProgramasPage() {
       programs={serializedPrograms}
       departments={departmentOptions}
       canManage={canManage}
+      canBuildSchedule={canBuildScheduleAnywhere}
       activeChurchId={activeChurchId}
       churchName={churchContext.church?.name}
     />

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ScopedFeedback, FieldError, scopes, useScopedFeedback } from '@/components/feedback';
 import { CalendarMonthView, CalendarEventItem } from '@/components/CalendarMonthView';
@@ -17,6 +18,7 @@ import {
   Trash,
   ShieldCheck,
 } from '@/components/Icons';
+import { escalasDoProgramaUrl } from '@/lib/escalas-url';
 import { generateRecurrenceDates, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
 
 export interface DepartmentOption {
@@ -42,12 +44,16 @@ export interface ProgramListItem {
   slotsCount: number;
   createdByRole?: string | null;
   isCreatedBySuperior?: boolean;
+  /** Calculado no servidor (can('assignment:create') por departamento): mostra "Montar escala". */
+  canBuildSchedule?: boolean;
 }
 
 interface ProgramasClientProps {
   programs: ProgramListItem[];
   departments: DepartmentOption[];
   canManage: boolean;
+  /** Pode montar escala em algum programa (admin, pastor, ancião ou gestor de departamento). */
+  canBuildSchedule?: boolean;
   activeChurchId?: string;
   churchName?: string;
 }
@@ -62,7 +68,14 @@ const WEEKDAY_OPTIONS = [
   { day: 6, label: 'Sábado' },
 ];
 
-export function ProgramasClient({ programs, departments, canManage, activeChurchId, churchName }: ProgramasClientProps) {
+export function ProgramasClient({
+  programs,
+  departments,
+  canManage,
+  canBuildSchedule = false,
+  activeChurchId,
+  churchName,
+}: ProgramasClientProps) {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -80,6 +93,8 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
     setShowCreateModal(false);
   };
   const [loading, setLoading] = useState(false);
+  // Atalho para montar a escala logo depois de criar/clonar (só quando o usuário pode montar escala).
+  const [montarEscalaHref, setMontarEscalaHref] = useState<string | null>(null);
 
   // Estado do formulário de programa único
   const [title, setTitle] = useState('');
@@ -233,6 +248,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
   const handleCreateProgram = async (e: React.FormEvent) => {
     e.preventDefault();
     fb.clear(SINGLE_SCOPE);
+    setMontarEscalaHref(null);
     if (selectedDeptIds.length === 0) {
       fb.error(SINGLE_SCOPE, 'Selecione pelo menos um departamento para o programa.');
       return;
@@ -272,6 +288,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
       closeCreateModal();
       fb.success(scopes.page, 'Programa criado com sucesso.');
+      setMontarEscalaHref(json.programId ? escalasDoProgramaUrl(json.programId) : null);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha na requisição';
@@ -284,6 +301,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
   const handleCreateRecurrentPrograms = async (e: React.FormEvent) => {
     e.preventDefault();
     fb.clear(RECURRENT_SCOPE);
+    setMontarEscalaHref(null);
     if (recurrentDeptIds.length === 0) {
       fb.error(RECURRENT_SCOPE, 'Selecione pelo menos um departamento envolvido na recorrência.');
       return;
@@ -328,6 +346,8 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
       closeCreateModal();
       fb.success(scopes.page, json.message || `${json.count} programas recorrentes criados com sucesso.`);
+      // A API não devolve os IDs; /escalas abre no próximo programa futuro.
+      setMontarEscalaHref('/escalas');
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao processar recorrência';
@@ -340,6 +360,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
   const handleCloneProgram = async (programId: string) => {
     const itemScope = scopes.item(programId);
     fb.clearTree(itemScope);
+    setMontarEscalaHref(null);
     if (!cloneDate) {
       fb.error(scopes.field('data-clone', itemScope), 'Informe a data de destino para clonar o programa.');
       return;
@@ -363,6 +384,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
       }
 
       fb.success(scopes.page, 'Programa clonado com sucesso para a nova data.');
+      setMontarEscalaHref(json.programId ? escalasDoProgramaUrl(json.programId) : null);
       setCloningProgramId(null);
       setCloneDate('');
       router.refresh();
@@ -424,6 +446,13 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
       </div>
 
       <ScopedFeedback feedback={fb} scope={scopes.page} />
+      {canBuildSchedule && montarEscalaHref && fb.get(scopes.page)?.type === 'sucesso' && (
+        <div>
+          <Link href={montarEscalaHref} className="btn btn-primary btn-sm">
+            Montar escala
+          </Link>
+        </div>
+      )}
 
       {/* Conteúdo Principal: Modo Calendário ou Modo Lista */}
       {viewMode === 'calendar' ? (
@@ -511,6 +540,12 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   <FieldError feedback={fb} name="data-clone" parent={scopes.item(prog.id)} />
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                {prog.canBuildSchedule && (
+                  <Link href={escalasDoProgramaUrl(prog.id)} className="btn btn-primary btn-sm">
+                    Montar escala
+                  </Link>
+                )}
                 {canManage && (
                   <div className="flex items-center space-x-2">
                     {isCloningThis ? (
@@ -558,6 +593,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                     )}
                   </div>
                 )}
+                </div>
               </div>
             );
           })}
