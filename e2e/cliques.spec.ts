@@ -9,6 +9,7 @@ import {
   criarPrograma,
   criarTrocaPendenteDoGestor,
   entrarComo,
+  afastarProgramasDoSeed,
   limparFixtures,
   type Conta,
 } from './helpers/cliques-fixtures.js';
@@ -124,7 +125,7 @@ export const FLUXOS = {
     estimativaHoje: '4',
     cliques: 3,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   pastorVerPropriaEscala: {
     perfil: 'Pastor',
@@ -140,7 +141,7 @@ export const FLUXOS = {
     estimativaHoje: '4',
     cliques: 3,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   anciaoVerPropriaEscala: {
     perfil: 'Ancião',
@@ -386,19 +387,17 @@ test.describe('Cliques por fluxo (medição)', () => {
     ['anciao', 'Ancião', 'anciaoGerarEscala', 'anciaoVerPropriaEscala'],
   ] as const) {
     test(`${rotulo}: gerar escala automática`, async ({ page, context }) => {
+      // Igreja em dia: sem vaga urgente (próximos 7 dias) e o programa novo é o próximo. Nessas
+      // condições /escalas abre em Montagem, já no programa certo: menu, Gerar, Aplicar.
+      await afastarProgramasDoSeed();
       const programa = await criarPrograma({ partes: 2 });
       await como(context, conta);
       await iniciarEm(page, '/');
 
       await medirEVerificar(page, idGerar, async () => {
         await irParaMenu(page, /^montar escalas/i);
-        // Sem nada selecionado e com vagas abertas, /escalas abre na aba Vagas: ir à Montagem custa 1 clique.
-        const montagem = page.getByRole('tab', { name: /^montagem/i });
-        await expect(montagem).toBeVisible();
-        if ((await montagem.getAttribute('aria-selected')) !== 'true') await montagem.click();
-        if ((await page.locator('#program-select').inputValue()) !== programa.id) {
-          await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
-        }
+        await expect(page.getByRole('tab', { name: /^montagem/i })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('#program-select')).toHaveValue(programa.id);
         await page.getByRole('button', { name: /gerar escala automática/i }).click();
         await page.getByRole('button', { name: /aplicar \d+ escala/i }).click();
         await expect(page.getByText(/escala\(s\) gerada\(s\)/i).first()).toBeVisible();

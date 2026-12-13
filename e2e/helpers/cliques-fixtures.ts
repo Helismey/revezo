@@ -105,6 +105,35 @@ export async function limparFixtures() {
   }
 }
 
+/**
+ * Empurra para daqui a ~60 dias os programas futuros do seed (e as partes deles), para que o
+ * programa da fixture seja o próximo e não haja vaga urgente (próximos 7 dias) na igreja. Modela
+ * "a igreja está em dia, só falta montar o próximo programa". Idempotente: só mexe no que cai
+ * antes de 30 dias. Só para banco de teste.
+ */
+export async function afastarProgramasDoSeed() {
+  const { prisma, igreja } = await contexto();
+  const DIA = 24 * 60 * 60 * 1000;
+  const agora = Date.now();
+  const programas = await prisma.program.findMany({
+    where: {
+      churchId: igreja.id,
+      NOT: { title: { startsWith: PREFIXO } },
+      date: { gte: new Date(agora - DIA), lt: new Date(agora + 30 * DIA) },
+    },
+    include: { slots: true },
+  });
+  for (const p of programas) {
+    await prisma.program.update({ where: { id: p.id }, data: { date: new Date(p.date.getTime() + 60 * DIA) } });
+    for (const sl of p.slots) {
+      await prisma.programSlot.update({
+        where: { id: sl.id },
+        data: { startsAt: new Date(sl.startsAt.getTime() + 60 * DIA), endsAt: new Date(sl.endsAt.getTime() + 60 * DIA) },
+      });
+    }
+  }
+}
+
 function diaFuturo(dias: number, hora = 19) {
   const d = new Date(Date.now() + dias * 24 * 60 * 60 * 1000);
   d.setHours(hora, 0, 0, 0);
