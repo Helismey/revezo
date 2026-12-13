@@ -623,6 +623,15 @@ export interface CreateConfirmationTokenParams {
   churchName?: string;
 }
 
+const CONFIRMABLE_STATUSES: string[] = ['PENDING', 'CONFIRMED'];
+
+function confirmationBlockedMessage(status: string): string {
+  if (status === 'PENDING_APPROVAL') {
+    return 'Esta escala ainda aguarda aprovação e não pode receber confirmação por link.';
+  }
+  return `Esta escala não pode mais ser confirmada por link (status atual: ${status}).`;
+}
+
 export interface ConfirmationTokenResult {
   rawToken: string;
   tokenHash: string;
@@ -663,6 +672,12 @@ export async function createConfirmationTokenWithAudit(
 
   if (assignment.user.status !== 'ACTIVE') {
     throw new Error(`Voluntário não está ativo (status atual: ${assignment.user.status}).`);
+  }
+
+  // Só escalas em estado confirmável recebem link (S12): PENDING_APPROVAL contornaria a aprovação
+  // e DECLINED/SUBSTITUTED seriam ressuscitadas.
+  if (!CONFIRMABLE_STATUSES.includes(assignment.status)) {
+    throw new Error(confirmationBlockedMessage(assignment.status));
   }
 
   // 2. Calcula expiração com base no início da escala e limite máximo
@@ -743,7 +758,7 @@ export async function createConfirmationTokenWithAudit(
 
 export interface VerifyConfirmationTokenResult {
   valid: boolean;
-  error?: 'TOKEN_NOT_FOUND' | 'ALREADY_USED' | 'EXPIRED' | 'ASSIGNMENT_NOT_FOUND';
+  error?: 'TOKEN_NOT_FOUND' | 'ALREADY_USED' | 'EXPIRED' | 'ASSIGNMENT_NOT_FOUND' | 'ASSIGNMENT_NOT_AVAILABLE';
   message?: string;
   data?: {
     token: string;
@@ -820,6 +835,14 @@ export async function verifyConfirmationToken(rawToken: string): Promise<VerifyC
     };
   }
 
+  if (!CONFIRMABLE_STATUSES.includes(assignment.status)) {
+    return {
+      valid: false,
+      error: 'ASSIGNMENT_NOT_AVAILABLE',
+      message: 'Este link não está mais disponível para esta escala.',
+    };
+  }
+
   return {
     valid: true,
     data: {
@@ -892,25 +915,43 @@ export async function consumeConfirmationTokenWithAudit(params: ConsumeConfirmat
       throw new Error('Este link de confirmação expirou.');
     }
 
-    // Marca o token como consumido
-    await tx.actionToken.update({
-      where: { id: actionToken.id },
-      data: {
-        usedAt: new Date(),
-      },
+    // Consumo atômico (S12): UPDATE condicional em usedAt IS NULL e não expirado. Se outra
+    // requisição consumiu o token entre a leitura e a escrita, count = 0 e nada é alterado.
+    const claimed = await tx.actionToken.updateMany({
+      where: { id: actionToken.id, usedAt: null, expiresAt: { gt: new Date() } },
+      data: { usedAt: new Date() },
     });
+    if (claimed.count !== 1) {
+      throw new Error('Este link de confirmação já foi utilizado.');
+    }
+
+    // Estado da escala (S12): só PENDING/CONFIRMED aceitam ação por link. Falhar aqui reverte
+    // a transação inteira, inclusive o consumo do token acima.
+    const current = await tx.assignment.findUnique({
+      where: { id: actionToken.refId },
+      select: { status: true },
+    });
+    if (!current || !CONFIRMABLE_STATUSES.includes(current.status)) {
+      throw new Error(confirmationBlockedMessage(current?.status ?? 'INEXISTENTE'));
+    }
 
     const resolvedReason =
       action === 'DECLINE' ? reason || 'Imprevisto informado pelo voluntário via link' : null;
 
-    // Atualiza o assignment
+    // Atualiza o assignment de forma condicional ao estado lido
     const targetStatus = action === 'CONFIRM' ? 'CONFIRMED' : 'DECLINED';
-    const updatedAssignment = await tx.assignment.update({
-      where: { id: actionToken.refId },
+    const changed = await tx.assignment.updateMany({
+      where: { id: actionToken.refId, status: { in: ['PENDING', 'CONFIRMED'] } },
       data: {
         status: targetStatus,
         declinedReason: resolvedReason,
       },
+    });
+    if (changed.count !== 1) {
+      throw new Error(confirmationBlockedMessage('alterada'));
+    }
+    const updatedAssignment = await tx.assignment.findUniqueOrThrow({
+      where: { id: actionToken.refId },
       include: {
         slot: {
           include: {

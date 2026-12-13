@@ -5,6 +5,8 @@ import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
 import { notifyRegistrationApproved } from '@/services/notifications/swap-and-sub-notifications';
 
+class NotPendingError extends Error {}
+
 export async function POST(request: Request) {
   try {
     const session = await getSession();
@@ -33,7 +35,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Usuário não encontrado' }, { status: 404 });
     }
 
-    const targetChurchId = targetUser.churchId || dept?.churchId || undefined;
+    if (!dept) {
+      return NextResponse.json({ success: false, error: 'Departamento não encontrado' }, { status: 404 });
+    }
+
+    const targetChurchId = targetUser.churchId || dept.churchId || undefined;
 
     const allowed = can(userContext, 'registration:approve', {
       churchId: targetChurchId,
@@ -47,15 +53,49 @@ export async function POST(request: Request) {
       );
     }
 
+    // Só cadastros pendentes entram neste fluxo: reaprovar não reativa conta rejeitada/inativa
+    // nem mexe em quem já está ativo (S9).
+    if (targetUser.status !== 'PENDING') {
+      return NextResponse.json(
+        { success: false, error: 'Este cadastro não está pendente de aprovação' },
+        { status: 409 }
+      );
+    }
+
+    if (targetUser.churchId && dept.churchId && targetUser.churchId !== dept.churchId) {
+      return NextResponse.json(
+        { success: false, error: 'O departamento pertence a outra congregação' },
+        { status: 400 }
+      );
+    }
+
+    // Funções precisam existir e pertencer ao departamento escolhido
+    const functionIds = Array.from(new Set(parsed.data.functionIds));
+    if (functionIds.length > 0) {
+      const validFunctions = await prisma.departmentFunction.findMany({
+        where: { id: { in: functionIds }, departmentId: parsed.data.departmentId },
+        select: { id: true },
+      });
+      if (validFunctions.length !== functionIds.length) {
+        return NextResponse.json(
+          { success: false, error: 'Uma ou mais funções não pertencem ao departamento selecionado' },
+          { status: 400 }
+        );
+      }
+    }
+
     await prisma.$transaction(async (tx) => {
-      // 1. Atualiza status para ACTIVE e garante congregação vinculada
-      await tx.user.update({
-        where: { id: parsed.data.userId },
+      // 1. Ativa a conta somente se continuar PENDING (condicional: evita corrida entre aprovadores)
+      const activated = await tx.user.updateMany({
+        where: { id: parsed.data.userId, status: 'PENDING' },
         data: {
           status: 'ACTIVE',
           ...(targetChurchId && !targetUser.churchId ? { churchId: targetChurchId } : {}),
         },
       });
+      if (activated.count !== 1) {
+        throw new NotPendingError();
+      }
 
       // 2. Cria vínculo de membro com o departamento
       const member = await tx.departmentMember.upsert({
@@ -65,7 +105,7 @@ export async function POST(request: Request) {
             departmentId: parsed.data.departmentId,
           },
         },
-        update: { role: 'MEMBER' },
+        update: {}, // nunca rebaixa um vínculo existente (ex.: gestor)
         create: {
           userId: parsed.data.userId,
           departmentId: parsed.data.departmentId,
@@ -74,7 +114,7 @@ export async function POST(request: Request) {
       });
 
       // 3. Vincula as funções selecionadas
-      for (const funcId of parsed.data.functionIds) {
+      for (const funcId of functionIds) {
         await tx.memberFunction.upsert({
           where: {
             memberId_functionId: {
@@ -115,6 +155,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
+    if (err instanceof NotPendingError) {
+      return NextResponse.json(
+        { success: false, error: 'Este cadastro não está pendente de aprovação' },
+        { status: 409 }
+      );
+    }
     console.error('Erro ao aprovar cadastro:', err);
     return NextResponse.json(
       { success: false, error: 'Ocorreu um erro ao aprovar o cadastro.' },

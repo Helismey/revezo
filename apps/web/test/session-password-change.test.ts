@@ -45,14 +45,14 @@ describe('sessão web invalidada após troca/reset de senha (SEC-07)', () => {
   it('mantém a sessão enquanto a senha não mudou', async () => {
     const auth = await loadAuth();
     await auth.createSession({ ...baseUser, passwordHash: 'hash-antigo' });
-    findUnique.mockResolvedValue({ passwordHash: 'hash-antigo' });
+    findUnique.mockResolvedValue({ passwordHash: 'hash-antigo', status: 'ACTIVE' });
     expect((await auth.getSession())?.userId).toBe('u-1');
   });
 
   it('derruba a sessão emitida antes da troca de senha', async () => {
     const auth = await loadAuth();
     await auth.createSession({ ...baseUser, passwordHash: 'hash-antigo' });
-    findUnique.mockResolvedValue({ passwordHash: 'hash-novo' });
+    findUnique.mockResolvedValue({ passwordHash: 'hash-novo', status: 'ACTIVE' });
     expect(await auth.getSession()).toBeNull();
   });
 

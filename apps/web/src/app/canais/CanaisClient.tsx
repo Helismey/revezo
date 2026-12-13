@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertBanner } from '@/components/AlertBanner';
+import { runRemindersNowAction } from './actions';
 import { useConfirm } from '@/components/Modal';
 import { EnvelopeSimple, Bell, WhatsappLogo, Phone, Sparkle } from '@/components/Icons';
 
@@ -106,12 +107,9 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
     setRunningCron(true);
 
     try {
-      const res = await fetch('/api/cron/reminders', {
-        method: 'POST',
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      // Ação de servidor (S14): o CRON_SECRET fica no servidor; a permissão é revalidada lá.
+      const data = await runRemindersNowAction();
+      if (!data.success) {
         setMessage({ type: 'erro', text: data.error || 'Erro ao executar rotina de lembretes.' });
         return;
       }
