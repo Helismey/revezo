@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import './globals.css';
 import { prisma } from '@revezo/db';
+import { getApprovalCounts } from '@/lib/approvals';
 import { getSession, getCurrentUserContext, clearSession, getActiveChurchContext } from '@/lib/auth-service';
 import { getAuthorizedMenuItems, getMobileNavigation, MenuBadgeCounts } from '@revezo/domain';
 import { Navbar } from '@/components/Navbar';
@@ -85,17 +86,10 @@ export default async function RootLayout({
               .filter((m) => m.role === 'MANAGER')
               .map((m) => m.departmentId);
 
-      // Filtra cadastros pendentes da congregação ativa
-      const pendingWhere =
-        userContext.globalRole === 'ADMIN_MASTER'
-          ? { status: 'PENDING' as const }
-          : currentChurch?.id
-          ? { status: 'PENDING' as const, churchId: currentChurch.id }
-          : { status: 'PENDING' as const };
-
       const [pendingApprovals, futureSlots, unconfirmed] = await Promise.all([
+        // Cadastros + escalas preliminares + trocas, cada fila no escopo do perfil
         isManagerOrAdmin
-          ? prisma.user.count({ where: pendingWhere })
+          ? getApprovalCounts(userContext, currentChurch?.id).then((c) => c.total)
           : Promise.resolve(0),
         isManagerOrAdmin
           ? prisma.programSlot.findMany({

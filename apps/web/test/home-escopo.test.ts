@@ -21,7 +21,7 @@ vi.mock('../src/app/_actions/assignment-actions', () => ({
 }));
 vi.mock('@revezo/db', () => ({
   prisma: {
-    assignment: { findMany: vi.fn().mockResolvedValue([]) },
+    assignment: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
     user: { count: vi.fn().mockResolvedValue(0) },
     program: { count: vi.fn().mockResolvedValue(0) },
     programSlot: { findMany: vi.fn().mockResolvedValue([]) },
@@ -57,7 +57,18 @@ describe('home: escopo da contagem de trocas pendentes', () => {
     const where = (vi.mocked(prisma.swapRequest.count).mock.calls[0][0] as any).where;
     expect(where.status).toBe('PENDING_MANAGER');
     expect(where.assignment.slot.departmentId).toEqual({ in: ['dept-a'] });
-    expect(where.assignment.slot.program).toEqual({ churchId: IGREJA });
+    expect(where.assignment.slot.department).toEqual({ churchId: IGREJA });
+  });
+
+  it('gestor: cadastros, escalas preliminares e trocas são contados no escopo dele', async () => {
+    entrar('gestor');
+    await DashboardPage();
+
+    const escalas = (vi.mocked(prisma.assignment.count).mock.calls[0][0] as any).where;
+    expect(escalas.status).toBe('PENDING_APPROVAL');
+    expect(escalas.slot.departmentId).toEqual({ in: ['dept-a'] });
+    expect(escalas.slot.department).toEqual({ churchId: IGREJA });
+    expect(vi.mocked(prisma.user.count).mock.calls.some((c) => (c[0] as any).where.status === 'PENDING')).toBe(true);
   });
 
   it('ancião: filtra pela igreja, sem restrição de departamento', async () => {
@@ -66,6 +77,6 @@ describe('home: escopo da contagem de trocas pendentes', () => {
 
     const where = (vi.mocked(prisma.swapRequest.count).mock.calls[0][0] as any).where;
     expect(where.assignment.slot.departmentId).toBeUndefined();
-    expect(where.assignment.slot.program).toEqual({ churchId: IGREJA });
+    expect(where.assignment.slot.department).toEqual({ churchId: IGREJA });
   });
 });

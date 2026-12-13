@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
+import { getApprovalCounts } from '@/lib/approvals';
 import { confirmAssignmentAction, declineAssignmentAction } from './_actions/assignment-actions';
 import { redirect } from 'next/navigation';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar, Check } from '@/components/Icons';
@@ -60,11 +61,10 @@ export default async function DashboardPage() {
     // e executa simultaneamente com os contadores de gestão via Promise.all
     const [
       futureUserAssignments,
-      approvalsCount,
+      approvalCounts,
       membersCount,
       programsCount,
       futureSlots,
-      swapsCount,
     ] = await Promise.all([
       prisma.assignment.findMany({
         where: {
@@ -90,14 +90,10 @@ export default async function DashboardPage() {
         },
         take: 6,
       }),
+      // Cadastros + escalas preliminares + trocas, cada fila no escopo do perfil (mesma regra da central e do menu)
       canViewManagement
-        ? prisma.user.count({
-            where: {
-              status: 'PENDING',
-              ...(activeChurchId ? { churchId: activeChurchId } : {}),
-            },
-          })
-        : Promise.resolve(0),
+        ? getApprovalCounts(userContext, activeChurchId)
+        : Promise.resolve(null),
       canViewManagement
         ? prisma.user.count({
             where: {
@@ -133,31 +129,17 @@ export default async function DashboardPage() {
             },
           })
         : Promise.resolve([]),
-      canViewManagement
-        ? prisma.swapRequest.count({
-            where: {
-              status: 'PENDING_MANAGER',
-              // Uma única chave `assignment` (AND): chaves repetidas se sobrescrevem e a igreja era ignorada.
-              assignment: {
-                slot: {
-                  ...(activeChurchId ? { program: { churchId: activeChurchId } } : {}),
-                  ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
-                },
-              },
-            },
-          })
-        : Promise.resolve(0),
     ]);
 
     nextAssignment = futureUserAssignments[0] ?? null;
     upcomingAssignments = futureUserAssignments.slice(1, 6);
 
     if (canViewManagement) {
-      pendingApprovalsCount = approvalsCount;
+      pendingApprovalsCount = approvalCounts?.total ?? 0;
+      pendingSwapsCount = approvalCounts?.trocas ?? 0;
       totalActiveMembers = membersCount;
       upcomingProgramsCount = programsCount;
       openSlotsCount = futureSlots.filter((s) => s._count.assignments < s.requiredCount).length;
-      pendingSwapsCount = swapsCount;
     }
   } catch {
     // Tolerante a falha de banco no teste ou desconexão temporária
@@ -325,7 +307,7 @@ export default async function DashboardPage() {
             </Link>
 
             <Link
-              href="/trocas"
+              href="/aprovacoes?aba=trocas"
               className={`card card-hover block p-5 ${pendingSwapsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -368,7 +350,7 @@ export default async function DashboardPage() {
               <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {pendingApprovalsCount}
               </span>
-              <span className="meta-text mt-2 block">Ver cadastros →</span>
+              <span className="meta-text mt-2 block">Cadastros, escalas e trocas →</span>
             </Link>
           </div>
         </section>
