@@ -28,7 +28,7 @@ test.describe('Layout da navegação', () => {
     test.setTimeout(180_000);
     const telas = [
       '/', '/minha-escala', '/escalas', '/trocas', '/disponibilidade', '/perfil', '/membros', '/departamentos',
-      '/programas', '/slots-abertos', '/aprovacoes', '/historico', '/canais', '/configuracoes', '/igrejas', '/auditoria',
+      '/programas', '/escalas?aba=vagas', '/aprovacoes', '/historico', '/canais', '/configuracoes', '/igrejas', '/auditoria',
     ];
     for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 700 });

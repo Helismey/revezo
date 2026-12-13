@@ -216,7 +216,7 @@ export default async function EscalasPage({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="page-title">Montar escalas</h1>
+          <h1 className="page-title">Montagem de Escalas</h1>
           <p className="meta-text mt-1">
             Atribua os voluntários respeitando o limite de 2 por dia e sem conflitos de horário.
           </p>
