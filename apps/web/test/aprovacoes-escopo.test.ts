@@ -17,9 +17,10 @@ vi.mock('../src/lib/auth-service', () => ({
 vi.mock('../src/app/aprovacoes/AprovacoesClient', () => ({ AprovacoesClient: () => null }));
 vi.mock('@revezo/db', () => ({
   prisma: {
-    user: { findMany: vi.fn().mockResolvedValue([]) },
+    user: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
     department: { findMany: vi.fn().mockResolvedValue([]) },
-    assignment: { findMany: vi.fn().mockResolvedValue([]) },
+    assignment: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
+    swapRequest: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
   },
 }));
 
@@ -65,7 +66,7 @@ function entrar(perfil: string) {
 }
 
 async function whereDasEscalasPendentes() {
-  await AprovacoesPage();
+  await AprovacoesPage({ searchParams: Promise.resolve({ aba: 'escalas' }) });
   const call = vi.mocked(prisma.assignment.findMany).mock.calls[0][0] as any;
   return call.where;
 }
@@ -94,7 +95,7 @@ describe('/aprovacoes: escopo da consulta de escalas pendentes', () => {
 
   it('membro comum é redirecionado e nenhuma consulta é feita', async () => {
     entrar('membro');
-    await expect(AprovacoesPage()).rejects.toThrow('REDIRECT:/');
+    await expect(AprovacoesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT:/');
     expect(prisma.assignment.findMany).not.toHaveBeenCalled();
   });
 });
