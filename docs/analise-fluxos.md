@@ -259,3 +259,13 @@ Em todas as etapas: redirects de página (`redirect()`), não só de menu; teste
 - Itens de menu: 16 → 13 (saem `slots-abertos`, `trocas`, `disponibilidade`).
 - Rotas antigas com redirect: `/slots-abertos`, `/trocas`, `/disponibilidade` (e `/trocas?aba=aprovacoes`).
 - Rotas de API alteradas: 0. Schema/migrations: 0.
+
+## 10. Decisões registradas pelo responsável (pós-aprovação)
+
+- Aprovações: manter abas (aba inicial é a primeira com pendência).
+- Navegação da liderança: barra inferior com Início, Montar escalas, Aprovações e Minha escala (opção A).
+- Segregação de função: apenas sinalizar autoria própria na interface; bloquear no backend fica fora desta fase.
+- Notificações ausentes: entram na iniciativa (concluído).
+- Remoção de gestor do departamento: **somente Pastor ou Ancião** (e Admin, por hierarquia). Um gestor não remove outro gestor. Correção no backend e na interface.
+- Rejeição de escala **preliminar** não notifica ninguém; só a escala **definitiva** gera aviso. O comportamento atual está correto.
+- Mudança de status para ACTIVE em `/membros`: sem ação. Somente usuários ativos entram em aprovações e escalas (a confirmar na verificação final que o backend barra usuário não ativo em ambos).
