@@ -151,6 +151,9 @@ Ressalvas obrigatórias (verificador):
 - Redirect de página `/slots-abertos` → `/escalas?aba=vagas`. Atualizar: `cron/reminders/route.ts:120`, `swap-and-sub-notifications.ts:216,272`, `app/page.tsx:364`, `revalidatePath('/slots-abertos')` (`page.tsx:213`, `minha-escala/page.tsx:102`), `menu.ts:116-125`, texto de `open-slot-alert.ts:11`. Links já enviados em notificações continuam funcionando pelo redirect.
 - Declarar como mudança de comportamento: o Mural A4 deixa de ser alcançável por voluntário.
 - Risco: **baixo**.
+- **Status: implementada.** `/escalas` tem as abas Montagem e Vagas abertas (`?aba=vagas`); `/slots-abertos` é redirect de servidor com a query preservada; `?programa=ID` pré-seleciona o programa (ID fora do escopo é ignorado) e o padrão é o próximo programa futuro; `/programas` ganhou "Montar escala".
+- **Mudança de comportamento registrada:** o Mural A4 (botão em `/escalas`) deixa de ser alcançável por voluntário, efeito do guard de página da S1 (`can('assignment:create')`). Quem precisa do mural precisa ser gestor, ancião, pastor ou admin.
+- Pendências: a abertura em Vagas sempre que há vaga aberta piorou "Gerar escala automática" em 1 clique e 1 navegação (ver `docs/cliques.md`); a API de programas recorrentes não devolve os IDs criados, então o atalho pós-criação leva a `/escalas` (próximo programa futuro) e não a um programa específico.
 
 **U2: aprovação de trocas passa para `/aprovacoes` (3 abas).** Mesmo público decide as três filas; auditoria e ação de cada aba permanecem separadas. ~8 campos, 3 abas (no limite).
 Ressalvas obrigatórias:

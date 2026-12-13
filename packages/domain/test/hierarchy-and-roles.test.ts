@@ -354,6 +354,8 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       expect(paths).toContain('/departamentos');
       expect(paths).toContain('/membros');
       expect(paths).toContain('/aprovacoes');
+      expect(paths).not.toContain('/slots-abertos'); // U1: virou a aba "Vagas abertas" de /escalas
+      expect(paths).toContain('/escalas');
     });
 
     it('VOLUNTÁRIO COMUM visualiza áreas pessoais e agenda de cultos, mas NÃO áreas restritas de gestão', () => {

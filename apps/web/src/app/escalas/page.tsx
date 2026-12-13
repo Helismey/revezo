@@ -1,11 +1,24 @@
 import React from 'react';
-import { prisma } from '@revezo/db';
+import { getOpenSlotsWithSuggestions, prisma } from '@revezo/db';
 import { can, detectVolunteerOverload } from '@revezo/domain';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { redirect } from 'next/navigation';
-import { EscalasClient, SerializedProgram, AvailableVolunteer } from './EscalasClient';
+import type { SerializedProgram, AvailableVolunteer } from './EscalasClient';
+import { EscalasTabs } from './EscalasTabs';
+import {
+  abaInicial,
+  contarVagasAbertas,
+  firstParam,
+  parseAba,
+  programaPadrao,
+  type QueryRecord,
+} from '@/lib/escalas-url';
 
-export default async function EscalasPage() {
+export default async function EscalasPage({
+  searchParams,
+}: {
+  searchParams?: Promise<QueryRecord>;
+} = {}) {
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -27,22 +40,25 @@ export default async function EscalasPage() {
     redirect('/');
   }
 
+  // Departamentos em que o usuário realmente pode escalar (permissão por departamento, igreja ativa).
   const managedDeptIds = (userContext?.departmentMemberships ?? [])
     .filter((m) => m.role === 'MANAGER')
-    .map((m) => m.departmentId);
+    .map((m) => m.departmentId)
+    .filter((departmentId) =>
+      can(userContext, 'assignment:create', { departmentId, churchId: activeChurchId }),
+    );
 
-  // Guard de página no servidor (mesmo modelo de /slots-abertos). Gestor não tem a permissão em
-  // nível global: ela vale por departamento, dentro da igreja ativa.
+  // Guard de página no servidor, antes de qualquer dado. Vale para as duas abas (Montagem e Vagas
+  // abertas). Gestor não tem a permissão em nível global: ela vale por departamento.
   const allowed = canViewAllInChurch
     ? can(userContext, 'assignment:create', { churchId: activeChurchId })
-    : managedDeptIds.some((departmentId) =>
-        can(userContext, 'assignment:create', { departmentId, churchId: activeChurchId }),
-      );
+    : managedDeptIds.length > 0;
   if (!allowed) {
     redirect('/');
   }
 
-  // Gestor só enxerga os departamentos que gerencia (nunca lista vazia: o guard acima garante ao menos um).
+  // Gestor só enxerga os departamentos que gerencia. Nunca é lista vazia: o guard acima garante ao
+  // menos um (`getOpenSlotsWithSuggestions` trata lista vazia como "sem filtro", então isto importa).
   const scopedDeptIds = canViewAllInChurch ? undefined : managedDeptIds;
   const deptFilter = scopedDeptIds ? { departmentId: { in: scopedDeptIds } } : undefined;
 
@@ -175,6 +191,27 @@ export default async function EscalasPage() {
     };
   });
 
+  // Programa inicial: o `?programa=` válido (só vale se estiver no escopo já carregado; ID inválido é
+  // ignorado) ou o próximo programa futuro.
+  const query = searchParams ? await searchParams : {};
+  const requestedProgramId = firstParam(query.programa);
+  const initialProgramId = programaPadrao(serializedPrograms, requestedProgramId);
+  const programaSelecionado = Boolean(requestedProgramId) && requestedProgramId === initialProgramId;
+
+  // Aba inicial: a explícita vence; sem nada selecionado, a que tem pendência (vagas abertas).
+  const vagasAbertasCount = contarVagasAbertas(serializedPrograms);
+  const aba = abaInicial({
+    aba: parseAba(query.aba),
+    programaSelecionado,
+    vagasAbertas: vagasAbertasCount,
+  });
+
+  // As sugestões (consulta pesada) só são calculadas com a aba Vagas ativa, no mesmo escopo da página.
+  const openSlots =
+    aba === 'vagas' && serializedPrograms.length > 0
+      ? await getOpenSlotsWithSuggestions(scopedDeptIds, activeChurchId)
+      : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -193,12 +230,15 @@ export default async function EscalasPage() {
           </p>
         </div>
       ) : (
-        <EscalasClient
+        <EscalasTabs
+          aba={aba}
           programs={serializedPrograms}
           volunteers={serializedVolunteers}
-          isManagerOrAdmin
+          openSlots={openSlots}
+          vagasAbertasCount={vagasAbertasCount}
           canManageAll={canViewAllInChurch}
           managedDepartmentIds={managedDeptIds}
+          initialProgramId={initialProgramId || undefined}
         />
       )}
     </div>

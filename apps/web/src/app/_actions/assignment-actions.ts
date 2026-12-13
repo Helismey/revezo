@@ -16,7 +16,7 @@ import {
  *   exceção não tratada na tela. A tela é revalidada de qualquer forma para refletir o estado real.
  */
 
-const PATHS_TO_REVALIDATE = ['/', '/minha-escala', '/escalas', '/slots-abertos'] as const;
+const PATHS_TO_REVALIDATE = ['/', '/minha-escala', '/escalas'] as const;
 
 export type AssignmentActionResult = { ok: true } | { ok: false; error: string };
 

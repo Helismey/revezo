@@ -273,7 +273,7 @@ export default async function DashboardPage() {
           <h2 className="section-title mb-4">Painel de Gestão</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Link
-              href="/slots-abertos"
+              href="/escalas?aba=vagas"
               className={`card card-hover block p-5 ${openSlotsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
               <div className="flex items-center justify-between gap-2">

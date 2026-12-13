@@ -215,7 +215,7 @@ export async function notifyManagerOpenSlot(params: {
     if (managers.length === 0) return;
 
     const baseUrl = getBaseUrl();
-    const openSlotsUrl = `${baseUrl}/slots-abertos`;
+    const openSlotsUrl = `${baseUrl}/escalas?aba=vagas`;
     const { dateStr, timeStr } = formatScheduleDateTimePtBr(
       assignment.slot.startsAt,
       assignment.slot.endsAt

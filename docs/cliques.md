@@ -26,8 +26,8 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 
 | Perfil | Fluxo | Caminho atual (passo a passo, a partir de) | Medido (cliques / nav) | Alvo (cliques / nav) | Caminho alvo | Meta | Resultado final |
 |---|---|---|---|---|---|---|---|
-| Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | não atingida | 5 / 1 (Montar escalas na barra: -1; falta o botão no programa; etapa de escalas) |
-| Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas, Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
+| Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | atingida | **4 / 1** (U1: botão "Montar escala" no programa; o programa já vem selecionado) |
+| Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas (agora leva a `/escalas?aba=vagas`), Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | **2 / 1** (mantido após U1: a aba Vagas abre direto e "Escalar agora" segue em 1 clique) |
 | Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | card Trocas Pendentes da tela inicial (abre `/aprovacoes?aba=trocas`), Aprovar Troca | atingida | 2 / 1 (card Trocas Pendentes, Aprovar Troca) |
 | Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | card Aprovações Pendentes da tela inicial (abre na aba Cadastros), Vincular & Aprovar (departamento já sugerido se o gestor tem um só), Confirmar | atingida | 3 / 1 (card Aprovações Pendentes, Vincular & Aprovar, Confirmar Aprovação) |
 | Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | card Aprovações Pendentes (abre na primeira aba com pendência), Aprovar | atingida | 2 / 1 (card Aprovações Pendentes, Aprovar; só havia escalas pendentes) |
@@ -35,11 +35,25 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
 | Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | 5 / 2 (sem mudança; etapa de trocas) |
 | Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
-| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | 4 / 1 (Montar escalas agora fica na barra: -1 clique; falta o programa padrão; etapa de escalas) |
+| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | **6 / 2, pior que antes** (ver "Resultado da U1") |
 | Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual (Minha escala na barra principal da liderança) | atingida | 1 / 1 |
-| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | 4 / 1 (idem Pastor) |
+| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | **6 / 2, pior que antes** (ver "Resultado da U1") |
 | Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
 | Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
+
+### Resultado da U1 (unificação de `/slots-abertos` em `/escalas`)
+
+Medido de novo com `e2e/cliques.spec.ts` num banco isolado, depois das mudanças:
+
+| Fluxo | Antes | Depois | Meta | Situação |
+|---|---|---|---|---|
+| Gestor: montar escala de programa recém-criado | 6 / 1 | **4 / 1** | 4 / 1 | atingida (`metaAtingida: true`) |
+| Gestor: preencher vaga a partir do aviso | 2 / 1 | **2 / 1** | 2 / 1 | atingida (mantida) |
+| Pastor: gerar escala automática | 5 / 1 | **6 / 2** | 3 / 1 | não atingida, piorou |
+| Ancião: gerar escala automática | 5 / 1 | **6 / 2** | 3 / 1 | não atingida, piorou |
+
+Por que "Gerar escala automática" piorou: pela regra da U1 (aba inicial = a que tem pendência), quem entra em `/escalas` pelo menu, sem programa escolhido, e há vagas abertas, cai na aba **Vagas abertas**. Quase sempre há vagas abertas (todo programa novo começa vazio), então o gestor que vem montar ou gerar escala precisa de 1 clique extra na aba Montagem, que também grava `?aba=montagem` na URL (conta como 2ª navegação). O select de programa continua necessário nas medições porque o programa do teste não é o próximo futuro do banco (o seed tem um programa mais cedo).
+**Pendente de decisão do responsável:** restringir a abertura em Vagas a quando há vaga urgente (por exemplo, nos próximos 7 dias ou com desmarcação registrada) devolveria a Montagem como padrão nos demais casos e recuperaria esse clique; a regra implementada é a pedida (qualquer vaga aberta futura).
 
 Observações das medições:
 - Em "Gerar escala automática" o programa fixture não é o primeiro da lista (o seed tem um programa mais cedo), por isso há o clique de seleção; se o padrão passar a ser o próximo programa futuro, a seleção some.

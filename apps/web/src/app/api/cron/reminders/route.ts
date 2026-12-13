@@ -117,7 +117,7 @@ async function processOpenSlotAlerts(baseUrl: string, now: Date) {
           startsAt: alert.slot.startsAt,
           endsAt: alert.slot.endsAt,
           missingCount: alert.missingCount,
-          openSlotsUrl: `${baseUrl}/slots-abertos`,
+          openSlotsUrl: `${baseUrl}/escalas?aba=vagas`,
         });
         const res = await notificationDispatcher.dispatch({
           recipient: {

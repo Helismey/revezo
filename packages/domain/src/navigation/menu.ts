@@ -105,17 +105,6 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     badge: 'pending-approvals',
   },
   {
-    id: 'slots-abertos',
-    label: 'Vagas abertas',
-    icon: 'Warning',
-    href: '/slots-abertos',
-    requires: 'assignment:create',
-    placement: 'more',
-    priority: 32,
-    group: 'gestao',
-    badge: 'open-slots',
-  },
-  {
     id: 'departamentos',
     label: 'Departamentos',
     icon: 'SquaresFour',

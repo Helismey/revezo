@@ -52,7 +52,7 @@ export const FLUXOS = {
     estimativaHoje: '~6',
     cliques: 4,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   gestorPreencherVaga: {
     perfil: 'Gestor',
@@ -247,13 +247,13 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/programas');
 
     await medirEVerificar(page, 'gestorMontarEscala', async () => {
-      await irParaMenu(page, /^(montar )?escalas/i);
-      await expect(page.locator('#program-select')).toBeVisible();
-      await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
+      // U1: o botão "Montar escala" do programa abre /escalas?programa=ID já no programa certo.
+      await page.locator(`a[href="/escalas?programa=${programa.id}"]`).click();
+      await expect(page.locator('#program-select')).toHaveValue(programa.id);
       await page.getByRole('button', { name: /escalar voluntário/i }).first().click();
       await escolherOpcao(page, page.locator('.panel-soft select').first(), { value: voluntario.id });
       await page.getByRole('button', { name: /confirmar escala/i }).click();
-      await expect(page.getByText('Voluntário escalado com sucesso.')).toBeVisible();
+      await expect(page.getByText(/escalado\(a\) em/i)).toBeVisible();
     });
   });
 
@@ -264,14 +264,14 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'gestorPreencherVaga', async () => {
-      // O aviso ao gestor leva a /slots-abertos; o cartão "Vagas Abertas" da tela inicial é o mesmo destino.
+      // U1: o aviso ao gestor e o cartão "Vagas Abertas" da tela inicial levam a /escalas?aba=vagas.
       await page.getByRole('link', { name: /vagas abertas/i }).first().click();
-      await expect(page).toHaveURL(/slots-abertos/);
+      await expect(page).toHaveURL(/\/escalas\?aba=vagas/);
       await page
         .getByRole('button', { name: /escalar agora/i })
         .first()
         .click();
-      await expect(page.getByText(/foi escalado\(a\) com sucesso/i)).toBeVisible();
+      await expect(page.getByText(/escalado\(a\) em/i)).toBeVisible();
     });
   });
 
@@ -391,8 +391,14 @@ test.describe('Cliques por fluxo (medição)', () => {
       await iniciarEm(page, '/');
 
       await medirEVerificar(page, idGerar, async () => {
-        await irParaMenu(page, /^(montar )?escalas/i);
-        await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
+        await irParaMenu(page, /^montar escalas/i);
+        // Sem nada selecionado e com vagas abertas, /escalas abre na aba Vagas: ir à Montagem custa 1 clique.
+        const montagem = page.getByRole('tab', { name: /^montagem/i });
+        await expect(montagem).toBeVisible();
+        if ((await montagem.getAttribute('aria-selected')) !== 'true') await montagem.click();
+        if ((await page.locator('#program-select').inputValue()) !== programa.id) {
+          await escolherOpcao(page, page.locator('#program-select'), { value: programa.id });
+        }
         await page.getByRole('button', { name: /gerar escala automática/i }).click();
         await page.getByRole('button', { name: /aplicar \d+ escala/i }).click();
         await expect(page.getByText(/escala\(s\) gerada\(s\)/i).first()).toBeVisible();

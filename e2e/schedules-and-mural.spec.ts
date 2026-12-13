@@ -14,7 +14,7 @@ test.describe('E2E: Visualização de Escalas e Mural de Impressão A4', () => {
   });
 
   test('Liderança acessa /escalas, inspeciona programas e abre modal de impressão de Mural A4', async ({ page }) => {
-    const response = await page.goto('/escalas');
+    const response = await page.goto('/escalas?aba=montagem');
     expect(response?.status()).toBe(200);
 
     // Valida título da página de escalas
@@ -67,7 +67,7 @@ test.describe('E2E: Visualização de Escalas e Mural de Impressão A4', () => {
   });
 
   test('Permite alternar entre visualização de lista e filtros de departamento no mural', async ({ page }) => {
-    await page.goto('/escalas');
+    await page.goto('/escalas?aba=montagem');
 
     const churchSelector = page.getByRole('combobox', { name: /selecionar congregação ativa/i });
     if (await churchSelector.isVisible()) {
