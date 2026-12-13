@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertBanner } from '@/components/AlertBanner';
+import { FieldError, ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { Warning, Lock, Check, CaretLeft } from '@/components/Icons';
 
 export function RedefinirSenhaClient() {
@@ -19,7 +20,7 @@ export function RedefinirSenhaClient() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const fb = useScopedFeedback();
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,16 +52,16 @@ export function RedefinirSenhaClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    fb.clearAll();
     setSuccess(null);
 
     if (password.length < 12) {
-      setError('A nova senha deve ter no mínimo 12 caracteres.');
+      fb.error(scopes.field('senha'), 'A nova senha deve ter no mínimo 12 caracteres.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('A confirmação de senha não confere com a nova senha digitada.');
+      fb.error(scopes.field('confirmar'), 'A confirmação de senha não confere com a nova senha digitada.');
       return;
     }
 
@@ -79,7 +80,7 @@ export function RedefinirSenhaClient() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setError(data.error || 'Não foi possível redefinir a senha.');
+        fb.error(scopes.page, data.error || 'Não foi possível redefinir a senha.');
         return;
       }
 
@@ -88,7 +89,7 @@ export function RedefinirSenhaClient() {
         router.push('/login');
       }, 2500);
     } catch {
-      setError('Erro de conexão ao redefinir sua senha. Tente novamente.');
+      fb.error(scopes.page, 'Erro de conexão ao redefinir sua senha. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -151,11 +152,7 @@ export function RedefinirSenhaClient() {
           </p>
         </div>
 
-        {error && (
-          <div className="mb-6">
-            <AlertBanner type="erro" message={error} />
-          </div>
-        )}
+        <ScopedFeedback feedback={fb} scope={scopes.page} className="mb-6" />
 
         {success && (
           <div className="mb-6">
@@ -176,7 +173,12 @@ export function RedefinirSenhaClient() {
                   required
                   autoComplete="new-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    fb.clear(scopes.field('senha'));
+                    fb.clear(scopes.page);
+                  }}
+                  {...fb.fieldProps('senha')}
                   className="input pr-16"
                   placeholder="••••••••••••"
                   disabled={loading}
@@ -198,6 +200,7 @@ export function RedefinirSenhaClient() {
                   <span>{password.length}/12 caracteres</span>
                 )}
               </div>
+              <FieldError feedback={fb} name="senha" />
             </div>
 
             <div>
@@ -210,11 +213,17 @@ export function RedefinirSenhaClient() {
                 required
                 autoComplete="new-password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  fb.clear(scopes.field('confirmar'));
+                  fb.clear(scopes.page);
+                }}
+                {...fb.fieldProps('confirmar')}
                 className="input"
                 placeholder="••••••••••••"
                 disabled={loading}
               />
+              <FieldError feedback={fb} name="confirmar" />
             </div>
 
             <button

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import {
   DownloadSimple,
   ChartBar,
@@ -105,6 +105,11 @@ interface HistoricoClientProps {
   initialDepartmentId: string;
 }
 
+// Cada aba tem o próprio escopo de erro: um erro de uma aba nunca aparece na outra.
+const REPORT_SCOPE = scopes.tab('participacao');
+const TIMELINE_SCOPE = scopes.tab('timeline');
+const EXPORT_SCOPE = scopes.item('exportar');
+
 export default function HistoricoClient({
   isAdmin,
   departments,
@@ -123,8 +128,7 @@ export default function HistoricoClient({
 
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const fb = useScopedFeedback();
 
   // Calcula datas a partir dos dias selecionados
   function calculatePeriod(days: number) {
@@ -138,7 +142,7 @@ export default function HistoricoClient({
 
   async function fetchReport(deptId: string, daysStr: '30' | '90' | '180' | '365') {
     setLoading(true);
-    setError(null);
+    fb.clear(REPORT_SCOPE);
     try {
       const { from, to } = calculatePeriod(parseInt(daysStr, 10));
       const params = new URLSearchParams({
@@ -152,10 +156,10 @@ export default function HistoricoClient({
       if (data.success) {
         setReport(data.data);
       } else {
-        setError(data.error || 'Erro ao carregar dados do relatório');
+        fb.error(REPORT_SCOPE, data.error || 'Erro ao carregar dados do relatório');
       }
     } catch {
-      setError('Erro de conexão ao buscar histórico');
+      fb.error(REPORT_SCOPE, 'Erro de conexão ao buscar histórico');
     } finally {
       setLoading(false);
     }
@@ -168,7 +172,7 @@ export default function HistoricoClient({
     page = 1
   ) {
     setLoading(true);
-    setError(null);
+    fb.clear(TIMELINE_SCOPE);
     try {
       const { from, to } = calculatePeriod(parseInt(daysStr, 10));
       const params = new URLSearchParams({
@@ -185,10 +189,10 @@ export default function HistoricoClient({
       if (data.success) {
         setHistory(data);
       } else {
-        setError(data.error || 'Erro ao carregar histórico de escalas');
+        fb.error(TIMELINE_SCOPE, data.error || 'Erro ao carregar histórico de escalas');
       }
     } catch {
-      setError('Erro de conexão ao buscar linha do tempo de escalas');
+      fb.error(TIMELINE_SCOPE, 'Erro de conexão ao buscar linha do tempo de escalas');
     } finally {
       setLoading(false);
     }
@@ -227,7 +231,7 @@ export default function HistoricoClient({
         ...(selectedDeptId ? { departmentId: selectedDeptId } : {}),
       });
       window.open(`/api/relatorios/participacao?${params.toString()}`, '_blank');
-      setExportNotice('Exportação da planilha de participação registrada na trilha de auditoria.');
+      fb.success(EXPORT_SCOPE, 'Exportação da planilha de participação registrada na trilha de auditoria.');
     } else {
       const params = new URLSearchParams({
         from,
@@ -237,9 +241,9 @@ export default function HistoricoClient({
         ...(historyEventType !== 'ALL' ? { eventType: historyEventType } : {}),
       });
       window.open(`/api/relatorios/historico-escalas?${params.toString()}`, '_blank');
-      setExportNotice('Exportação do histórico detalhado de escalas registrada na trilha de auditoria.');
+      fb.success(EXPORT_SCOPE, 'Exportação do histórico detalhado de escalas registrada na trilha de auditoria.');
     }
-    setTimeout(() => setExportNotice(null), 8000);
+    setTimeout(() => fb.clear(EXPORT_SCOPE), 8000);
   }
 
   // Filtragem de voluntários por busca textual
@@ -294,8 +298,11 @@ export default function HistoricoClient({
         </button>
       </div>
 
-      {exportNotice && <AlertBanner type="sucesso" message={exportNotice} />}
-      {error && <AlertBanner type="erro" message={error} />}
+      <ScopedFeedback feedback={fb} scope={EXPORT_SCOPE} />
+      <ScopedFeedback
+        feedback={fb}
+        scope={activeTab === 'participacao' ? REPORT_SCOPE : TIMELINE_SCOPE}
+      />
 
       {/* Navegação por Abas */}
       <ScrollTabs ariaLabel="Seções do histórico">
@@ -304,6 +311,7 @@ export default function HistoricoClient({
           role="tab"
           aria-selected={activeTab === 'participacao'}
           onClick={() => {
+            fb.clearAll();
             setActiveTab('participacao');
             fetchReport(selectedDeptId, periodDays);
           }}
@@ -317,6 +325,7 @@ export default function HistoricoClient({
           role="tab"
           aria-selected={activeTab === 'timeline'}
           onClick={() => {
+            fb.clearAll();
             setActiveTab('timeline');
             fetchHistory(selectedDeptId, periodDays, historyEventType, 1);
           }}
