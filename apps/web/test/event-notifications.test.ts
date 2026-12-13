@@ -216,6 +216,15 @@ describe('trocas (item 3)', () => {
     expect(send).toHaveBeenCalledTimes(MAX_OPEN_SWAP_RECIPIENTS);
   });
 
+  it('os links das notificações de troca ao voluntário apontam para a aba Trocas de Minha escala', async () => {
+    h.prisma.swapRequest.findUnique.mockResolvedValue(swapBase());
+    h.prisma.departmentMember.findMany.mockResolvedValue([member('c1')]);
+    await notifySwapOpenRequest({ swapRequestId: 'w9' });
+    const aoColega = JSON.stringify(send.mock.calls[0]);
+    expect(aoColega).toContain('/minha-escala?aba=trocas');
+    expect(aoColega).not.toMatch(/\/trocas(?!\w)/);
+  });
+
   it('aceite avisa solicitante e gestores; recusa avisa só o solicitante', async () => {
     const target = baseUser('t1');
     h.prisma.swapRequest.findUnique.mockResolvedValue(
@@ -227,6 +236,9 @@ describe('trocas (item 3)', () => {
     // O gestor recebe o link direto da aba Trocas da Central de Aprovações
     const aoGestor = send.mock.calls.find((c) => c[0].userId === 'g1');
     expect(JSON.stringify(aoGestor)).toContain('/aprovacoes?aba=trocas');
+    // O solicitante vai direto para "Minhas Solicitações" na aba Trocas de Minha escala
+    const aoSolicitante = send.mock.calls.find((c) => c[0].userId === 'r1');
+    expect(JSON.stringify(aoSolicitante)).toContain('/minha-escala?aba=trocas&sub=solicitadas');
 
     send.mockClear();
     h.prisma.swapRequest.findUnique.mockResolvedValue(

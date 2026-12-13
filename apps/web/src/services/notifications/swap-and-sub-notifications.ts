@@ -324,7 +324,7 @@ export async function notifySwapRequested(params: {
     }
 
     const baseUrl = getBaseUrl();
-    const swapsUrl = `${baseUrl}/trocas`;
+    const swapsUrl = `${baseUrl}/minha-escala?aba=trocas`;
 
     const message = renderSwapRequestNoticeMessage({
       targetVolunteerName: swap.targetUser.name,
