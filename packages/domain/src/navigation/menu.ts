@@ -36,19 +36,8 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     placement: 'primary',
     priority: 20,
     group: 'meu-espaco',
+    // Escalas não confirmadas + trocas recebidas aguardando resposta (a aba Trocas é de Minha escala).
     badge: 'unconfirmed',
-  },
-  {
-    id: 'trocas',
-    label: 'Trocas de escala',
-    icon: 'ArrowsLeftRight',
-    href: '/trocas',
-    requires: 'assignment:view:own',
-    // Transitório: continua na barra principal até a aba Trocas entrar em Minha escala/Aprovações
-    // (senão "Aprovar troca" passaria de 2 para 3 cliques por causa do "Mais").
-    placement: 'primary',
-    priority: 22,
-    group: 'meu-espaco',
   },
   {
     id: 'meu-perfil',
