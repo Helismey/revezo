@@ -178,15 +178,15 @@ describe('Navegação e Menus', () => {
       ['ancião', anciaoUser],
       ['pastor', pastorUser],
       ['admin', adminUser],
-    ] as Array<[string, UserContext]>)('%s: Minha escala fica entre os 4 primeiros (visível antes do Mais)', (_n, user) => {
+    ] as Array<[string, UserContext]>)('%s: Minha escala fica entre os 3 primeiros (visível antes do Mais, mesmo em 1024 px)', (_n, user) => {
       const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(user)).map((i) => i.id);
-      expect(ordenados.slice(0, 4)).toContain('minha-escala');
-      expect(ordenados.slice(0, 4)).toContain('inicio');
+      expect(ordenados.slice(0, 3)).toContain('minha-escala');
+      expect(ordenados.slice(0, 3)).toContain('inicio');
     });
 
-    it('liderança: Início, Minha escala, Montar escalas e Aprovações são os 4 primeiros', () => {
+    it('liderança: Início, Minha escala, Montar escalas e Aprovações estão entre os 5 primeiros (Trocas ainda é principal, transitório)', () => {
       const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(adminUser)).map((i) => i.id);
-      expect(ordenados.slice(0, 4)).toEqual(['inicio', 'minha-escala', 'escalas', 'aprovacoes']);
+      expect(ordenados.slice(0, 5)).toEqual(['inicio', 'minha-escala', 'trocas', 'escalas', 'aprovacoes']);
     });
 
     it('não perde nem duplica itens', () => {

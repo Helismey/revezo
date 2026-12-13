@@ -56,7 +56,9 @@ test.describe('Layout da navegação', () => {
   });
 
   test('/disponibilidade redireciona para a aba de Minha escala preservando a query', async ({ page }) => {
-    await page.goto('/disponibilidade?origem=perfil', { waitUntil: 'domcontentloaded' });
+    await page.goto('/disponibilidade?origem=perfil');
+    // Com loading.tsx o redirect chega por streaming: espera a URL final.
+    await page.waitForURL(/\/minha-escala/);
     const url = new URL(page.url());
     expect(url.pathname).toBe('/minha-escala');
     expect(url.searchParams.get('aba')).toBe('disponibilidade');

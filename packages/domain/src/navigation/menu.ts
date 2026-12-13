@@ -44,7 +44,9 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     icon: 'ArrowsLeftRight',
     href: '/trocas',
     requires: 'assignment:view:own',
-    placement: 'more',
+    // Transitório: continua na barra principal até a aba Trocas entrar em Minha escala/Aprovações
+    // (senão "Aprovar troca" passaria de 2 para 3 cliques por causa do "Mais").
+    placement: 'primary',
     priority: 22,
     group: 'meu-espaco',
   },
