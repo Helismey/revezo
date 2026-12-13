@@ -37,6 +37,7 @@ import {
   encryptEmergencyContact,
   encryptOptionalString,
   can,
+  canManageUserByHierarchy,
   type UserContext,
   MAX_IMPORT_ROWS,
 } from '@revezo/domain';
@@ -3936,6 +3937,12 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
       if (actorChurchId && targetUser.churchId && targetUser.churchId !== actorChurchId) {
         throw new Error('Acesso negado: voluntário pertence a outra congregação');
       }
+    }
+
+    // Hierarquia sobre o alvo (defesa em profundidade; a rota também valida): nível igual ou
+    // superior só é alterável por ADMIN_MASTER/Pastor conforme a Regra 11.
+    if (!canManageUserByHierarchy(actorRole, targetUser.globalRole, actorId === userId)) {
+      throw new Error('Acesso negado: você não pode alterar uma conta de nível igual ou superior ao seu');
     }
 
     // Validação de E-mail se alterado
