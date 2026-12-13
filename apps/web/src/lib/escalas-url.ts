@@ -1,0 +1,101 @@
+/**
+ * Rotas e parâmetros de /escalas (U1: "Montagem" + "Vagas abertas").
+ *
+ * Funções puras: sem I/O, sem permissão. A decisão de acesso fica no servidor da página.
+ */
+
+export type EscalasAba = 'montagem' | 'vagas';
+
+export const ESCALAS_ABA_VAGAS_URL = '/escalas?aba=vagas';
+
+type QueryValue = string | string[] | undefined;
+export type QueryRecord = Record<string, QueryValue>;
+
+/** Aceita só os valores conhecidos; qualquer outra coisa vira `undefined` (a aba padrão decide). */
+export function parseAba(value: QueryValue): EscalasAba | undefined {
+  const v = Array.isArray(value) ? value[0] : value;
+  if (v === 'vagas') return 'vagas';
+  if (v === 'montagem') return 'montagem';
+  return undefined;
+}
+
+/** Primeiro valor de um parâmetro de query não vazio. */
+export function firstParam(value: QueryValue): string | undefined {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v && v.trim() ? v.trim() : undefined;
+}
+
+/**
+ * Destino do redirect de `/slots-abertos`: sempre `/escalas?aba=vagas`, preservando os demais
+ * parâmetros da query (links antigos de notificações). O `aba` recebido é sobrescrito.
+ */
+export function buildEscalasVagasRedirect(query: QueryRecord = {}): string {
+  const params = new URLSearchParams();
+  params.set('aba', 'vagas');
+  for (const [key, raw] of Object.entries(query)) {
+    if (key === 'aba' || raw === undefined) continue;
+    for (const v of Array.isArray(raw) ? raw : [raw]) params.append(key, v);
+  }
+  return `/escalas?${params.toString()}`;
+}
+
+/** Link para montar a escala de um programa específico. */
+export function escalasDoProgramaUrl(programId: string): string {
+  return `/escalas?programa=${encodeURIComponent(programId)}`;
+}
+
+interface ProgramaComVagas {
+  slots: { startsAt: string; requiredCount: number; assignments: { status: string }[] }[];
+}
+
+/** Conta partes futuras com menos escalas ativas do que o necessário (sem consultar o banco). */
+export function contarVagasAbertas(programs: ProgramaComVagas[], agora: Date = new Date()): number {
+  let total = 0;
+  for (const p of programs) {
+    for (const s of p.slots) {
+      if (new Date(s.startsAt).getTime() < agora.getTime()) continue;
+      const ativas = s.assignments.filter((a) => a.status !== 'DECLINED' && a.status !== 'SUBSTITUTED').length;
+      if (ativas < s.requiredCount) total += 1;
+    }
+  }
+  return total;
+}
+
+/**
+ * Aba inicial: a explícita (`?aba=`) vence; com programa escolhido na URL fica a Montagem; sem
+ * nada selecionado, a que tem pendência (vagas abertas) é a primeira.
+ */
+export function abaInicial(opts: {
+  aba?: EscalasAba;
+  programaSelecionado: boolean;
+  vagasAbertas: number;
+}): EscalasAba {
+  if (opts.aba) return opts.aba;
+  if (opts.programaSelecionado) return 'montagem';
+  return opts.vagasAbertas > 0 ? 'vagas' : 'montagem';
+}
+
+/**
+ * Programa padrão: o `?programa=` válido (dentro do escopo carregado); senão o próximo programa
+ * futuro (a partir de hoje, fuso de São Paulo); senão o mais recente já realizado; senão vazio.
+ * `programs` deve vir ordenada por data crescente e já restrita ao escopo do usuário.
+ */
+export function programaPadrao(
+  programs: { id: string; date: string }[],
+  requestedId?: string,
+  agora: Date = new Date(),
+): string {
+  if (requestedId && programs.some((p) => p.id === requestedId)) return requestedId;
+  if (programs.length === 0) return '';
+  const hoje = inicioDoDiaSaoPaulo(agora);
+  const futuro = programs.find((p) => new Date(p.date).getTime() >= hoje);
+  if (futuro) return futuro.id;
+  return programs[programs.length - 1].id;
+}
+
+/** 00:00 em America/Sao_Paulo (UTC-3, sem horário de verão desde 2019), em ms epoch. */
+function inicioDoDiaSaoPaulo(d: Date): number {
+  const OFFSET_MS = 3 * 60 * 60 * 1000;
+  const local = new Date(d.getTime() - OFFSET_MS);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) + OFFSET_MS;
+}

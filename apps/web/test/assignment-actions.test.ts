@@ -87,7 +87,8 @@ describe('server actions de escala do voluntário (módulo único)', () => {
       expect.objectContaining({ substituteAssignmentId: 'novo', originalAssignmentId: 'a1', actorId: 'u-sessao' })
     );
     expect(notifyManagerOpenSlot).not.toHaveBeenCalled();
-    expect(revalidated()).toEqual(expect.arrayContaining(['/', '/minha-escala', '/escalas', '/slots-abertos']));
+    expect(revalidated()).toEqual(expect.arrayContaining(['/', '/minha-escala', '/escalas']));
+    expect(revalidated()).not.toContain('/slots-abertos');
   });
 
   it('desmarcar sem substituto: avisa o gestor da vaga aberta', async () => {
