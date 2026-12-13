@@ -39,7 +39,7 @@ describe('login', () => {
 describe('esqueci-senha', () => {
   it('erro de solicitação some ao editar o e-mail; sucesso não é confundido com erro', async () => {
     stubFetch([
-      { url: '/api/auth/forgot-password', json: (_b, c) => (c === 1 ? { error: 'Muitas tentativas.' } : { message: 'Enviado.' }), status: 429 },
+      { url: '/api/auth/forgot-password', json: (_b: unknown, c: number) => (c === 1 ? { error: 'Muitas tentativas.' } : { message: 'Enviado.' }), status: 429 },
     ]);
     render(<EsqueciSenhaPage />);
     fireEvent.change(screen.getByLabelText('E-mail cadastrado'), { target: { value: 'a@b.com' } });
@@ -141,7 +141,7 @@ describe('confirmar/[token]', () => {
 
   it('erro de confirmar fica junto dos botões; erro de desmarcar fica no formulário e some ao voltar', async () => {
     stubFetch([
-      { url: '/api/confirmar/tok', json: (b) => ({ success: false, error: (b as { action: string }).action === 'CONFIRM' ? 'Falha ao confirmar.' : 'Falha ao desmarcar.' }), status: 500 },
+      { url: '/api/confirmar/tok', json: (b: unknown) => ({ success: false, error: (b as { action: string }).action === 'CONFIRM' ? 'Falha ao confirmar.' : 'Falha ao desmarcar.' }), status: 500 },
     ]);
     render(<ConfirmarClient initialData={data} church={church} />);
     fireEvent.click(screen.getByRole('button', { name: /Confirmar presença/ }));
