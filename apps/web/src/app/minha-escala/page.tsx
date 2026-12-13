@@ -1,7 +1,8 @@
 import React from 'react';
 import { prisma } from '@revezo/db';
 import { detectVolunteerOverload } from '@revezo/domain';
-import { getSession } from '@/lib/auth-service';
+import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
+import { countReceivedSwaps } from '@/lib/trocas-recebidas';
 import { redirect } from 'next/navigation';
 
 import { CalendarSubscriptionButton } from '@/components/CalendarSubscriptionButton';
@@ -9,7 +10,9 @@ import { HandsPraying } from '@/components/Icons';
 import { confirmAssignmentWithResult, declineAssignmentWithResult } from '../_actions/assignment-actions';
 import { MinhaEscalaClient, VolunteerAssignmentItem } from './MinhaEscalaClient';
 import { MinhaEscalaAbas } from './MinhaEscalaAbas';
-import { resolveMinhaEscalaAba } from './abas';
+import { resolveEscalaSelecionada, resolveMinhaEscalaAba, resolveTrocasSub } from './abas';
+import TrocasClient from './TrocasClient';
+import { findMyFutureAssignments, loadTrocasTabData } from './trocas-dados';
 import { DisponibilidadeClient } from '../disponibilidade/DisponibilidadeClient';
 
 export default async function MinhaEscalaPage({
@@ -17,17 +20,28 @@ export default async function MinhaEscalaPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session) {
+  const [session, userContext, { activeChurch }] = await Promise.all([
+    getSession(),
+    getCurrentUserContext(),
+    getActiveChurchContext(),
+  ]);
+  if (!session || !userContext) {
     redirect('/login');
   }
 
-  const aba = resolveMinhaEscalaAba((await searchParams).aba);
+  const query = await searchParams;
+  const departmentIds = userContext.departmentMemberships.map((m) => m.departmentId);
 
-  // Pendência da aba "Escalas": escalas futuras ainda não confirmadas (contagem barata, sempre exibida).
-  const naoConfirmadas = await prisma.assignment.count({
-    where: { userId: session.userId, status: 'PENDING', slot: { startsAt: { gte: new Date() } } },
-  });
+  // Pendências de cada aba (contagens baratas, sempre exibidas): escalas futuras não confirmadas e
+  // trocas recebidas aguardando resposta. Definem também a aba inicial quando não há `?aba`.
+  const [naoConfirmadas, trocasRecebidas] = await Promise.all([
+    prisma.assignment.count({
+      where: { userId: session.userId, status: 'PENDING', slot: { startsAt: { gte: new Date() } } },
+    }),
+    countReceivedSwaps(session.userId, departmentIds),
+  ]);
+
+  const aba = resolveMinhaEscalaAba(query.aba, { naoConfirmadas, trocasRecebidas });
 
   const cabecalho = (
     <div className="space-y-6">
@@ -37,16 +51,49 @@ export default async function MinhaEscalaPage({
           <p className="meta-text mt-1">
             {aba === 'disponibilidade'
               ? 'Informe seus dias preferidos e registre períodos de ausência para auxiliar na montagem das escalas.'
-              : 'Confira seus compromissos no calendário, confirme sua presença ou avise sobre imprevistos.'}
+              : aba === 'trocas'
+                ? 'Peça troca de uma escala, responda pedidos de colegas e acompanhe suas solicitações.'
+                : 'Confira seus compromissos no calendário, confirme sua presença ou avise sobre imprevistos.'}
           </p>
         </div>
 
         {aba === 'escalas' && <CalendarSubscriptionButton />}
       </div>
 
-      <MinhaEscalaAbas ativa={aba} naoConfirmadas={naoConfirmadas} />
+      <MinhaEscalaAbas ativa={aba} naoConfirmadas={naoConfirmadas} trocasRecebidas={trocasRecebidas} />
     </div>
   );
+
+  // Os dados de trocas (colegas elegíveis e listas) só são carregados quando a aba está ativa.
+  if (aba === 'trocas') {
+    const myFutureAssignments = await findMyFutureAssignments(session.userId);
+    // `?escala=ID` só vale se for uma escala futura do próprio usuário; senão é ignorado.
+    const escalaSelecionada = resolveEscalaSelecionada(
+      query.escala,
+      myFutureAssignments.map((a) => a.id),
+    );
+    const dados = await loadTrocasTabData({
+      userId: session.userId,
+      departmentIds,
+      activeChurchId: activeChurch?.id,
+      myFutureAssignments,
+    });
+
+    return (
+      <div className="space-y-6">
+        {cabecalho}
+        <TrocasClient
+          key={escalaSelecionada ?? 'sem-escala'}
+          userId={session.userId}
+          initialTab={resolveTrocasSub(query.sub)}
+          initialAssignmentId={escalaSelecionada}
+          myFutureAssignments={dados.myFutureAssignments}
+          potentialTargets={dados.potentialTargets}
+          initialSwaps={dados.initialSwaps}
+        />
+      </div>
+    );
+  }
 
   // Os dados de disponibilidade só são carregados quando a aba está ativa.
   if (aba === 'disponibilidade') {

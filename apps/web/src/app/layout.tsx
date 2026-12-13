@@ -12,6 +12,7 @@ import { CapacitorInit } from '@/components/CapacitorInit';
 import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 import { ShieldCheck } from '@/components/Icons';
 import { redirect } from 'next/navigation';
+import { countReceivedSwaps } from '@/lib/trocas-recebidas';
 
 export const metadata: Metadata = {
   title: 'Revezo',
@@ -86,7 +87,9 @@ export default async function RootLayout({
               .filter((m) => m.role === 'MANAGER')
               .map((m) => m.departmentId);
 
-      const [pendingApprovals, futureSlots, unconfirmed] = await Promise.all([
+      const myDeptIds = userContext.departmentMemberships.map((m) => m.departmentId);
+
+      const [pendingApprovals, futureSlots, unconfirmed, receivedSwaps] = await Promise.all([
         // Cadastros + escalas preliminares + trocas, cada fila no escopo do perfil
         isManagerOrAdmin
           ? getApprovalCounts(userContext, currentChurch?.id).then((c) => c.total)
@@ -116,13 +119,15 @@ export default async function RootLayout({
             status: 'PENDING',
           },
         }),
+        // Trocas recebidas aguardando resposta: somam ao selo de "Minha escala" (aba Trocas)
+        countReceivedSwaps(session.userId, myDeptIds),
       ]);
 
       badgeCounts.pendingApprovals = pendingApprovals;
       badgeCounts.openSlots = futureSlots.filter(
         (s) => s._count.assignments < s.requiredCount
       ).length;
-      badgeCounts.unconfirmed = unconfirmed;
+      badgeCounts.unconfirmed = unconfirmed + receivedSwaps;
     } catch {
       // Ignora erro de consulta em caso de falha de conexão inicial
     }

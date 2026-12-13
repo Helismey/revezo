@@ -62,8 +62,13 @@ export type TrocasTab = 'recebidas' | 'solicitadas';
 
 interface TrocasClientProps {
   userId: string;
-  /** Aba inicial (`?aba=`). Padrão: Recebidas. */
+  /** Sub-aba inicial (`?sub=`). Padrão: Recebidas. */
   initialTab?: TrocasTab;
+  /**
+   * Escala já validada no servidor (`?escala=ID`, do próprio usuário e futura): abre o pedido de
+   * troca com ela selecionada. O backend continua validando o dono em `/api/trocas/solicitar`.
+   */
+  initialAssignmentId?: string | null;
   myFutureAssignments: MyAssignment[];
   potentialTargets: PotentialTarget[];
   initialSwaps?: {
@@ -75,6 +80,7 @@ interface TrocasClientProps {
 export default function TrocasClient({
   userId: _userId,
   initialTab = 'recebidas',
+  initialAssignmentId = null,
   myFutureAssignments,
   potentialTargets,
   initialSwaps,
@@ -88,8 +94,10 @@ export default function TrocasClient({
   const [recebidas, setRecebidas] = useState<SwapItem[]>(initialSwaps?.recebidas || []);
 
   // Modal de novo pedido de troca
-  const [showModal, setShowModal] = useState(false);
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState(myFutureAssignments[0]?.id || '');
+  const [showModal, setShowModal] = useState(initialAssignmentId !== null);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState(
+    initialAssignmentId ?? myFutureAssignments[0]?.id ?? '',
+  );
   const [selectedTargetUserId, setSelectedTargetUserId] = useState('');
   const [swapReason, setSwapReason] = useState('');
 
@@ -266,17 +274,15 @@ export default function TrocasClient({
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
+      {/* Descrição e ação principal (o título da página é "Minha Escala") */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="page-title">Trocas de Escala</h1>
-          <p className="meta-text mt-1">
-            Proponha trocas de dias com colegas de ministério com aprovação do gestor.
-          </p>
-        </div>
+        <p className="meta-text">
+          Proponha trocas de dias com colegas de ministério com aprovação do gestor.
+        </p>
 
         {myFutureAssignments.length > 0 && (
           <button
+            type="button"
             onClick={() => setShowModal(true)}
             className="btn btn-primary btn-sm self-start sm:self-auto"
           >
@@ -288,7 +294,7 @@ export default function TrocasClient({
       <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       {/* Abas */}
-      <ScrollTabs ariaLabel="Seções de trocas">
+      <ScrollTabs ariaLabel="Trocas de escala">
         <button
           type="button"
           onClick={() => setActiveTab('recebidas')}

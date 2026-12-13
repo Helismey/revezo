@@ -17,7 +17,6 @@ vi.mock('../src/lib/auth-service', () => ({
   getActiveChurchContext: vi.fn(),
 }));
 vi.mock('../src/app/aprovacoes/AprovacoesClient', () => ({ AprovacoesClient: () => null }));
-vi.mock('../src/app/trocas/TrocasClient', () => ({ default: () => null }));
 vi.mock('@revezo/db', () => ({
   prisma: {
     user: { findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) },
@@ -32,7 +31,6 @@ import * as authService from '../src/lib/auth-service';
 import { AprovacoesClient } from '../src/app/aprovacoes/AprovacoesClient';
 import AprovacoesPage from '../src/app/aprovacoes/page';
 import TrocasPage from '../src/app/trocas/page';
-import TrocasClient from '../src/app/trocas/TrocasClient';
 import { GET as listarTrocas } from '../src/app/api/trocas/route';
 
 const IGREJA = 'igreja-1';
@@ -184,7 +182,7 @@ describe('/aprovacoes: abas visíveis por perfil (URL direta)', () => {
   });
 });
 
-describe('/trocas: a aprovação saiu da tela do voluntário', () => {
+describe('/trocas?aba=aprovacoes: a aprovação saiu da tela do voluntário (redirect permanente)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     entrar('gestor');
@@ -201,34 +199,6 @@ describe('/trocas: a aprovação saiu da tela do voluntário', () => {
     await expect(TrocasPage({ searchParams: Promise.resolve({ aba: 'aprovacoes' }) })).rejects.toThrow(
       'REDIRECT:/aprovacoes?aba=trocas',
     );
-  });
-});
-
-describe('/trocas puro continua abrindo Recebidas', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    const db = prisma as any;
-    db.assignment.findMany.mockResolvedValue([]);
-    db.swapRequest.findMany.mockResolvedValue([]);
-    db.user.findMany.mockResolvedValue([]);
-  });
-
-  it('sem ?aba: Recebidas, sem consultar trocas para aprovação', async () => {
-    entrar('gestor');
-    const tree = await TrocasPage({ searchParams: Promise.resolve({}) });
-    const props = propsDoCliente(tree, TrocasClient);
-    expect(props.initialTab).toBe('recebidas');
-    expect(props.isManager).toBeUndefined();
-    expect(props.initialSwaps.paraAprovacao).toBeUndefined();
-    // Nenhuma das consultas é de PENDING_MANAGER
-    const consultas = vi.mocked(prisma.swapRequest.findMany).mock.calls.map((c) => JSON.stringify((c[0] as any).where));
-    expect(consultas.some((w) => w.includes('PENDING_MANAGER'))).toBe(false);
-  });
-
-  it('?aba=solicitadas abre Minhas Solicitações', async () => {
-    entrar('voluntario');
-    const tree = await TrocasPage({ searchParams: Promise.resolve({ aba: 'solicitadas' }) });
-    expect(propsDoCliente(tree, TrocasClient).initialTab).toBe('solicitadas');
   });
 });
 

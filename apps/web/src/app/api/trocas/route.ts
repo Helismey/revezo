@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { getPendingSwapsForApprover } from '@/lib/approvals';
+import { buildReceivedSwapWhere } from '@/lib/trocas-recebidas';
 
 export async function GET() {
   try {
@@ -46,21 +47,7 @@ export async function GET() {
         orderBy: { createdAt: 'desc' },
       }),
       prisma.swapRequest.findMany({
-        where: {
-          status: 'PENDING_TARGET',
-          requesterId: { not: userId },
-          OR: [
-            { targetUserId: userId },
-            {
-              targetUserId: null,
-              assignment: {
-                slot: {
-                  departmentId: { in: myDeptIds },
-                },
-              },
-            },
-          ],
-        },
+        where: buildReceivedSwapWhere(userId, myDeptIds),
         include: {
           requester: {
             select: { id: true, name: true, photoUrl: true },

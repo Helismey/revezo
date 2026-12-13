@@ -17,7 +17,7 @@ import {
   type PendingSwapApproval,
   type PendingUser,
 } from '@/app/aprovacoes/AprovacoesClient';
-import TrocasClient from '@/app/trocas/TrocasClient';
+import TrocasClient from '@/app/minha-escala/TrocasClient';
 
 beforeEach(() => {
   stubBrowserApis();

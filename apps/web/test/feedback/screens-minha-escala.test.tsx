@@ -115,20 +115,40 @@ describe('minha-escala (feedback por escopo)', () => {
 });
 
 describe('abas de minha-escala', () => {
-  it('só renderiza as abas existentes e marca a ativa', () => {
-    render(<MinhaEscalaAbas ativa="disponibilidade" naoConfirmadas={0} />);
+  it('renderiza Escalas, Trocas e Disponibilidade e marca a ativa', () => {
+    render(<MinhaEscalaAbas ativa="disponibilidade" naoConfirmadas={0} trocasRecebidas={0} />);
     const abas = screen.getAllByRole('tab');
-    expect(abas.map((a) => a.textContent)).toEqual(['Escalas', 'Disponibilidade']);
+    expect(abas.map((a) => a.textContent)).toEqual(['Escalas', 'Trocas', 'Disponibilidade']);
     expect(screen.getByRole('tab', { name: 'Disponibilidade' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tab', { name: 'Escalas' }).getAttribute('aria-selected')).toBe('false');
     expect(screen.getByRole('tab', { name: 'Disponibilidade' }).getAttribute('href')).toBe(
       '/minha-escala?aba=disponibilidade',
     );
-    expect(screen.queryByRole('tab', { name: /Trocas/ })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Trocas' }).getAttribute('href')).toBe('/minha-escala?aba=trocas');
   });
 
   it('mostra a pendência (escalas não confirmadas) na aba Escalas', () => {
-    render(<MinhaEscalaAbas ativa="escalas" naoConfirmadas={3} />);
+    render(<MinhaEscalaAbas ativa="escalas" naoConfirmadas={3} trocasRecebidas={0} />);
     expect(within(screen.getByRole('tab', { name: /Escalas/ })).getByText('3')).toBeTruthy();
+  });
+
+  it('mostra a pendência (trocas recebidas) na aba Trocas', () => {
+    render(<MinhaEscalaAbas ativa="escalas" naoConfirmadas={0} trocasRecebidas={2} />);
+    expect(within(screen.getByRole('tab', { name: /Trocas/ })).getByText('2')).toBeTruthy();
+  });
+});
+
+describe('Pedir troca (aba Escalas)', () => {
+  it('leva à aba Trocas com a escala escolhida em ?escala=ID', () => {
+    render(
+      <MinhaEscalaClient
+        assignments={[item('a-1', 'CONFIRMED', 'Culto A', 72)]}
+        confirmAction={vi.fn(async () => ({ ok: true as const }))}
+        declineAction={vi.fn(async () => ({ ok: true as const }))}
+      />,
+    );
+    expect(screen.getByRole('link', { name: /Pedir Troca/ }).getAttribute('href')).toBe(
+      '/minha-escala?aba=trocas&escala=a-1',
+    );
   });
 });
