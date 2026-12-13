@@ -13,8 +13,10 @@ import {
 import { runAfterResponse } from '@/services/notifications/event-notifications';
 import { notifyDepartmentUnlinkOutcome } from '@/services/notifications/unlink-notifications';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
-import { can, canChangeDepartmentRole } from '@revezo/domain';
+import { can, canChangeDepartmentRole, canRemoveDepartmentMember } from '@revezo/domain';
 
+const MSG_REMOVER_GESTOR =
+  'Somente Ancião, Pastor ou Administrador podem remover um gestor de departamento';
 const MSG_NOMEAR_GESTOR =
   'Somente Ancião, Pastor ou Administrador podem nomear, alterar ou rebaixar gestores de departamento';
 
@@ -224,12 +226,30 @@ export async function DELETE(request: Request) {
       );
     }
 
+    // Remover um gestor (inclusive a si mesmo) exige manager:assign: só Pastor, Ancião ou Admin.
+    const targetMembership = await prisma.departmentMember.findUnique({
+      where: {
+        userId_departmentId: { userId: parsed.data.userId, departmentId: parsed.data.departmentId },
+      },
+      select: { role: true },
+    });
+    if (
+      !canRemoveDepartmentMember(userContext, {
+        departmentId: parsed.data.departmentId,
+        churchId: dept.churchId || undefined,
+        currentRole: targetMembership?.role ?? null,
+      })
+    ) {
+      return NextResponse.json({ success: false, error: MSG_REMOVER_GESTOR }, { status: 403 });
+    }
+
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     const result = await removeDepartmentMemberWithAudit({
       departmentId: parsed.data.departmentId,
       userId: parsed.data.userId,
       actorId: session.userId,
+      actorRole: userContext.globalRole,
       ip: clientIp,
     });
 

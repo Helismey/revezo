@@ -1735,7 +1735,11 @@ export function MembrosClient({
                               </div>
                             </div>
 
-                            {canManageThisDept ? (
+                            {canManageThisDept && membership.role === 'MANAGER' && !(isAdmin || isPastor || isElder) ? (
+                              <span className="italic self-start sm:self-center meta-text">
+                                Somente Ancião ou Pastor podem remover um gestor
+                              </span>
+                            ) : canManageThisDept ? (
                               <button
                                 type="button"
                                 disabled={loading}

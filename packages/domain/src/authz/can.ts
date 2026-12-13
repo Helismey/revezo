@@ -80,6 +80,20 @@ export function canChangeDepartmentRole(
   return can(user, 'manager:assign', { departmentId, churchId });
 }
 
+/**
+ * Remover um vínculo cujo papel atual é MANAGER (inclusive a si mesmo) exige `manager:assign`
+ * (Pastor ou Ancião; ADMIN_MASTER por hierarquia), além de `department:member:remove`.
+ */
+export function canRemoveDepartmentMember(
+  user: UserContext | null | undefined,
+  params: { departmentId?: string; churchId?: string; currentRole?: DepartmentRole | null }
+): boolean {
+  const { departmentId, churchId, currentRole } = params;
+  if (!can(user, 'department:member:remove', { departmentId, churchId })) return false;
+  if (currentRole !== 'MANAGER') return true;
+  return can(user, 'manager:assign', { departmentId, churchId });
+}
+
 export type Action =
   // Sessão & Perfil
   | 'profile:view:own'

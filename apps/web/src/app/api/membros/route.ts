@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { adminCreateMemberSchema, adminUpdateMemberSchema } from '@revezo/contracts';
 import { createMemberWithAudit, adminUpdateMemberWithAudit, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import { can, canChangeDepartmentRole, canManageUserByHierarchy } from '@revezo/domain';
+import { can, canChangeDepartmentRole, canManageUserByHierarchy, canRemoveDepartmentMember } from '@revezo/domain';
 import { runAfterResponse, notifyMemberInvite } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
@@ -165,12 +165,29 @@ export async function PUT(request: Request) {
           );
         }
 
-        const action =
-          update.action === 'ADD'
-            ? 'department:member:add'
-            : update.action === 'REMOVE'
-              ? 'department:member:remove'
-              : 'department:member:update';
+        if (update.action === 'REMOVE') {
+          const removedRole = targetUser.memberships.find((m) => m.departmentId === dept.id)?.role ?? null;
+          if (
+            !canRemoveDepartmentMember(userContext, {
+              departmentId: dept.id,
+              churchId: dept.churchId || undefined,
+              currentRole: removedRole,
+            })
+          ) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: removedRole === 'MANAGER'
+                  ? 'Somente Ancião, Pastor ou Administrador podem remover um gestor de departamento'
+                  : 'Você não tem permissão para gerenciar a equipe de um dos departamentos informados',
+              },
+              { status: 403 }
+            );
+          }
+          continue;
+        }
+
+        const action = update.action === 'ADD' ? 'department:member:add' : 'department:member:update';
         if (!can(userContext, action, { departmentId: dept.id, churchId: dept.churchId || undefined })) {
           return NextResponse.json(
             { success: false, error: 'Você não tem permissão para gerenciar a equipe de um dos departamentos informados' },
@@ -178,7 +195,7 @@ export async function PUT(request: Request) {
           );
         }
 
-        if (update.action !== 'REMOVE') {
+        {
           const currentRole = targetUser.memberships.find((m) => m.departmentId === dept.id)?.role ?? null;
           // Vínculo novo sem papel informado nasce como MEMBER; vínculo existente sem papel não muda.
           const newRole = update.role ?? (currentRole === null && update.action === 'ADD' ? 'MEMBER' : undefined);

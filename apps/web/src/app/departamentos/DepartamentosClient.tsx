@@ -443,8 +443,13 @@ export function DepartamentosClient({
                                     userName: member.userName,
                                   })
                                 }
-                                className="btn btn-ghost btn-sm text-ink-muted"
-                                title="Desvincular do departamento"
+                                disabled={member.role === 'MANAGER' && !isAdmin}
+                                className="btn btn-ghost btn-sm text-ink-muted disabled:cursor-not-allowed disabled:opacity-50"
+                                title={
+                                  member.role === 'MANAGER' && !isAdmin
+                                    ? 'Somente Ancião ou Pastor podem remover um gestor'
+                                    : 'Desvincular do departamento'
+                                }
                               >
                                 Remover
                               </button>

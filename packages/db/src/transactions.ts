@@ -1724,14 +1724,22 @@ export interface RemoveDepartmentMemberParams {
   departmentId: string;
   userId: string;
   actorId?: string;
+  /** Papel global do ator; quando informado, só PASTOR/ELDER/ADMIN_MASTER removem um gestor. */
+  actorRole?: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
   ip?: string;
 }
 
 export async function removeDepartmentMemberInternal(
   tx: Prisma.TransactionClient,
-  params: { departmentId: string; userId: string; actorId?: string; ip?: string }
+  params: {
+    departmentId: string;
+    userId: string;
+    actorId?: string;
+    actorRole?: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
+    ip?: string;
+  }
 ) {
-  const { departmentId, userId, actorId, ip } = params;
+  const { departmentId, userId, actorId, actorRole, ip } = params;
 
   const member = await tx.departmentMember.findUnique({
     where: {
@@ -1745,6 +1753,11 @@ export async function removeDepartmentMemberInternal(
 
   if (!member) {
     return { success: false, reprocessedCount: 0, substitutedCount: 0, openedSlotsCount: 0 };
+  }
+
+  // Defesa em profundidade: remover um gestor exige nível Ancião ou superior (as rotas já checam manager:assign).
+  if (member.role === 'MANAGER' && actorRole === 'USER') {
+    throw new Error('Operação negada: somente Ancião, Pastor ou Administrador podem remover um gestor de departamento.');
   }
 
   // 1. Remove funções associadas
@@ -4108,6 +4121,7 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
             departmentId: update.departmentId,
             userId,
             actorId,
+            actorRole,
             ip,
           });
           reprocessedAssignmentsCount += removalResult.reprocessedCount;
