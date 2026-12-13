@@ -12,7 +12,7 @@ import {
   ArrowsClockwise,
   Info,
 } from '@/components/Icons';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { Modal } from '@/components/Modal';
 
 export interface AuditItem {
@@ -42,6 +42,8 @@ export interface AuditoriaClientProps {
   };
 }
 
+const EXPORT_SCOPE = scopes.item('exportar');
+
 export default function AuditoriaClient({
   initialItems,
   initialPagination,
@@ -49,8 +51,7 @@ export default function AuditoriaClient({
   const [items, setItems] = useState<AuditItem[]>(initialItems);
   const [pagination, setPagination] = useState(initialPagination);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const fb = useScopedFeedback();
 
   // Filtros
   const [searchUser, setSearchUser] = useState('');
@@ -96,7 +97,7 @@ export default function AuditoriaClient({
 
   async function fetchLogs(page = 1) {
     setLoading(true);
-    setError(null);
+    fb.clear(scopes.page);
     try {
       const { from, to } = calculateDates(periodOption);
       const actionPrefix = getActionPrefix(actionCategory);
@@ -117,10 +118,10 @@ export default function AuditoriaClient({
         setItems(data.items);
         setPagination(data.pagination);
       } else {
-        setError(data.error || 'Falha ao buscar logs de auditoria');
+        fb.error(scopes.page, data.error || 'Falha ao buscar logs de auditoria');
       }
     } catch {
-      setError('Erro de conexão ao consultar trilha de auditoria');
+      fb.error(scopes.page, 'Erro de conexão ao consultar trilha de auditoria');
     } finally {
       setLoading(false);
     }
@@ -145,10 +146,11 @@ export default function AuditoriaClient({
     });
 
     window.open(`/api/auditoria?${params.toString()}`, '_blank');
-    setExportNotice(
-      'Exportação de dados iniciada. Esta ação foi registrada permanentemente na trilha de auditoria (Regra 19).'
+    fb.success(
+      EXPORT_SCOPE,
+      'Exportação de dados iniciada. Esta ação foi registrada permanentemente na trilha de auditoria (Regra 19).',
     );
-    setTimeout(() => setExportNotice(null), 8000);
+    setTimeout(() => fb.clear(EXPORT_SCOPE), 8000);
   }
 
   // Rótulo da ação: selo neutro, o texto da ação já identifica o evento
@@ -182,8 +184,8 @@ export default function AuditoriaClient({
         </button>
       </div>
 
-      {exportNotice && <AlertBanner type="sucesso" message={exportNotice} />}
-      {error && <AlertBanner type="erro" message={error} />}
+      <ScopedFeedback feedback={fb} scope={EXPORT_SCOPE} />
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       {/* Painel de filtros */}
       <form onSubmit={handleFilterSubmit} className="card space-y-4 p-4 sm:p-6">

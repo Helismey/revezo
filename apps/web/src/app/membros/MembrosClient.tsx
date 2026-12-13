@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
 import { useConfirm } from '@/components/Modal';
 import { maskPhoneNumber, maskEmail } from '@revezo/domain';
 import {
@@ -102,12 +102,17 @@ export function MembrosClient({
   // Modais
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const EDIT_SCOPE = scopes.modal('editar-voluntario');
+  const CREATE_SCOPE = scopes.modal('novo-voluntario');
+  const IMPORT_SCOPE = scopes.modal('importar');
   const [loading, setLoading] = useState(false);
 
   // Estados do Modal de Edição de Voluntário
   const [editingMember, setEditingMember] = useState<MemberListItem | null>(null);
   const [editTab, setEditTab] = useState<'pessoal' | 'departamentos'>('pessoal');
+  // Trocar de aba do modal de edição limpa o feedback do modal.
+  useClearFeedbackOnChange(fb, editTab, [EDIT_SCOPE]);
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
@@ -206,6 +211,7 @@ export function MembrosClient({
 
   // Abrir modal de edição de voluntário
   const handleOpenEdit = (member: MemberListItem) => {
+    fb.clearModal('editar-voluntario');
     setEditingMember(member);
     setEditTab('pessoal');
     setEditName(member.name);
@@ -224,13 +230,18 @@ export function MembrosClient({
     setAddDeptFunctionIds([]);
   };
 
+  const closeEditModal = () => {
+    fb.clearModal('editar-voluntario');
+    setEditingMember(null);
+  };
+
   // Salvar edições do voluntário (dados cadastrais e cargo)
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember) return;
 
     setLoading(true);
-    setMessage(null);
+    fb.clear(EDIT_SCOPE);
 
     // Hierarquia: Apenas Admin e Pastor podem atribuir cargos globais (Pastor pode nomear Pastor, Ancião, Voluntário)
     const canManageRole = isAdmin || isPastor;
@@ -257,7 +268,7 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao atualizar dados do voluntário.' });
+        fb.error(EDIT_SCOPE, data.error || 'Erro ao atualizar dados do voluntário.');
         return;
       }
 
@@ -266,7 +277,7 @@ export function MembrosClient({
         feedback += ` ${data.reprocessedAssignmentsCount} escala(s) futura(s) reprocessada(s).`;
       }
 
-      setMessage({ type: 'sucesso', text: feedback });
+      fb.success(scopes.page, feedback);
 
       const updatedMember: MemberListItem = {
         ...editingMember,
@@ -284,13 +295,13 @@ export function MembrosClient({
       };
 
       setMembers((prev) => prev.map((m) => (m.id === updatedMember.id ? updatedMember : m)));
-      setEditingMember(null);
+      closeEditModal();
 
       startTransition(() => {
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao salvar alterações.' });
+      fb.error(EDIT_SCOPE, 'Erro de comunicação ao salvar alterações.');
     } finally {
       setLoading(false);
     }
@@ -312,7 +323,7 @@ export function MembrosClient({
     if (!confirmed) return;
 
     setLoading(true);
-    setMessage(null);
+    fb.clear(EDIT_SCOPE);
 
     try {
       const res = await fetch('/api/departamentos/membros', {
@@ -326,7 +337,7 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao desvincular voluntário do departamento.' });
+        fb.error(EDIT_SCOPE, data.error || 'Erro ao desvincular voluntário do departamento.');
         return;
       }
 
@@ -335,7 +346,7 @@ export function MembrosClient({
         feedback += ` ${data.reprocessedCount} escala(s) futura(s) reprocessada(s) (${data.substitutedCount} com substituição automática, ${data.openedSlotsCount} aberta(s) como vaga).`;
       }
 
-      setMessage({ type: 'sucesso', text: feedback });
+      fb.success(EDIT_SCOPE, feedback);
 
       const updatedMemberships = editingMember.memberships.filter((m) => m.departmentId !== departmentId);
       const updatedMember: MemberListItem = { ...editingMember, memberships: updatedMemberships };
@@ -347,7 +358,7 @@ export function MembrosClient({
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao desvincular do departamento.' });
+      fb.error(EDIT_SCOPE, 'Erro de comunicação ao desvincular do departamento.');
     } finally {
       setLoading(false);
     }
@@ -359,7 +370,7 @@ export function MembrosClient({
     if (!editingMember || !addDeptId) return;
 
     setLoading(true);
-    setMessage(null);
+    fb.clear(EDIT_SCOPE);
 
     try {
       const res = await fetch('/api/departamentos/membros', {
@@ -375,7 +386,7 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao vincular departamento.' });
+        fb.error(EDIT_SCOPE, data.error || 'Erro ao vincular departamento.');
         return;
       }
 
@@ -395,10 +406,7 @@ export function MembrosClient({
 
       setEditingMember(updatedMember);
       setMembers((prev) => prev.map((m) => (m.id === updatedMember.id ? updatedMember : m)));
-      setMessage({
-        type: 'sucesso',
-        text: `Voluntário vinculado ao departamento "${deptObj?.name}" com sucesso.`,
-      });
+      fb.success(EDIT_SCOPE, `Voluntário vinculado ao departamento "${deptObj?.name}" com sucesso.`);
 
       setAddDeptId('');
       setAddDeptRole('MEMBER');
@@ -408,7 +416,7 @@ export function MembrosClient({
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao vincular ao departamento.' });
+      fb.error(EDIT_SCOPE, 'Erro de comunicação ao vincular ao departamento.');
     } finally {
       setLoading(false);
     }
@@ -416,8 +424,10 @@ export function MembrosClient({
 
   // Handler para nomear Ancião responsável
   const handleAssignElder = async (userId: string, memberName: string) => {
+    const itemScope = scopes.item(userId);
+    fb.clear(itemScope);
     if (!currentChurchId) {
-      setMessage({ type: 'erro', text: 'Selecione uma congregação ativa primeiro.' });
+      fb.error(itemScope, 'Selecione uma congregação ativa primeiro.');
       return;
     }
 
@@ -430,7 +440,6 @@ export function MembrosClient({
     if (!confirmed) return;
 
     setLoading(true);
-    setMessage(null);
 
     try {
       const res = await fetch('/api/membros/vincular-anciao', {
@@ -441,16 +450,20 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao vincular ancião.' });
+        fb.error(itemScope, data.error || 'Erro ao vincular ancião.', {
+          retry: () => void handleAssignElder(userId, memberName),
+        });
         return;
       }
 
-      setMessage({ type: 'sucesso', text: data.message || `${memberName} agora é Ancião desta congregação.` });
+      fb.success(scopes.page, data.message || `${memberName} agora é Ancião desta congregação.`);
       startTransition(() => {
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao vincular ancião.' });
+      fb.error(itemScope, 'Erro de comunicação ao vincular ancião.', {
+        retry: () => void handleAssignElder(userId, memberName),
+      });
     } finally {
       setLoading(false);
     }
@@ -459,7 +472,7 @@ export function MembrosClient({
   // Handler de Criação Manual de Membro
   const handleCreateMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage(null);
+    fb.clear(CREATE_SCOPE);
     setLoading(true);
 
     try {
@@ -483,21 +496,26 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao cadastrar voluntário.' });
+        fb.error(CREATE_SCOPE, data.error || 'Erro ao cadastrar voluntário.');
         return;
       }
 
-      setMessage({ type: 'sucesso', text: `Voluntário ${createName} cadastrado com sucesso.` });
-      setShowCreateModal(false);
-      resetCreateForm();
+      closeCreateModal();
+      fb.success(scopes.page, `Voluntário ${createName} cadastrado com sucesso.`);
       startTransition(() => {
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão com o servidor.' });
+      fb.error(CREATE_SCOPE, 'Erro de conexão com o servidor.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const closeCreateModal = () => {
+    fb.clearModal('novo-voluntario');
+    setShowCreateModal(false);
+    resetCreateForm();
   };
 
   const resetCreateForm = () => {
@@ -518,7 +536,7 @@ export function MembrosClient({
     e.preventDefault();
     if (!importFile) return;
 
-    setMessage(null);
+    fb.clear(IMPORT_SCOPE);
     setLoading(true);
 
     try {
@@ -532,13 +550,13 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao processar planilha.' });
+        fb.error(IMPORT_SCOPE, data.error || 'Erro ao processar planilha.');
         return;
       }
 
       setImportPreview(data);
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao enviar planilha.' });
+      fb.error(IMPORT_SCOPE, 'Erro de conexão ao enviar planilha.');
     } finally {
       setLoading(false);
     }
@@ -548,7 +566,7 @@ export function MembrosClient({
   const handleConfirmImport = async () => {
     if (!importPreview || importPreview.validRows.length === 0) return;
 
-    setMessage(null);
+    fb.clear(IMPORT_SCOPE);
     setLoading(true);
 
     try {
@@ -564,26 +582,24 @@ export function MembrosClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao confirmar importação.' });
+        fb.error(IMPORT_SCOPE, data.error || 'Erro ao confirmar importação.');
         return;
       }
 
       setImportSuccessResult(data);
-      setMessage({
-        type: 'sucesso',
-        text: `Importação concluída: ${data.created} novo(s) voluntário(s), ${data.updated} atualizado(s).`,
-      });
+      fb.success(scopes.page, `Importação concluída: ${data.created} novo(s) voluntário(s), ${data.updated} atualizado(s).`);
       startTransition(() => {
         router.refresh();
       });
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao concluir importação.' });
+      fb.error(IMPORT_SCOPE, 'Erro de conexão ao concluir importação.');
     } finally {
       setLoading(false);
     }
   };
 
   const closeImportModal = () => {
+    fb.clearModal('importar');
     setShowImportModal(false);
     setImportFile(null);
     setImportPreview(null);
@@ -592,7 +608,7 @@ export function MembrosClient({
 
   return (
     <div className="space-y-6">
-      {message && <AlertBanner type={message.type} message={message.text} />}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
       {confirmDialog}
 
       {/* Cabeçalho */}
@@ -625,6 +641,7 @@ export function MembrosClient({
             <button
               type="button"
               onClick={() => {
+                fb.clearModal('importar');
                 setShowImportModal(true);
                 setImportSuccessResult(null);
                 setImportPreview(null);
@@ -638,7 +655,10 @@ export function MembrosClient({
           {(isAdmin || isPastor || isElder || managedDepartmentIds.length > 0) && (
             <button
               type="button"
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => {
+                fb.clearModal('novo-voluntario');
+                setShowCreateModal(true);
+              }}
               className="btn btn-primary btn-sm justify-center"
             >
               <Plus size={16} className="mr-1.5" /> Novo Voluntário
@@ -723,7 +743,7 @@ export function MembrosClient({
             return (
               <div
                 key={member.id}
-                className="min-h-[56px] p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-soft transition-colors"
+                className="min-h-[56px] p-4 sm:px-6 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4 hover:bg-surface-soft transition-colors"
               >
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-full bg-surface-strong text-ink flex items-center justify-center font-medium text-base overflow-hidden shrink-0">
@@ -846,6 +866,7 @@ export function MembrosClient({
                     )}
                   </div>
                 </div>
+                <ScopedFeedback feedback={fb} scope={scopes.item(member.id)} className="sm:basis-full" />
               </div>
             );
           })
@@ -865,10 +886,7 @@ export function MembrosClient({
               <h2 className="section-title">Novo Voluntário</h2>
               <button
                 type="button"
-                onClick={() => {
-                  setShowCreateModal(false);
-                  resetCreateForm();
-                }}
+                onClick={closeCreateModal}
                 aria-label="Fechar" className="text-ink-muted hover:text-ink text-sm font-semibold p-1 min-h-touch min-w-touch flex items-center justify-center"
               >
                 <X size={18} />
@@ -1061,13 +1079,12 @@ export function MembrosClient({
                 </div>
               </div>
 
+              <ScopedFeedback feedback={fb} scope={CREATE_SCOPE} />
+
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowCreateModal(false);
-                    resetCreateForm();
-                  }}
+                  onClick={closeCreateModal}
                   className="btn btn-secondary btn-sm"
                 >
                   Cancelar
@@ -1104,6 +1121,8 @@ export function MembrosClient({
                 <X size={18} />
               </button>
             </div>
+
+            <ScopedFeedback feedback={fb} scope={IMPORT_SCOPE} />
 
             {/* Sucesso após conclusão */}
             {importSuccessResult ? (
@@ -1368,7 +1387,7 @@ export function MembrosClient({
               </div>
               <button
                 type="button"
-                onClick={() => setEditingMember(null)}
+                onClick={closeEditModal}
                 aria-label="Fechar" className="text-ink-muted hover:text-ink text-sm font-semibold p-1 min-h-touch min-w-touch flex items-center justify-center"
               >
                 <X size={18} />
@@ -1396,6 +1415,8 @@ export function MembrosClient({
                 </span>
               </button>
             </div>
+
+            <ScopedFeedback feedback={fb} scope={EDIT_SCOPE} />
 
             {/* Tab 1: Dados Pessoais & Eclesiásticos */}
             {editTab === 'pessoal' && (
@@ -1632,7 +1653,7 @@ export function MembrosClient({
                 <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setEditingMember(null)}
+                    onClick={closeEditModal}
                     className="btn btn-secondary btn-sm"
                   >
                     Cancelar
@@ -1823,7 +1844,7 @@ export function MembrosClient({
                 <div className="flex justify-end pt-3 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setEditingMember(null)}
+                    onClick={closeEditModal}
                     className="btn btn-secondary btn-sm"
                   >
                     Fechar

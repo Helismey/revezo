@@ -2,20 +2,17 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { Key } from '@/components/Icons';
 
 export default function EsqueciSenhaPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    type: 'sucesso' | 'erro' | 'advertencia' | 'info';
-    message: string;
-  } | null>(null);
+  const fb = useScopedFeedback();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFeedback(null);
+    fb.clear(scopes.page);
     setLoading(true);
 
     try {
@@ -28,23 +25,17 @@ export default function EsqueciSenhaPage() {
       const data = await res.json();
 
       if (!res.ok && res.status !== 200) {
-        setFeedback({
-          type: 'erro',
-          message: data.error || 'Não foi possível solicitar a recuperação. Tente novamente.',
-        });
+        fb.error(scopes.page, data.error || 'Não foi possível solicitar a recuperação. Tente novamente.');
         return;
       }
 
-      setFeedback({
-        type: 'sucesso',
-        message: data.message || 'Se o e-mail informado estiver cadastrado, você receberá um link para redefinir sua senha em instantes.',
-      });
+      fb.success(
+        scopes.page,
+        data.message || 'Se o e-mail informado estiver cadastrado, você receberá um link para redefinir sua senha em instantes.',
+      );
       setEmail('');
     } catch {
-      setFeedback({
-        type: 'erro',
-        message: 'Erro de conexão com o servidor. Verifique sua conexão e tente novamente.',
-      });
+      fb.error(scopes.page, 'Erro de conexão com o servidor. Verifique sua conexão e tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -63,12 +54,7 @@ export default function EsqueciSenhaPage() {
           </p>
         </div>
 
-        {feedback && (
-          <div className="mb-6 space-y-3">
-            <AlertBanner type={feedback.type} message={feedback.message} />
-
-          </div>
-        )}
+        <ScopedFeedback feedback={fb} scope={scopes.page} className="mb-6" />
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -81,7 +67,10 @@ export default function EsqueciSenhaPage() {
               required
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                fb.clear(scopes.page);
+              }}
               className="input"
               placeholder="seu.email@exemplo.com"
               disabled={loading}

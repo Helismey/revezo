@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { Logo } from '@/components/Logo';
 import { CircleNotch } from '@/components/Icons';
 import { isCapacitorNative, setSecureToken } from '@/lib/capacitor-adapter';
@@ -19,12 +19,12 @@ function LoginForm() {
   const [totpCode, setTotpCode] = useState('');
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [requiresMfa, setRequiresMfa] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const fb = useScopedFeedback();
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    fb.clear(scopes.page);
     setLoading(true);
 
     try {
@@ -48,7 +48,7 @@ function LoginForm() {
         if (data.requiresMfa) {
           setRequiresMfa(true);
         }
-        setError(data.error || 'Não foi possível entrar. Verifique os dados.');
+        fb.error(scopes.page, data.error || 'Não foi possível entrar. Verifique os dados.');
         return;
       }
 
@@ -63,7 +63,7 @@ function LoginForm() {
       router.push(from);
       router.refresh();
     } catch {
-      setError('Erro de conexão. Tente novamente em instantes.');
+      fb.error(scopes.page, 'Erro de conexão. Tente novamente em instantes.');
     } finally {
       setLoading(false);
     }
@@ -78,11 +78,7 @@ function LoginForm() {
           <p className="meta-text mt-1">Acesse suas escalas e compromissos</p>
         </div>
 
-        {error && (
-          <div className="mb-6">
-            <AlertBanner type="erro" message={error} />
-          </div>
-        )}
+        <ScopedFeedback feedback={fb} scope={scopes.page} className="mb-6" />
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -95,7 +91,10 @@ function LoginForm() {
               required
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                fb.clear(scopes.page);
+              }}
               className="input"
               placeholder="seu.email@exemplo.com"
             />
@@ -119,7 +118,10 @@ function LoginForm() {
               required
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                fb.clear(scopes.page);
+              }}
               className="input"
               placeholder="••••••••••••"
             />
@@ -150,7 +152,10 @@ function LoginForm() {
                     type="text"
                     maxLength={10}
                     value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                    onChange={(e) => {
+                      setTotpCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                      fb.clear(scopes.page);
+                    }}
                     className="input text-center font-mono text-lg tabular-nums"
                     placeholder="10 DIGITOS"
                     autoFocus
@@ -166,7 +171,10 @@ function LoginForm() {
                     type="text"
                     maxLength={6}
                     value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => {
+                      setTotpCode(e.target.value.replace(/\D/g, ''));
+                      fb.clear(scopes.page);
+                    }}
                     className="input text-center font-mono text-xl tabular-nums"
                     placeholder="123456"
                     autoFocus

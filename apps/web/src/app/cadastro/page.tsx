@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AlertBanner } from '@/components/AlertBanner';
+import { FieldError, ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { Logo } from '@/components/Logo';
 import { Check } from '@/components/Icons';
 import { REGISTRATION_TERMS_TEXT } from '@revezo/contracts';
@@ -52,11 +52,13 @@ export default function RegisterPage() {
   }, []);
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const fb = useScopedFeedback();
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
+    fb.clear(scopes.page);
+    if (name === 'termsAccepted') fb.clearField('termos');
     if (type === 'checkbox') {
       const checked = (e.target as HTMLInputElement).checked;
       setFormData((prev) => ({ ...prev, [name]: checked }));
@@ -67,11 +69,11 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    fb.clearAll();
     setLoading(true);
 
     if (!formData.termsAccepted) {
-      setError('Você deve concordar com os termos de privacidade para prosseguir.');
+      fb.error(scopes.field('termos'), 'Você deve concordar com os termos de privacidade para prosseguir.');
       setLoading(false);
       return;
     }
@@ -123,13 +125,13 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setError(data.error || 'Ocorreu um erro no envio do cadastro.');
+        fb.error(scopes.page, data.error || 'Ocorreu um erro no envio do cadastro.');
         return;
       }
 
       setSuccessMessage(data.message || 'Cadastro enviado com sucesso.');
     } catch {
-      setError('Erro de conexão. Verifique sua internet e tente novamente.');
+      fb.error(scopes.page, 'Erro de conexão. Verifique sua internet e tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -166,11 +168,7 @@ export default function RegisterPage() {
           <p className="meta-text mt-1">Preencha seus dados para servir nos departamentos</p>
         </div>
 
-        {error && (
-          <div className="mb-6">
-            <AlertBanner type="erro" message={error} />
-          </div>
-        )}
+        <ScopedFeedback feedback={fb} scope={scopes.page} className="mb-6" />
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Seção 1: Dados de Acesso e Congregação */}
@@ -378,6 +376,7 @@ export default function RegisterPage() {
                 name="isMinor"
                 checked={formData.isMinor}
                 onChange={handleChange}
+                {...fb.fieldProps('termos')}
                 className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[4px] border-field-border accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
               <span className="text-sm font-medium text-ink">
@@ -431,12 +430,14 @@ export default function RegisterPage() {
                 required
                 checked={formData.termsAccepted}
                 onChange={handleChange}
+                {...fb.fieldProps('termos')}
                 className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[4px] border-field-border accent-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
               <span className="text-sm text-ink-muted leading-relaxed">
                 {REGISTRATION_TERMS_TEXT}
               </span>
             </label>
+            <FieldError feedback={fb} name="termos" />
           </div>
 
           <button
