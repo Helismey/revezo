@@ -72,7 +72,7 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
   // Gestão
   {
     id: 'escalas',
-    label: 'Escalas',
+    label: 'Montar escalas',
     icon: 'ListChecks',
     href: '/escalas',
     requires: 'assignment:create',
@@ -111,17 +111,6 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     priority: 50,
     group: 'gestao',
     badge: 'pending-approvals',
-  },
-  {
-    id: 'slots-abertos',
-    label: 'Vagas abertas',
-    icon: 'Warning',
-    href: '/slots-abertos',
-    requires: 'assignment:create',
-    placement: 'more',
-    priority: 32,
-    group: 'gestao',
-    badge: 'open-slots',
   },
   {
     id: 'departamentos',

@@ -53,6 +53,18 @@ describe('Navegação e Menus', () => {
     expect(ids).not.toContain('auditoria');
   });
 
+  it('U1: não há item "slots-abertos"; "Montar escalas" leva o badge open-slots', () => {
+    for (const user of [gestorUser]) {
+      const items = getAuthorizedMenuItems(user);
+      expect(items.map((i) => i.id)).not.toContain('slots-abertos');
+      expect(items.map((i) => i.href)).not.toContain('/slots-abertos');
+      const escalas = items.find((i) => i.id === 'escalas');
+      expect(escalas?.label).toBe('Montar escalas');
+      expect(escalas?.badge).toBe('open-slots');
+      expect(items.filter((i) => i.badge === 'open-slots')).toHaveLength(1);
+    }
+  });
+
   const pastorUser: UserContext = {
     id: 'p-1',
     globalRole: 'PASTOR',
