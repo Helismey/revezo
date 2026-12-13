@@ -76,7 +76,7 @@ export const FLUXOS = {
     estimativaHoje: '4-5',
     cliques: 3,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   gestorAprovarEscalaPreliminar: {
     perfil: 'Gestor',
@@ -84,7 +84,7 @@ export const FLUXOS = {
     estimativaHoje: '4',
     cliques: 2,
     navegacoes: 1,
-    metaAtingida: false,
+    metaAtingida: true,
   },
   voluntarioConfirmarPresenca: {
     perfil: 'Voluntário',
@@ -283,9 +283,11 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'gestorAprovarTroca', async () => {
-      await irParaMenu(page, /^trocas/i);
-      await page.getByRole('button', { name: /^aprovar/i }).first().click();
-      await expect(page.getByText(/aprovad/i).first()).toBeVisible();
+      // O cartão "Trocas Pendentes" da tela inicial abre direto a aba Trocas da Central de Aprovações.
+      await page.getByRole('link', { name: /trocas pendentes/i }).first().click();
+      await expect(page).toHaveURL(/\/aprovacoes\?aba=trocas/);
+      await page.getByRole('button', { name: /^aprovar troca$/i }).first().click();
+      await expect(page.getByText(/troca de .* aprovada/i).first()).toBeVisible();
     });
   });
 
@@ -295,10 +297,13 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'gestorAprovarCadastro', async () => {
-      await irParaMenu(page, /^aprovações/i);
+      // O cartão "Aprovações Pendentes" soma as três filas; a aba inicial é a primeira com pendência (Cadastros).
+      await page.getByRole('link', { name: /aprovações pendentes/i }).first().click();
+      await expect(page).toHaveURL(/\/aprovacoes/);
       await page.getByRole('button', { name: /vincular & aprovar/i }).first().click();
+      // Gestor de um único departamento: o departamento já vem sugerido.
       await page.getByRole('button', { name: /confirmar aprovação/i }).click();
-      await expect(page.getByText(/aprovado com sucesso/i)).toBeVisible();
+      await expect(page.getByText(/cadastro de .* aprovado/i)).toBeVisible();
     });
   });
 
@@ -309,10 +314,11 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'gestorAprovarEscalaPreliminar', async () => {
-      await irParaMenu(page, /^aprovações/i);
-      await page.getByRole('tab', { name: /escalas aguardando aprovação/i }).click();
+      // Só há escalas pendentes: a Central abre direto na aba Escalas preliminares.
+      await page.getByRole('link', { name: /aprovações pendentes/i }).first().click();
+      await expect(page).toHaveURL(/\/aprovacoes/);
       await page.getByRole('button', { name: /^aprovar$/i }).first().click();
-      await expect(page.getByText(/aprovad/i).first()).toBeVisible();
+      await expect(page.getByText(/escala de .* aprovada/i).first()).toBeVisible();
     });
   });
 
