@@ -3,6 +3,8 @@ import { reviewSwapRequestSchema } from '@revezo/contracts';
 import { approveSwapRequestWithLock } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { notifySwapApproved } from '@/services/notifications/swap-and-sub-notifications';
+import { notifySwapRejectedByManager } from '@/services/notifications/swap-event-notifications';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -33,11 +35,11 @@ export async function POST(request: Request) {
       ip: clientIp,
     });
 
-    if (parsed.data.action === 'APPROVE') {
-      notifySwapApproved({
-        swapRequestId: parsed.data.swapRequestId,
-      }).catch((err) => console.error('Erro ao notificar aprovação de troca:', err));
-    }
+    runAfterResponse('revisão de troca', () =>
+      parsed.data.action === 'APPROVE'
+        ? notifySwapApproved({ swapRequestId: parsed.data.swapRequestId })
+        : notifySwapRejectedByManager({ swapRequestId: parsed.data.swapRequestId })
+    );
 
     return NextResponse.json({ success: true, data: result });
   } catch (err: unknown) {

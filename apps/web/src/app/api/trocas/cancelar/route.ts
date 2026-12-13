@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cancelSwapRequestWithAudit } from '@revezo/db';
 import { getSession } from '@/lib/auth-service';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
+import { notifySwapCancelled } from '@/services/notifications/swap-event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -23,6 +25,8 @@ export async function POST(request: Request) {
       requesterId: session.userId,
       ip: clientIp,
     });
+
+    runAfterResponse('cancelamento de troca', () => notifySwapCancelled({ swapRequestId }));
 
     return NextResponse.json({ success: true, data: result });
   } catch (err: unknown) {

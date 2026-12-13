@@ -3,6 +3,8 @@ import { createSwapRequestSchema } from '@revezo/contracts';
 import { createSwapRequestWithAudit } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { notifySwapRequested } from '@/services/notifications/swap-and-sub-notifications';
+import { notifySwapOpenRequest } from '@/services/notifications/swap-event-notifications';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -34,11 +36,12 @@ export async function POST(request: Request) {
       ip: clientIp,
     });
 
-    if (parsed.data.targetUserId) {
-      notifySwapRequested({
-        swapRequestId: swap.id,
-      }).catch((err) => console.error('Erro ao notificar solicitação de troca:', err));
-    }
+    // Direto: avisa o colega indicado. Aberto: avisa colegas elegíveis do departamento (com teto).
+    runAfterResponse('solicitação de troca', () =>
+      parsed.data.targetUserId
+        ? notifySwapRequested({ swapRequestId: swap.id })
+        : notifySwapOpenRequest({ swapRequestId: swap.id })
+    );
 
     return NextResponse.json({ success: true, data: swap });
   } catch (err: unknown) {
