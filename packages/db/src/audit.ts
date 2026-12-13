@@ -259,6 +259,8 @@ export async function queryAuditLogs(params: QueryAuditLogsParams) {
 
 export interface QueryScheduleHistoryParams {
   departmentId?: string;
+  /** Escopo obrigatório do gestor: restringe a estes departamentos (interseção com departmentId). */
+  departmentIds?: string[];
   churchId?: string;
   programId?: string;
   userId?: string;
@@ -468,6 +470,9 @@ export async function getScheduleHistory(params: QueryScheduleHistoryParams) {
 
     // Filtros de departamento e programa
     if (params.departmentId && slot.departmentId !== params.departmentId) {
+      continue;
+    }
+    if (params.departmentIds && !params.departmentIds.includes(slot.departmentId)) {
       continue;
     }
     if (params.programId && slot.programId !== params.programId) {

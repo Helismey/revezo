@@ -11,7 +11,10 @@ import {
   prisma,
 } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
-import { can } from '@revezo/domain';
+import { can, canChangeDepartmentRole } from '@revezo/domain';
+
+const MSG_NOMEAR_GESTOR =
+  'Somente Ancião, Pastor ou Administrador podem nomear, alterar ou rebaixar gestores de departamento';
 
 export async function POST(request: Request) {
   try {
@@ -51,6 +54,25 @@ export async function POST(request: Request) {
         { success: false, error: 'Você não tem permissão para gerenciar a equipe deste departamento ou congregação' },
         { status: 403 }
       );
+    }
+
+    // S5: papel MANAGER (definir, alterar ou rebaixar) exige `manager:assign`. O "adicionar" faz upsert,
+    // então também pode rebaixar um gestor já existente quando o papel padrão MEMBER é aplicado.
+    const existingMembership = await prisma.departmentMember.findUnique({
+      where: {
+        userId_departmentId: { userId: parsed.data.userId, departmentId: parsed.data.departmentId },
+      },
+      select: { role: true },
+    });
+    if (
+      !canChangeDepartmentRole(userContext, {
+        departmentId: parsed.data.departmentId,
+        churchId: dept.churchId || undefined,
+        currentRole: existingMembership?.role ?? null,
+        newRole: parsed.data.role,
+      })
+    ) {
+      return NextResponse.json({ success: false, error: MSG_NOMEAR_GESTOR }, { status: 403 });
     }
 
     // Valida se o voluntário pertence à mesma congregação do departamento
@@ -122,6 +144,24 @@ export async function PUT(request: Request) {
         { success: false, error: 'Você não tem permissão para alterar a equipe deste departamento ou congregação' },
         { status: 403 }
       );
+    }
+
+    // S5: alterar o papel de/para MANAGER exige `manager:assign`; editar funções não.
+    const currentMembership = await prisma.departmentMember.findUnique({
+      where: {
+        userId_departmentId: { userId: parsed.data.userId, departmentId: parsed.data.departmentId },
+      },
+      select: { role: true },
+    });
+    if (
+      !canChangeDepartmentRole(userContext, {
+        departmentId: parsed.data.departmentId,
+        churchId: dept.churchId || undefined,
+        currentRole: currentMembership?.role ?? null,
+        newRole: parsed.data.role,
+      })
+    ) {
+      return NextResponse.json({ success: false, error: MSG_NOMEAR_GESTOR }, { status: 403 });
     }
 
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';

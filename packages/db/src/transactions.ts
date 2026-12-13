@@ -37,6 +37,7 @@ import {
   encryptEmergencyContact,
   encryptOptionalString,
   can,
+  canManageUserByHierarchy,
   type UserContext,
   MAX_IMPORT_ROWS,
 } from '@revezo/domain';
@@ -3034,11 +3035,14 @@ export async function cancelSwapRequestWithAudit(params: {
  */
 export async function getDepartmentParticipationReport(params: {
   departmentId?: string;
+  /** Escopo obrigatório do gestor: restringe a estes departamentos (interseção com departmentId). */
+  departmentIds?: string[];
   from?: Date | string;
   to?: Date | string;
   churchId?: string;
 }) {
-  const { departmentId, from, to, churchId } = params;
+  const { departmentId, departmentIds, from, to, churchId } = params;
+  const scopedDeptWhere = departmentIds ? { in: departmentIds } : undefined;
 
   const fromDate = from ? new Date(from) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // 90 dias padrão
   const toDate = to ? new Date(to) : new Date();
@@ -3047,6 +3051,7 @@ export async function getDepartmentParticipationReport(params: {
   const departments = await prisma.department.findMany({
     where: {
       ...(departmentId ? { id: departmentId } : {}),
+      ...(scopedDeptWhere ? (departmentId ? { AND: [{ id: scopedDeptWhere }] } : { id: scopedDeptWhere }) : {}),
       ...(churchId ? { churchId } : {}),
     },
     // Apenas id e nome são usados no retorno; evita carregar funções e membros (com usuários).
@@ -3065,6 +3070,11 @@ export async function getDepartmentParticipationReport(params: {
           lte: toDate,
         },
         ...(departmentId ? { departmentId } : {}),
+        ...(scopedDeptWhere
+          ? departmentId
+            ? { AND: [{ departmentId: scopedDeptWhere }] }
+            : { departmentId: scopedDeptWhere }
+          : {}),
         ...(churchId ? { department: { churchId } } : {}),
       },
     },
@@ -3963,6 +3973,12 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
       if (actorChurchId && targetUser.churchId && targetUser.churchId !== actorChurchId) {
         throw new Error('Acesso negado: voluntário pertence a outra congregação');
       }
+    }
+
+    // Hierarquia sobre o alvo (defesa em profundidade; a rota também valida): nível igual ou
+    // superior só é alterável por ADMIN_MASTER/Pastor conforme a Regra 11.
+    if (!canManageUserByHierarchy(actorRole, targetUser.globalRole, actorId === userId)) {
+      throw new Error('Acesso negado: você não pode alterar uma conta de nível igual ou superior ao seu');
     }
 
     // Validação de E-mail se alterado

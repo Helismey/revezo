@@ -3,6 +3,7 @@ import { createProgramSchema } from '@revezo/contracts';
 import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { validateProgramCreationScope, assertAuthorityOverDepartments } from '@/lib/program-scope';
 
 export async function POST(request: Request) {
   try {
@@ -36,6 +37,18 @@ export async function POST(request: Request) {
         { success: false, error: 'Você não tem permissão para criar programas nestes departamentos ou congregação' },
         { status: 403 }
       );
+    }
+
+    // S4: autoridade sobre TODOS os departamentos, slots dentro deles e funções coerentes (validado no servidor)
+    const scope = await validateProgramCreationScope({
+      user: userContext,
+      action: 'program:create',
+      activeChurchId,
+      departmentIds: parsed.data.departmentIds,
+      slots: parsed.data.slots,
+    });
+    if (!scope.ok) {
+      return NextResponse.json({ success: false, error: scope.error }, { status: scope.status });
     }
 
     const newProgram = await prisma.$transaction(async (tx) => {
@@ -107,7 +120,7 @@ export async function DELETE(request: Request) {
 
     const existing = await prisma.program.findUnique({
       where: { id: programId },
-      include: { departments: true },
+      include: { departments: true, slots: { select: { departmentId: true } } },
     });
 
     if (!existing) {
@@ -128,6 +141,31 @@ export async function DELETE(request: Request) {
           error: 'Você não tem permissão para excluir este programa (restrição de congregação ou nível hierárquico superior).',
         },
         { status: 403 }
+      );
+    }
+
+    // S4: programa multidepartamental exige autoridade sobre todos os departamentos envolvidos
+    // (lista do programa e dos slots), respeitando o nível hierárquico de quem o criou.
+    const involvedDepartmentIds = Array.from(
+      new Set([
+        ...existing.departments.map((d) => d.departmentId),
+        ...existing.slots.map((s) => s.departmentId),
+      ])
+    );
+    const authority = await assertAuthorityOverDepartments({
+      user: userContext,
+      action: 'program:delete',
+      activeChurchId: existing.churchId,
+      departmentIds: involvedDepartmentIds,
+      createdByRole: (existing.createdByRole as any) || undefined,
+    });
+    if (!authority.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Você não tem permissão para excluir este programa (departamentos fora do seu escopo ou nível hierárquico superior).',
+        },
+        { status: authority.status }
       );
     }
 

@@ -3,6 +3,7 @@ import { createBatchProgramsSchema } from '@revezo/contracts';
 import { createBatchProgramsWithAudit } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { validateProgramCreationScope } from '@/lib/program-scope';
 
 export async function POST(request: Request) {
   try {
@@ -36,6 +37,18 @@ export async function POST(request: Request) {
         { success: false, error: 'Você não tem permissão para criar programas para estes departamentos ou congregação' },
         { status: 403 }
       );
+    }
+
+    // S4: autoridade sobre TODOS os departamentos, slots dentro deles e funções coerentes (validado no servidor)
+    const scope = await validateProgramCreationScope({
+      user: userContext,
+      action: 'program:create',
+      activeChurchId,
+      departmentIds: parsed.data.departmentIds,
+      slots: parsed.data.slots,
+    });
+    if (!scope.ok) {
+      return NextResponse.json({ success: false, error: scope.error }, { status: scope.status });
     }
 
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';

@@ -59,6 +59,10 @@ interface MembrosClientProps {
   isPastor?: boolean;
   isElder?: boolean;
   canAssignElder?: boolean;
+  /** can(user, 'member:import'): a API já nega; aqui só evita mostrar botão que daria 403. */
+  canImport?: boolean;
+  /** can(user, 'member:export'). */
+  canExport?: boolean;
   currentChurchId?: string | null;
   currentChurchName?: string;
   managedDepartmentIds: string[];
@@ -71,6 +75,8 @@ export function MembrosClient({
   isPastor = false,
   isElder = false,
   canAssignElder = false,
+  canImport = false,
+  canExport = false,
   currentChurchId = null,
   currentChurchName = '',
   managedDepartmentIds,
@@ -606,7 +612,7 @@ export function MembrosClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {(isAdmin || isPastor || isElder) && (
+          {canExport && (
             <a
               href="/api/membros/exportar"
               className="btn btn-secondary btn-sm justify-center"
@@ -615,7 +621,7 @@ export function MembrosClient({
             </a>
           )}
 
-          {(isAdmin || isPastor || isElder) && (
+          {canImport && (
             <button
               type="button"
               onClick={() => {

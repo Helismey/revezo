@@ -140,6 +140,8 @@ export default async function MembrosPage() {
       isPastor={isPastor}
       isElder={isElder}
       canAssignElder={canAssignElder}
+      canImport={can(userContext, 'member:import', { churchId: activeChurchId || undefined })}
+      canExport={can(userContext, 'member:export', { churchId: activeChurchId || undefined })}
       currentChurchId={activeChurchId || null}
       currentChurchName={churchContext?.activeChurch?.name || ''}
       managedDepartmentIds={managedDeptIds}
