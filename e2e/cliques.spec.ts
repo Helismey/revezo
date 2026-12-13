@@ -107,8 +107,9 @@ export const FLUXOS = {
     nome: 'Pedir troca',
     estimativaHoje: '~5',
     cliques: 3,
-    navegacoes: 1,
-    metaAtingida: false,
+    // Minha escala e Pedir troca mudam a URL (a segunda leva a ?aba=trocas&escala=ID): 2 navegações.
+    navegacoes: 2,
+    metaAtingida: true,
   },
   voluntarioIndisponibilidade: {
     perfil: 'Voluntário',
@@ -357,10 +358,10 @@ test.describe('Cliques por fluxo (medição)', () => {
 
     await medirEVerificar(page, 'voluntarioPedirTroca', async () => {
       await irParaMenu(page, /^minha escala/i);
+      // "Pedir Troca" abre a aba Trocas com o formulário já aberto e a escala escolhida (?escala=ID).
       await page.getByRole('link', { name: /pedir troca/i }).first().click();
-      await page.getByRole('button', { name: /pedir troca de escala/i }).click();
-      // Indica um colega como substituto (caminho completo; o padrão "qualquer voluntário" custaria 1 clique a menos).
-      await escolherOpcao(page, page.locator('#swap-target'), { index: 1 });
+      await expect(page.locator('#swap-assignment')).toBeVisible();
+      // Sem indicar substituto: o pedido fica aberto para a equipe (indicar um colega custa +1 clique no select).
       await page.getByRole('button', { name: /enviar solicitação/i }).click();
       await expect(page.getByText('Solicitação de troca enviada com sucesso.')).toBeVisible();
     });

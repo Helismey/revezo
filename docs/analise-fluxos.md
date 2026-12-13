@@ -167,7 +167,7 @@ Ressalvas obrigatórias:
 - Risco: **médio**.
 
 **U3: `/trocas` (voluntário) e `/disponibilidade` → abas de `/minha-escala`.** Sempre o mesmo usuário agindo sobre as próprias escalas; sem aprovação envolvida. Dividida em:
-- **U3a (Trocas)**, depois da U2 (`TrocasClient` perde a aba de aprovação).
+- **U3a (Trocas)**, depois da U2 (`TrocasClient` perde a aba de aprovação). **Concluída**: aba Trocas em `/minha-escala` (`?aba=trocas`, sub-aba `?sub=solicitadas`), `?escala=ID` validado no servidor, `/trocas` é redirect com a query preservada, item de menu removido e selo de trocas recebidas somado ao de "Minha escala". Todos os perfis acessam a aba para as próprias trocas; o backend segue sendo a garantia.
 - **U3b (Disponibilidade)**, menor risco, pode ir por último ou antes.
 Ressalvas:
 - Extrair as server actions duplicadas (`page.tsx:164-220`, `minha-escala/page.tsx:51-103`, já divergentes: só uma revalida `/minha-escala`) e tornar `actorId` obrigatório em `declineWithAutoSubstitution`, que hoje só checa o dono se `actorId` vier (`transactions.ts:2347`). `confirmAssignmentWithAudit` já exige (`:315`). Ajustar testes que chamam sem ator.

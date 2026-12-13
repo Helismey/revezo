@@ -1,6 +1,6 @@
 # Proposta de menus por tema
 
-> Status: **proposta**; já implementado nesta etapa: `/disponibilidade` como aba de Minha escala (item removido do menu), barra inferior da liderança (decisão 2-A, ver seção 5) e "Montar escalas". Os grupos novos, submenus e a aba Trocas seguem pendentes. Depende da aprovação das unificações (já aprovadas) e desta estrutura.
+> Status: **proposta**; já implementado nesta etapa: `/disponibilidade` como aba de Minha escala (item removido do menu), barra inferior da liderança (decisão 2-A, ver seção 5) e "Montar escalas". A aba Trocas de Minha escala também já está implementada (item "Trocas de escala" removido do menu; o selo de Minha escala soma escalas não confirmadas e trocas recebidas). Os grupos novos e submenus seguem pendentes. Depende da aprovação das unificações (já aprovadas) e desta estrutura.
 > Premissas: estrutura após U1, U2, U3a e U3b (13 itens, ver `docs/analise-fluxos.md`) e decisão 2-A (liderança com "Minha escala" na barra inferior).
 > Fonte atual dos menus: `packages/domain/src/navigation/menu.ts:18-188` (16 itens; grupos `meu-espaco`, `gestao`, `administracao`).
 

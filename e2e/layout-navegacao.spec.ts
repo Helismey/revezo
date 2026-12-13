@@ -65,12 +65,30 @@ test.describe('Layout da navegação', () => {
     expect(url.searchParams.get('origem')).toBe('perfil');
   });
 
+  test('/trocas redireciona para a aba Trocas de Minha escala preservando a query (inclusive ?escala=ID)', async ({ page }) => {
+    await page.goto('/trocas?escala=id-qualquer&origem=push');
+    await page.waitForURL(/\/minha-escala/);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe('/minha-escala');
+    expect(url.searchParams.get('aba')).toBe('trocas');
+    expect(url.searchParams.get('escala')).toBe('id-qualquer');
+    expect(url.searchParams.get('origem')).toBe('push');
+    // ID que não é de uma escala do usuário é ignorado: o formulário não abre
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('/trocas?aba=aprovacoes continua indo para a Central de Aprovações', async ({ page }) => {
+    await page.goto('/trocas?aba=aprovacoes');
+    await page.waitForURL(/\/aprovacoes/);
+    expect(new URL(page.url()).searchParams.get('aba')).toBe('trocas');
+  });
+
   test('nenhuma tela fica mais larga que o aparelho', async ({ page }, info) => {
     test.skip(!info.project.name.includes('Mobile'), 'verificação específica do celular');
     // 16 telas x 2 larguras; com `next dev` cada rota compila na primeira visita e estoura os 30 s padrão
     test.setTimeout(180_000);
     const telas = [
-      '/', '/minha-escala', '/escalas', '/trocas', '/minha-escala?aba=disponibilidade', '/perfil', '/membros', '/departamentos',
+      '/', '/minha-escala', '/escalas', '/minha-escala?aba=trocas', '/minha-escala?aba=disponibilidade', '/perfil', '/membros', '/departamentos',
       '/programas', '/escalas?aba=vagas', '/aprovacoes', '/historico', '/canais', '/configuracoes', '/igrejas', '/auditoria',
     ];
     for (const width of [360, 320]) {
