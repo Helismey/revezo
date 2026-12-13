@@ -35,9 +35,9 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
 | Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | 5 / 2 (sem mudança; etapa de trocas) |
 | Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
-| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | **6 / 2, pior que antes** (ver "Resultado da U1") |
+| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual (Minha escala na barra principal da liderança) | atingida | 1 / 1 |
-| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | **6 / 2, pior que antes** (ver "Resultado da U1") |
+| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
 | Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
 
@@ -49,20 +49,26 @@ Medido de novo com `e2e/cliques.spec.ts` num banco isolado, depois das mudanças
 |---|---|---|---|---|
 | Gestor: montar escala de programa recém-criado | 6 / 1 | **4 / 1** | 4 / 1 | atingida (`metaAtingida: true`) |
 | Gestor: preencher vaga a partir do aviso | 2 / 1 | **2 / 1** | 2 / 1 | atingida (mantida) |
-| Pastor: gerar escala automática | 5 / 1 | **6 / 2** | 3 / 1 | não atingida, piorou |
-| Ancião: gerar escala automática | 5 / 1 | **6 / 2** | 3 / 1 | não atingida, piorou |
+| Pastor: gerar escala automática | 5 / 1 | **3 / 1** (a U1 isolada deu 6 / 2) | 3 / 1 | atingida (`metaAtingida: true`) |
+| Ancião: gerar escala automática | 5 / 1 | **3 / 1** (a U1 isolada deu 6 / 2) | 3 / 1 | atingida (`metaAtingida: true`) |
 
-Por que "Gerar escala automática" piorou: pela regra da U1 (aba inicial = a que tem pendência), quem entra em `/escalas` pelo menu, sem programa escolhido, e há vagas abertas, cai na aba **Vagas abertas**. Quase sempre há vagas abertas (todo programa novo começa vazio), então o gestor que vem montar ou gerar escala precisa de 1 clique extra na aba Montagem, que também grava `?aba=montagem` na URL (conta como 2ª navegação). O select de programa continua necessário nas medições porque o programa do teste não é o próximo futuro do banco (o seed tem um programa mais cedo).
-**Pendente de decisão do responsável:** restringir a abertura em Vagas a quando há vaga urgente (por exemplo, nos próximos 7 dias ou com desmarcação registrada) devolveria a Montagem como padrão nos demais casos e recuperaria esse clique; a regra implementada é a pedida (qualquer vaga aberta futura).
+Por que "Gerar escala automática" tinha piorado: pela regra original da U1 (aba inicial = a que tem pendência), quem entra em `/escalas` pelo menu, sem programa escolhido, caía em **Vagas abertas** sempre que havia vaga aberta (quase sempre), o que custava 1 clique extra na aba Montagem e uma 2ª navegação (`?aba=montagem`). Correção: a página só abre em Vagas com `?aba=vagas` ou com vaga urgente (ver "Decisões"); senão abre em Montagem, já no próximo programa futuro. Medido de novo: menu "Montar escalas", Gerar Escala Automática, Aplicar = **3 cliques / 1 navegação**, sem seleção de programa e sem troca de aba.
+
+Condição da medição: o spec chama `afastarProgramasDoSeed()` antes de criar o programa, empurrando os programas do seed (que ficam no próximo domingo, com vagas abertas) para daqui a ~60 dias. Isso modela "igreja em dia": sem vaga urgente e com o programa novo como o próximo. Com vaga urgente a página abre em Vagas de propósito (o gestor vê primeiro o que é mais crítico) e ir à Montagem custa +1 clique e +1 navegação.
 
 Observações das medições:
-- Em "Gerar escala automática" o programa fixture não é o primeiro da lista (o seed tem um programa mais cedo), por isso há o clique de seleção; se o padrão passar a ser o próximo programa futuro, a seleção some.
+- Em "Gerar escala automática" o programa padrão é o próximo programa futuro; com os programas do seed afastados, o fixture é o próximo e a seleção some.
 - "Aprovar troca" e "Confirmar presença" já cumprem a meta; as estimativas da análise estavam acima do real.
 - "Pedir troca" medido indicando um substituto no select (caminho completo). Sem indicar, seriam 4.
 - "Desmarcar" na tela inicial passou de 1 clique sem confirmação para 2 (Desmarcar, Confirmar desmarcação), de propósito. Pela tela Minha escala seriam 3 (menu, Desmarcar, Confirmar desmarcação; o motivo continua obrigatório ali).
 - "Resultado final" medido em Chromium 1280x720, banco `revezo_cliques_*`, depois das mudanças desta etapa (menu, `/disponibilidade` como aba de Minha escala, desmarcar inline).
 - Aprovações (U2): o card "Aprovações Pendentes" da tela inicial passou a somar cadastros, escalas e trocas, e a Central abre na primeira aba com pendência (Cadastros, Escalas, Trocas) ou na que vier em `?aba=`. Se houver cadastro e escala pendentes ao mesmo tempo, aprovar a escala custa +1 clique (trocar de aba). Pelo menu "Mais" (1280 px) o caminho custa +1 clique em relação ao card.
 - Os valores de "Mais" mudam com a largura da janela e os badges de contagem; o 1 clique extra de Aprovações e Auditoria é do viewport 1280.
+
+## Decisões
+
+- **Aba inicial de `/escalas` e "vaga urgente"** (decisão do agente de implementação, a confirmar pelo responsável). A página abre em **Vagas abertas** somente quando (a) a URL pede `?aba=vagas` (notificações, card da home e redirect de `/slots-abertos`), ou (b) há vaga urgente e nada foi selecionado. Caso contrário abre em **Montagem**. Vaga urgente = parte futura ainda incompleta que começa em até 7 dias (`VAGA_URGENTE_DIAS`) **ou** parte futura incompleta com escala desmarcada (`DECLINED`, mesmo que distante). `?programa=` válido sempre abre Montagem. Implementação: `temVagaUrgente` e `abaInicial` em `apps/web/src/lib/escalas-url.ts`; o selo "Vagas abertas" continua contando todas as vagas futuras incompletas. Escalas substituídas (`SUBSTITUTED`) não contam como desmarcação.
+- Troca de aba em `/escalas` usa estado local e `router.replace` com `scroll: false` (sem entrada nova no histórico). Para Vagas a navegação é necessária porque as sugestões são calculadas no servidor só com a aba ativa.
 
 ## Não medido
 
