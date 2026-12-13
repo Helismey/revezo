@@ -111,9 +111,13 @@ Em ações com resposta otimista, reverta o estado local quando `run` devolver `
 | membros | n/a | Tornar ancião (recusa por falta de congregação ou permissão): `item:<userId>`, na linha, com "Tentar de novo" | Editar voluntário (salvar, vincular e desvincular departamento): `modal:editar-voluntario`, limpo ao trocar a aba do modal; novo voluntário: `modal:novo-voluntario`; importar: `modal:importar` | Erros dos três modais apareciam atrás deles; recusa de ancião ia para o topo |
 | escalas | pendente | pendente | pendente | Migra na etapa de unificação |
 | slots-abertos | pendente | pendente | pendente | Migra na etapa de unificação |
-| aprovacoes | pendente | pendente | pendente | Erros em `AprovacoesClient.tsx` (modais) aparecem atrás do modal; migra na unificação |
-| trocas | pendente | pendente | pendente | Erro em `TrocasClient.tsx` (modal) aparece atrás do modal; migra na unificação |
+| aprovacoes | Departamento inicial do cadastro: `campo:departamento` dentro de `item:cadastro-<id>`, com `aria-invalid` | Cadastro: `item:cadastro-<id>`; escala: `item:escala-<id>`; aprovação em lote: `item:escalas-lote`; troca: `item:troca-<id>`. Resposta otimista: se falhar, o item volta à lista com o erro e "Tentar de novo" | Sucesso nomeia o item ("Cadastro de João aprovado", "Troca de Maria aprovada") em `aba:cadastros`, `aba:escalas` ou `aba:trocas`; ajuste de voluntário: `modal:ajustar-escala`, dentro do modal. Trocar de aba limpa tudo | Erros do modal de ajuste apareciam atrás dele; erro de um item ia para o topo e valia para a lista inteira; trocar de aba não limpava |
+| trocas | n/a | Responder pedido recebido: `item:recebida-<id>`; cancelar solicitação: `item:solicitada-<id>`, ambos com "Tentar de novo" e resposta otimista revertida na falha | Pedir troca: `modal:pedir-troca`, dentro do modal; sucesso em `pagina`; mensagens de aba em `aba:recebidas` e `aba:solicitadas`, limpas ao trocar de aba | Erro do modal aparecia atrás dele; cancelar e responder compartilhavam um único banner no topo. A aprovação de trocas saiu desta tela (agora em `aprovacoes`) |
 | minha-escala | pendente | pendente | pendente | Migra na etapa de unificação |
+
+### Confirmação inline (`InlineConfirm`)
+
+Ações irreversíveis da Central de Aprovações (rejeitar cadastro, escala ou troca, cancelar pedido, aprovar escalas em lote) pedem confirmação no próprio item, sem modal: o botão vira "Confirmar ..." / "Cancelar", com motivo opcional quando a API aceita. Aprovar uma única escala ou troca não pede confirmação (como antes). O erro da ação continua indo para o escopo do item.
 
 ## Como migrar uma tela pendente
 
