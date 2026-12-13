@@ -224,6 +224,9 @@ describe('trocas (item 3)', () => {
     h.prisma.departmentMember.findMany.mockResolvedValue([{ userId: 'g1', user: baseUser('g1') }]);
     await notifySwapResponded({ swapRequestId: 'w1', action: 'ACCEPT' });
     expect(send.mock.calls.map((c) => c[0].userId).sort()).toEqual(['g1', 'r1']);
+    // O gestor recebe o link direto da aba Trocas da Central de Aprovações
+    const aoGestor = send.mock.calls.find((c) => c[0].userId === 'g1');
+    expect(JSON.stringify(aoGestor)).toContain('/aprovacoes?aba=trocas');
 
     send.mockClear();
     h.prisma.swapRequest.findUnique.mockResolvedValue(

@@ -24,3 +24,11 @@ Itens abertos depois da entrega de `event-notifications.ts` e `swap-event-notifi
 - **Opt-out de e-mail e recuperação de senha**: hoje quem tem opt-out de e-mail não recebe o link de redefinição. Decidir se e-mail de segurança de conta é exceção ao opt-out.
 - **Configuração de e-mail**: o canal usa Resend (`RESEND_API_KEY`, `EMAIL_FROM` com domínio verificado, `APP_URL`). Sem a chave o canal só simula (log com e-mail mascarado), e em desenvolvimento o link de redefinição não aparece mais no terminal.
 - **Envio assíncrono**: as rotas usam `after()` do Next; fora de escopo de requisição cai para promessa solta. Sem fila durável, uma falha de canal perde o aviso (a reserva é liberada, mas ninguém tenta de novo).
+
+## Pendências da Central de Aprovações (U2)
+
+- **Quem gerou a escala preliminar**: `Assignment` não registra o gerador, então não dá para sinalizar "Você gerou esta escala" (só "Você está nesta escala preliminar", quando o aprovador é o escalado). A sinalização de autoria de trocas (solicitante e alvo) já existe. Bloquear a autoaprovação continua sendo decisão de regra de negócio: o dono decidiu apenas sinalizar. Guardar o gerador exige migration e decisão (campo no `Assignment` ou entrada em auditoria consultável).
+- **Aprovar escala sem confirmação**: aprovar uma única escala (e uma única troca) continua com 1 clique, como antes; só o lote e as rejeições pedem confirmação inline. Se a leitura de "aprovar escala é irreversível" for rígida, adicionar a confirmação custa +1 clique no fluxo (meta passaria de 2 para 3).
+- **Cadastros sem igreja ativa**: `buildPendingRegistrationWhere` mantém o comportamento anterior (sem igreja ativa, quem não é admin vê todos os pendentes). Decidir se falha fechado como as trocas.
+- **Escolha obrigatória de departamento**: o cadastro deixou de pré-selecionar o primeiro departamento da lista quando o aprovador tem mais de um (agora só sugere quando há exatamente um). Admin e ancião passam a escolher o departamento explicitamente (+1 clique por cadastro).
+- **`/api/trocas`**: ainda devolve `paraAprovacao` (contrato mantido) e `/trocas` já não usa; a consulta roda a cada recarga da lista. Remover o campo exige combinar uma mudança de contrato.

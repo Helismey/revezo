@@ -4,7 +4,18 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@revezo/db';
 import TrocasClient from './TrocasClient';
 
-export default async function TrocasPage() {
+export default async function TrocasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string | string[] }>;
+}) {
+  // A aprovação de trocas mudou para a Central de Aprovações. Links antigos (notificações já
+  // enviadas, favoritos) continuam funcionando por este redirect, que deve ficar permanente.
+  const { aba } = await searchParams;
+  if (aba === 'aprovacoes') {
+    redirect('/aprovacoes?aba=trocas');
+  }
+
   const [session, userContext, { activeChurch }] = await Promise.all([
     getSession(),
     getCurrentUserContext(),
@@ -16,83 +27,11 @@ export default async function TrocasPage() {
   }
 
   const userId = session.userId;
-  const isAdmin = userContext.globalRole === 'ADMIN_MASTER';
-  const isPastor = userContext.globalRole === 'PASTOR';
-  const isElder = userContext.globalRole === 'ELDER';
-  const managedDeptIds = userContext.departmentMemberships
-    .filter((m) => m.role === 'MANAGER')
-    .map((m) => m.departmentId);
-
-  const canApprove = Boolean(isAdmin || isPastor || isElder || managedDeptIds.length > 0);
-
   const myDeptIds = userContext.departmentMemberships.map((m) => m.departmentId);
   const now = new Date();
 
-  // Filtro de escopo para pedidos aguardando aprovação de gestor/liderança
-  let churchFilter: any = {};
-  if (canApprove) {
-    if (activeChurch) {
-      if (
-        isAdmin ||
-        (isPastor && Boolean(userContext.pastorChurchIds?.includes(activeChurch.id))) ||
-        (isElder && userContext.churchId === activeChurch.id)
-      ) {
-        churchFilter = {
-          assignment: {
-            slot: {
-              department: {
-                churchId: activeChurch.id,
-              },
-            },
-          },
-        };
-      } else if (managedDeptIds.length > 0) {
-        churchFilter = {
-          assignment: {
-            slot: {
-              departmentId: { in: managedDeptIds },
-              department: {
-                churchId: activeChurch.id,
-              },
-            },
-          },
-        };
-      }
-    } else {
-      if (isPastor) {
-        churchFilter = {
-          assignment: {
-            slot: {
-              department: {
-                churchId: { in: userContext.pastorChurchIds || [] },
-              },
-            },
-          },
-        };
-      } else if (isElder) {
-        churchFilter = {
-          assignment: {
-            slot: {
-              department: {
-                churchId: userContext.churchId,
-              },
-            },
-          },
-        };
-      } else if (!isAdmin) {
-        churchFilter = {
-          assignment: {
-            slot: {
-              departmentId: { in: managedDeptIds },
-            },
-          },
-        };
-      }
-    }
-  }
-
-  // Executa todas as 5 consultas necessárias em paralelo no servidor (elimina waterfall client-side)
-  const [myFutureAssignments, potentialTargets, solicitadas, recebidas, paraAprovacao] =
+  // Executa as consultas necessárias em paralelo no servidor (elimina waterfall client-side)
+  const [myFutureAssignments, potentialTargets, solicitadas, recebidas] =
     await Promise.all([
       prisma.assignment.findMany({
         where: {
@@ -192,37 +131,6 @@ export default async function TrocasPage() {
         },
         orderBy: { createdAt: 'desc' },
       }),
-      canApprove
-        ? prisma.swapRequest.findMany({
-            where: {
-              status: 'PENDING_MANAGER',
-              ...churchFilter,
-            },
-            include: {
-              requester: {
-                select: { id: true, name: true, photoUrl: true },
-              },
-              targetUser: {
-                select: { id: true, name: true, photoUrl: true },
-              },
-              assignment: {
-                include: {
-                  slot: {
-                    include: {
-                      program: true,
-                      department: true,
-                      function: true,
-                    },
-                  },
-                },
-              },
-              reviewedBy: {
-                select: { id: true, name: true },
-              },
-            },
-            orderBy: { updatedAt: 'desc' },
-          })
-        : Promise.resolve([]),
     ]);
 
   const serializeSwap = (item: any) => ({
@@ -244,8 +152,7 @@ export default async function TrocasPage() {
   return (
     <TrocasClient
       userId={userId}
-      isAdmin={isAdmin}
-      isManager={canApprove}
+      initialTab={aba === 'solicitadas' ? 'solicitadas' : 'recebidas'}
       myFutureAssignments={myFutureAssignments.map((a) => ({
         id: a.id,
         programTitle: a.slot.program.title,
@@ -260,7 +167,6 @@ export default async function TrocasPage() {
       initialSwaps={{
         solicitadas: solicitadas.map(serializeSwap),
         recebidas: recebidas.map(serializeSwap),
-        paraAprovacao: paraAprovacao.map(serializeSwap),
       }}
     />
   );

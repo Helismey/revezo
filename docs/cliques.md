@@ -28,9 +28,9 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 |---|---|---|---|---|---|---|---|
 | Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | não atingida | 5 / 1 (Montar escalas na barra: -1; falta o botão no programa; etapa de escalas) |
 | Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas, Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
-| Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | igual (na aba Trocas de Aprovações) | atingida | 2 / 1 (Trocas segue na barra principal; sem isso passaria a 3 por causa do "Mais") |
-| Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | Aprovações direto na barra, Vincular & Aprovar, Confirmar | atingida | 3 / 1 (Aprovações passou a ficar na barra principal) |
-| Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | Aprovações, Aprovar (aba já aberta quando só há escalas) | não atingida | 3 / 1 (Aprovações na barra; falta a aba abrir já em Escalas; etapa de aprovações) |
+| Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | card Trocas Pendentes da tela inicial (abre `/aprovacoes?aba=trocas`), Aprovar Troca | atingida | 2 / 1 (card Trocas Pendentes, Aprovar Troca) |
+| Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | card Aprovações Pendentes da tela inicial (abre na aba Cadastros), Vincular & Aprovar (departamento já sugerido se o gestor tem um só), Confirmar | atingida | 3 / 1 (card Aprovações Pendentes, Vincular & Aprovar, Confirmar Aprovação) |
+| Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | card Aprovações Pendentes (abre na primeira aba com pendência), Aprovar | atingida | 2 / 1 (card Aprovações Pendentes, Aprovar; só havia escalas pendentes) |
 | Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | 1 / 0 |
 | Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
 | Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | 5 / 2 (sem mudança; etapa de trocas) |
@@ -46,8 +46,8 @@ Observações das medições:
 - "Aprovar troca" e "Confirmar presença" já cumprem a meta; as estimativas da análise estavam acima do real.
 - "Pedir troca" medido indicando um substituto no select (caminho completo). Sem indicar, seriam 4.
 - "Desmarcar" na tela inicial passou de 1 clique sem confirmação para 2 (Desmarcar, Confirmar desmarcação), de propósito. Pela tela Minha escala seriam 3 (menu, Desmarcar, Confirmar desmarcação; o motivo continua obrigatório ali).
-- Navegação da liderança (admin, pastor, ancião e gestor): Minha escala, Montar escalas e Aprovações ficam na barra principal do desktop. "Trocas de escala" segue na barra de forma transitória; ao entrar na aba Trocas isso deixa de valer.
 - "Resultado final" medido em Chromium 1280x720, banco `revezo_cliques_*`, depois das mudanças desta etapa (menu, `/disponibilidade` como aba de Minha escala, desmarcar inline).
+- Aprovações (U2): o card "Aprovações Pendentes" da tela inicial passou a somar cadastros, escalas e trocas, e a Central abre na primeira aba com pendência (Cadastros, Escalas, Trocas) ou na que vier em `?aba=`. Se houver cadastro e escala pendentes ao mesmo tempo, aprovar a escala custa +1 clique (trocar de aba). Pelo menu "Mais" (1280 px) o caminho custa +1 clique em relação ao card.
 - Os valores de "Mais" mudam com a largura da janela e os badges de contagem; o 1 clique extra de Aprovações e Auditoria é do viewport 1280.
 
 ## Não medido

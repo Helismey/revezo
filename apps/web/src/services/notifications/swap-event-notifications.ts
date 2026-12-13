@@ -182,7 +182,7 @@ export async function notifySwapResponded(params: {
           managerName: mgr.user.name,
           requesterName: swap.requester.name,
           targetName: swap.targetUser.name,
-          approvalsUrl: `${baseUrl}/aprovacoes`,
+          approvalsUrl: `${baseUrl}/aprovacoes?aba=trocas`,
         }),
       });
     }

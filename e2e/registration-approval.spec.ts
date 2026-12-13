@@ -98,18 +98,21 @@ test.describe('E2E: Cadastro e Triagem/Aprovação de Voluntários', () => {
     // Validação da interface de aprovações
     await expect(page.getByRole('heading', { name: /central de aprovações/i })).toBeVisible();
 
-    // Abas de triagem
-    const tabNovosCadastros = page.getByRole('tab', { name: /novos cadastros/i });
-    const tabEscalas = page.getByRole('tab', { name: /escalas aguardando aprovação/i });
+    // Abas de triagem (Central de Aprovações: Cadastros, Escalas preliminares e Trocas)
+    const tabNovosCadastros = page.getByRole('tab', { name: /^cadastros/i });
+    const tabEscalas = page.getByRole('tab', { name: /^escalas preliminares/i });
+    const tabTrocas = page.getByRole('tab', { name: /^trocas/i });
 
     await expect(tabNovosCadastros).toBeVisible();
     await expect(tabEscalas).toBeVisible();
+    await expect(tabTrocas).toBeVisible();
 
     // Alternância de abas
     await tabEscalas.click();
     await expect(page.getByText(/nenhuma escala preliminar aguardando aprovação/i).or(page.getByRole('button', { name: /aprovar selecionadas/i }))).toBeVisible();
 
     await tabNovosCadastros.click();
+    await expect(page).toHaveURL(/aba=cadastros/);
 
     // Auditoria de Acessibilidade no painel de aprovações
     const accessibilityScan = await new AxeBuilder({ page })
