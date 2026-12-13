@@ -447,7 +447,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
             </div>
 
             <Link
-              href="/disponibilidade"
+              href="/minha-escala?aba=disponibilidade"
               className="btn btn-secondary justify-center"
             >
               Minha Disponibilidade →
