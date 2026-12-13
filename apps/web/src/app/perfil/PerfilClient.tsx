@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
 import { PushNotificationManager } from '@/components/PushNotificationManager';
 import { Warning } from '@/components/Icons';
 
@@ -122,7 +122,6 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
   } | null>(null);
   const [verificationCode, setVerificationCode] = useState('');
   const [enablingMfa, setEnablingMfa] = useState(false);
-  const [setupError, setSetupError] = useState<string | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [copiedCodes, setCopiedCodes] = useState(false);
 
@@ -130,24 +129,28 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
   const [disableModalOpen, setDisableModalOpen] = useState(false);
   const [disablePassword, setDisablePassword] = useState('');
   const [disablingMfa, setDisablingMfa] = useState(false);
-  const [disableError, setDisableError] = useState<string | null>(null);
 
   // Modal de Exclusão de Dados (LGPD)
   const [eraseModalOpen, setEraseModalOpen] = useState(false);
   const [erasePassword, setErasePassword] = useState('');
   const [eraseReason, setEraseReason] = useState('');
   const [eraseLoading, setEraseLoading] = useState(false);
-  const [eraseError, setEraseError] = useState<string | null>(null);
 
   // Estado da UI
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const SETUP_SCOPE = scopes.modal('mfa-ativar');
+  const DISABLE_SCOPE = scopes.modal('mfa-desativar');
+  const ERASE_SCOPE = scopes.modal('excluir-dados');
+  const MFA_SCOPE = scopes.item('mfa');
+  const EXPORT_SCOPE = scopes.item('exportar');
+  useClearFeedbackOnChange(fb, activeTab);
   const [exporting, setExporting] = useState(false);
   const safePhotoSrc = getSafeHttpsImageUrl(photoUrl);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage(null);
+    fb.clear(scopes.page);
     setSaving(true);
 
     try {
@@ -204,22 +207,13 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Não foi possível atualizar o perfil. Verifique os campos e tente novamente.',
-        });
+        fb.error(scopes.page, data.error || 'Não foi possível atualizar o perfil. Verifique os campos e tente novamente.');
         return;
       }
 
-      setMessage({
-        type: 'sucesso',
-        text: 'Seu perfil foi atualizado com sucesso.',
-      });
+      fb.success(scopes.page, 'Seu perfil foi atualizado com sucesso.');
     } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de comunicação com o servidor. Verifique sua conexão e tente novamente.',
-      });
+      fb.error(scopes.page, 'Erro de comunicação com o servidor. Verifique sua conexão e tente novamente.');
     } finally {
       setSaving(false);
     }
@@ -227,6 +221,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
   const handleExportData = async () => {
     setExporting(true);
+    fb.clear(EXPORT_SCOPE);
     try {
       const response = await fetch('/api/perfil/exportar');
       if (!response.ok) {
@@ -242,9 +237,8 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Não foi possível gerar a cópia dos dados no momento. Tente novamente mais tarde.',
+      fb.error(EXPORT_SCOPE, 'Não foi possível gerar a cópia dos dados no momento. Tente novamente mais tarde.', {
+        retry: () => void handleExportData(),
       });
     } finally {
       setExporting(false);
@@ -253,7 +247,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
   const handleStartMfaSetup = async () => {
     setSetupLoading(true);
-    setSetupError(null);
+    fb.clear(MFA_SCOPE);
     setVerificationCode('');
     setCopiedSecret(false);
     setCopiedCodes(false);
@@ -264,14 +258,14 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setSetupError(data.error || 'Não foi possível gerar a configuração de 2FA.');
+        fb.error(MFA_SCOPE, data.error || 'Não foi possível gerar a configuração de 2FA.');
         setSetupLoading(false);
         return;
       }
       setSetupData(data);
       setSetupModalOpen(true);
     } catch {
-      setSetupError('Erro de conexão ao iniciar configuração.');
+      fb.error(MFA_SCOPE, 'Erro de conexão ao iniciar configuração.');
     } finally {
       setSetupLoading(false);
     }
@@ -282,7 +276,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
     if (!setupData || verificationCode.trim().length !== 6) return;
 
     setEnablingMfa(true);
-    setSetupError(null);
+    fb.clear(SETUP_SCOPE);
 
     try {
       const res = await fetch('/api/auth/mfa/enable', {
@@ -297,7 +291,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setSetupError(data.error || 'Código incorreto. Confira seu aplicativo autenticador.');
+        fb.error(SETUP_SCOPE, data.error || 'Código incorreto. Confira seu aplicativo autenticador.');
         return;
       }
 
@@ -305,12 +299,10 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       setRecoveryCodesCount(setupData.recoveryCodeHashes.length);
       setSetupModalOpen(false);
       setSetupData(null);
-      setMessage({
-        type: 'sucesso',
-        text: 'Verificação em duas etapas (2FA) ativada com sucesso. Guarde seus códigos de recuperação.',
-      });
+      fb.clearModal('mfa-ativar');
+      fb.success(MFA_SCOPE, 'Verificação em duas etapas (2FA) ativada com sucesso. Guarde seus códigos de recuperação.');
     } catch {
-      setSetupError('Erro de conexão ao ativar verificação em duas etapas.');
+      fb.error(SETUP_SCOPE, 'Erro de conexão ao ativar verificação em duas etapas.');
     } finally {
       setEnablingMfa(false);
     }
@@ -321,7 +313,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
     if (!disablePassword) return;
 
     setDisablingMfa(true);
-    setDisableError(null);
+    fb.clear(DISABLE_SCOPE);
 
     try {
       const res = await fetch('/api/auth/mfa/disable', {
@@ -334,7 +326,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setDisableError(data.error || 'Senha incorreta. Não foi possível desativar o 2FA.');
+        fb.error(DISABLE_SCOPE, data.error || 'Senha incorreta. Não foi possível desativar o 2FA.');
         return;
       }
 
@@ -342,12 +334,10 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
       setRecoveryCodesCount(0);
       setDisableModalOpen(false);
       setDisablePassword('');
-      setMessage({
-        type: 'sucesso',
-        text: 'Verificação em duas etapas desativada.',
-      });
+      fb.clearModal('mfa-desativar');
+      fb.success(MFA_SCOPE, 'Verificação em duas etapas desativada.');
     } catch {
-      setDisableError('Erro de conexão ao desativar verificação em duas etapas.');
+      fb.error(DISABLE_SCOPE, 'Erro de conexão ao desativar verificação em duas etapas.');
     } finally {
       setDisablingMfa(false);
     }
@@ -358,7 +348,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
     if (!erasePassword) return;
 
     setEraseLoading(true);
-    setEraseError(null);
+    fb.clear(ERASE_SCOPE);
 
     try {
       const res = await fetch('/api/perfil/excluir', {
@@ -372,14 +362,14 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setEraseError(data.error || 'Não foi possível processar a exclusão dos dados.');
+        fb.error(ERASE_SCOPE, data.error || 'Não foi possível processar a exclusão dos dados.');
         return;
       }
 
       // Redireciona para login informando encerramento
       window.location.href = '/login';
     } catch {
-      setEraseError('Erro de conexão ao solicitar exclusão dos dados.');
+      fb.error(ERASE_SCOPE, 'Erro de conexão ao solicitar exclusão dos dados.');
     } finally {
       setEraseLoading(false);
     }
@@ -466,7 +456,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         </aside>
 
         <div className="min-w-0 space-y-6 lg:order-1">
-          {message && <AlertBanner type={message.type} message={message.text} />}
+          <ScopedFeedback feedback={fb} scope={scopes.page} />
 
           {/* Abas de Navegação */}
           <div className="flex border-b border-line gap-2 overflow-x-auto pb-px">
@@ -967,7 +957,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                         <button
                           type="button"
                           onClick={() => {
-                            setDisableError(null);
+                            fb.clearModal('mfa-desativar');
                             setDisablePassword('');
                             setDisableModalOpen(true);
                           }}
@@ -987,6 +977,8 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                       )}
                     </div>
                   </div>
+
+                  <ScopedFeedback feedback={fb} scope={MFA_SCOPE} />
 
                   {mfaEnabled && (
                     <div className="border-t border-line pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 meta-text">
@@ -1034,6 +1026,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   >
                     {exporting ? 'Gerando arquivo...' : 'Baixar cópia dos meus dados (JSON)'}
                   </button>
+                  <ScopedFeedback feedback={fb} scope={EXPORT_SCOPE} />
                 </div>
 
                 {/* Direito de Eliminação de Dados (Art. 18 LGPD) */}
@@ -1045,7 +1038,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   <button
                     type="button"
                     onClick={() => {
-                      setEraseError(null);
+                      fb.clearModal('excluir-dados');
                       setErasePassword('');
                       setEraseReason('');
                       setEraseModalOpen(true);
@@ -1112,7 +1105,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </p>
             </div>
 
-            {setupError && <AlertBanner type="erro" message={setupError} />}
+            <ScopedFeedback feedback={fb} scope={SETUP_SCOPE} />
 
             {/* Passo 1 */}
             <div className="space-y-3 p-4 panel-soft">
@@ -1214,6 +1207,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
                   onClick={() => {
                     setSetupModalOpen(false);
                     setSetupData(null);
+                    fb.clearModal('mfa-ativar');
                   }}
                   className="btn btn-ghost btn-sm"
                 >
@@ -1250,7 +1244,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </p>
             </div>
 
-            {disableError && <AlertBanner type="erro" message={disableError} />}
+            <ScopedFeedback feedback={fb} scope={DISABLE_SCOPE} />
 
             <form onSubmit={handleConfirmDisableMfa} className="space-y-4">
               <div className="space-y-1">
@@ -1272,7 +1266,10 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               <div className="flex items-center justify-end space-x-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setDisableModalOpen(false)}
+                  onClick={() => {
+                    fb.clearModal('mfa-desativar');
+                    setDisableModalOpen(false);
+                  }}
                   className="btn btn-ghost btn-sm"
                 >
                   Cancelar
@@ -1308,7 +1305,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               </p>
             </div>
 
-            {eraseError && <AlertBanner type="erro" message={eraseError} />}
+            <ScopedFeedback feedback={fb} scope={ERASE_SCOPE} />
 
             <form onSubmit={handleConfirmEraseData} className="space-y-4">
               <div className="space-y-1">
@@ -1344,7 +1341,10 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
               <div className="flex items-center justify-end space-x-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setEraseModalOpen(false)}
+                  onClick={() => {
+                    fb.clearModal('excluir-dados');
+                    setEraseModalOpen(false);
+                  }}
                   className="btn btn-ghost btn-sm"
                 >
                   Cancelar
