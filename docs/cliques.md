@@ -1,0 +1,95 @@
+# Cliques por fluxo: medição e metas
+
+Parte 1 da iniciativa "reduzir cliques" (medir antes de mudar). Os números abaixo vêm de `e2e/cliques.spec.ts`, executado de verdade contra o app local, e não de estimativa. A coluna "Resultado final" fica em branco para ser preenchida depois das mudanças.
+
+## Metodologia
+
+**O que conta como clique**
+- Todo evento `click` com `isTrusted === true`, capturado na fase de captura (`e2e/helpers/contagem-cliques.ts`). `locator.click()` do Playwright gera clique confiável; `element.click()` por script não conta.
+- Toda escolha em `<select>` conta 1 (o teste declara a intenção com `escolherOpcao()`, porque o `selectOption` do Playwright dispara `change` não confiável). `change` sem intenção declarada não conta.
+- Abrir o menu "Mais" conta, porque é um clique real do usuário.
+- Não contam: digitar (`fill`), teclas, rolagem, foco, e o `page.goto` inicial.
+
+**O que conta como navegação**
+- Troca de URL (caminho + query, sem hash) do frame principal, depois do início da contagem, causada por um clique nos 10 s anteriores. Cobre navegação de servidor e do roteador do Next (pushState).
+- Não contam: redirect de servidor (o frame só reporta a URL final, então vira 1 navegação, não 2), `router.refresh()` e reload (mesma URL). Trocas de URL sem clique anterior aparecem em `navegacoesAutomaticas` e não somam (nenhuma ocorreu nas medições).
+
+**Condições da medição**
+- Chromium desktop 1280x720 (projeto "Desktop Chrome"). No 1280 px a barra principal estoura e vários itens ficam em "Mais" (custa 1 clique). **Isso depende da largura e do número de itens do perfil**; por isso Aprovações e Auditoria passam por "Mais".
+- Cada fluxo parte de uma tela inicial (em geral `/`, já carregada, logado) e termina quando o resultado aparece na tela.
+- Contas do seed (`pnpm db:seed`); sessão por cookie assinado, sem digitar senha. Dados do fluxo criados por fixtures (`e2e/helpers/cliques-fixtures.ts`).
+- Mobile não medido: a barra inferior tem outro caminho de menu. Os testes são pulados no projeto "Mobile Chrome".
+
+## Tabela por perfil e fluxo
+
+Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = navegações entre telas.
+
+| Perfil | Fluxo | Caminho atual (passo a passo, a partir de) | Medido (cliques / nav) | Alvo (cliques / nav) | Caminho alvo | Meta | Resultado final |
+|---|---|---|---|---|---|---|---|
+| Gestor | Montar escala de programa recém-criado | de `/programas`: Mais, Escalas, escolher programa no select, Escalar voluntário, escolher voluntário, Confirmar escala | 6 / 1 (estimativa ~6) | 4 / 1 | Montar escala (botão no programa, abre `/escalas?programa=ID`), Escalar voluntário, voluntário, Confirmar | não atingida | |
+| Gestor | Preencher vaga a partir do aviso | de `/`: card Vagas Abertas, Escalar agora | 2 / 1 | 2 / 1 | igual | atingida | |
+| Gestor | Aprovar troca | de `/`: menu Trocas de escala (aba Aprovações já abre), Aprovar Troca | 2 / 1 (estimativa 3) | 2 / 1 | igual (na aba Trocas de Aprovações) | atingida | |
+| Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | Aprovações direto na barra, Vincular & Aprovar, Confirmar | não atingida | |
+| Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | Aprovações, Aprovar (aba já aberta quando só há escalas) | não atingida | |
+| Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | |
+| Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar (confirmação será adicionada; o teto sobe de propósito) | atingida | |
+| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | |
+| Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | igual | atingida | |
+| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | não atingida | |
+| Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual | atingida | |
+| Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | não atingida | |
+| Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | |
+| Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | |
+
+Observações das medições:
+- Em "Gerar escala automática" o programa fixture não é o primeiro da lista (o seed tem um programa mais cedo), por isso há o clique de seleção; se o padrão passar a ser o próximo programa futuro, a seleção some.
+- "Aprovar troca" e "Confirmar presença" já cumprem a meta; as estimativas da análise estavam acima do real.
+- "Pedir troca" medido indicando um substituto no select (caminho completo). Sem indicar, seriam 4.
+- "Desmarcar" hoje é 1 clique na tela inicial, sem confirmação; pela tela Minha Escala seriam 3 (menu, Desmarcar, Confirmar desmarcação).
+- Os valores de "Mais" mudam com a largura da janela e os badges de contagem; o 1 clique extra de Aprovações e Auditoria é do viewport 1280.
+
+## Não medido
+
+| O quê | Causa |
+|---|---|
+| Qualquer fluxo no celular (Pixel 5) | Barra inferior com outro caminho de menu; testes pulados no projeto "Mobile Chrome". Medir à parte se for prioridade. |
+| Caminhos alternativos (ex.: Trocas pelo menu em vez de Minha escala; aprovar pelo botão Aprovar rápido de `/escalas`) | Fora do escopo; um fluxo por linha. |
+| Fluxos com ação real de e-mail/WhatsApp/push | Os canais ficam em simulação; só a ação na interface foi medida. |
+
+## Como rodar
+
+Os fluxos GRAVAM dados. Use um banco só de testes (o spec recusa bancos cujo nome não contenha `test`, `e2e` ou `cliques`, a menos que `CLIQUES_PERMITIR_QUALQUER_BANCO=1`).
+
+```bash
+# 1. banco de teste, migrado e com seed (exemplo com o Postgres do docker-compose)
+docker exec escala-igreja-postgres psql -U escala_user -d postgres -c "CREATE DATABASE revezo_cliques"
+export DATABASE_URL=postgresql://escala_user:escala_password@localhost:5432/revezo_cliques
+export DIRECT_URL=$DATABASE_URL
+export AUTH_SECRET=<uma chave com 32+ caracteres>
+pnpm install
+pnpm db:migrate:deploy
+pnpm db:seed
+pnpm --filter @revezo/db... build        # o helper de fixtures importa packages/db/dist
+
+# 2. servidor com as mesmas variáveis (o Playwright reaproveita se já estiver em :3000;
+#    se não, sobe `pnpm dev` herdando o ambiente do shell)
+pnpm dev
+
+# 3. suíte de cliques (somente desktop; o mobile é pulado)
+pnpm exec playwright test e2e/cliques.spec.ts --project="Desktop Chrome"
+```
+
+- Cuidado: se já houver um servidor em :3000 apontando para outro banco (por exemplo o de desenvolvimento), os dados do teste vão para esse banco. Pare-o antes.
+- As medições ficam em `test-results/cliques-medidos.json` e nas anotações `medido` e `passos` do relatório.
+- Sem `DATABASE_URL` ou com banco que não pareça de teste, os testes são pulados com a causa registrada (não vermelhos).
+
+### Metas e a suíte verde
+
+Fluxo com `metaAtingida: false` na tabela `FLUXOS` é medido e marcado como falha esperada (`test.fail`), então a suíte fica verde.
+- Para exigir as metas agora: `CLIQUES_EXIGIR_META=1 pnpm exec playwright test e2e/cliques.spec.ts --project="Desktop Chrome"` (os fluxos pendentes ficam vermelhos).
+- Ao implementar uma mudança e atingir a meta: troque `metaAtingida` para `true`. Se a meta for atingida com o flag ainda `false`, o teste "passa inesperadamente" e o Playwright o reporta como falha, lembrando de atualizar o flag.
+- Para mudar um alvo, edite só `cliques` e `navegacoes` em `FLUXOS`, e a tabela acima.
+
+### Smoke
+
+`pnpm test:e2e:smoke` (`playwright test e2e/smoke.spec.ts`) segue válido e documentado no `package.json`; não depende de banco (páginas públicas) e usa o mesmo servidor `pnpm dev` na porta 3000.
