@@ -7,6 +7,7 @@ import { ListBullets, Calendar, Check, ArrowsLeftRight, X, Warning } from '@/com
 import { ActionSubmitButton } from '@/components/ActionSubmitButton';
 import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { buildDeclineReason, isUrgentDecline } from '@/lib/decline-reason';
+import { buildMinhaEscalaUrl } from './abas';
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -253,7 +254,7 @@ export function MinhaEscalaClient({
                     )}
 
                     <Link
-                      href="/trocas"
+                      href={buildMinhaEscalaUrl('trocas', { escala: asg.id })}
                       className="btn btn-secondary btn-sm"
                     >
                       <ArrowsLeftRight size={16} /> Pedir Troca

@@ -377,7 +377,7 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       expect(paths).not.toContain('/historico'); // Histórico e relatórios é restrito à gestão
       expect(paths).toContain('/minha-escala');
       expect(paths).not.toContain('/disponibilidade'); // virou aba de /minha-escala
-      expect(paths).toContain('/trocas');
+      expect(paths).not.toContain('/trocas'); // virou aba de /minha-escala
       expect(paths).toContain('/programas');
     });
   });

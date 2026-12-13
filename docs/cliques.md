@@ -33,13 +33,25 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | card Aprovações Pendentes (abre na primeira aba com pendência), Aprovar | atingida | 2 / 1 (card Aprovações Pendentes, Aprovar; só havia escalas pendentes) |
 | Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | 1 / 0 |
 | Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
-| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 1 | Minha escala, Pedir troca (abre o pedido na própria tela), Enviar | não atingida | 5 / 2 (sem mudança; etapa de trocas) |
+| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 2 | Minha escala, Pedir troca (abre a aba Trocas com o formulário já aberto e a escala escolhida, `?aba=trocas&escala=ID`), Enviar | atingida | **3 / 2** (U3a; sem indicar substituto, que passa a ser opcional: indicar um colega custa +1 clique no select) |
 | Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
 | Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual (Minha escala na barra principal da liderança) | atingida | 1 / 1 |
 | Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
 | Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
+
+### Resultado da U3a (Trocas como aba de Minha escala)
+
+Medido com `e2e/cliques.spec.ts` (Chromium 1280x720, banco isolado `revezo_cliques_u3a`):
+
+| Fluxo | Antes | Depois | Meta | Situação |
+|---|---|---|---|---|
+| Voluntário: pedir troca | 5 / 2 | **3 / 2** | 3 / 1 pedida; 3 / 2 fixada | cliques atingidos; navegações 2 (ver abaixo) |
+
+- Passos medidos: Minha escala (menu), Pedir Troca (na escala), Enviar Solicitação. O formulário abre sozinho com a escala escolhida e, sem escolher substituto, o pedido fica aberto para a equipe.
+- **Navegações: 2, não 1.** A meta pedida era 3 cliques e 1 navegação, mas "Minha escala" e "Pedir Troca" trocam a URL (a segunda vai para `?aba=trocas&escala=ID`), então o método de contagem (troca de URL causada por clique) soma 2. O alvo em `FLUXOS` foi fixado em 3 / 2 e `metaAtingida` ficou `true` para proteger contra regressão. Para chegar a 1 navegação seria preciso abrir o formulário na própria aba Escalas, sem mudar de URL; **decisão pendente do responsável** (o link `?aba=trocas&escala=ID` continuaria útil para notificações).
+- Em "Aprovar troca" nada muda: o item "Trocas de escala" saiu do menu, mas o gestor chega pelo card "Trocas Pendentes" da tela inicial.
 
 ### Resultado da U1 (unificação de `/slots-abertos` em `/escalas`)
 

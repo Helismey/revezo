@@ -111,7 +111,7 @@ export async function notifySwapOpenRequest(params: { swapRequestId: string }): 
       return validateSwapProposal({ requesterId: swap.requesterId, targetCandidate: candidate, originSlot: slotReq }).valid;
     });
 
-    const swapsUrl = `${getBaseUrl()}/trocas`;
+    const swapsUrl = `${getBaseUrl()}/minha-escala?aba=trocas`;
     for (const m of eligible.slice(0, MAX_OPEN_SWAP_RECIPIENTS)) {
       await sendEventNotice({
         user: m.user,
@@ -156,7 +156,7 @@ export async function notifySwapResponded(params: {
         requesterName: swap.requester.name,
         targetName: swap.targetUser.name,
         accepted,
-        swapsUrl: `${baseUrl}/trocas`,
+        swapsUrl: `${baseUrl}/minha-escala?aba=trocas&sub=solicitadas`,
       }),
     });
 
@@ -244,7 +244,7 @@ export async function notifySwapCancelled(params: { swapRequestId: string }): Pr
         ...slotInfo(swap),
         targetName: swap.targetUser.name,
         requesterName: swap.requester.name,
-        swapsUrl: `${getBaseUrl()}/trocas`,
+        swapsUrl: `${getBaseUrl()}/minha-escala?aba=trocas`,
       }),
     });
   } catch (err) {

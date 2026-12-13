@@ -135,6 +135,15 @@ describe('Navegação e Menus', () => {
     expect(navAdmin.moreSheet.map((i) => i.id)).toContain('configuracoes');
   });
 
+  it('não existe mais o item de menu "trocas" (virou aba de Minha escala) e Minha escala carrega o badge', () => {
+    for (const u of [membroUser, gestorUser, adminUser, pastorUser, anciaoUser]) {
+      const itens = getAuthorizedMenuItems(u);
+      expect(itens.map((i) => i.id)).not.toContain('trocas');
+      expect(itens.map((i) => i.href)).not.toContain('/trocas');
+      expect(itens.find((i) => i.id === 'minha-escala')?.badge).toBe('unconfirmed');
+    }
+  });
+
   it('não existe mais o item de menu "disponibilidade" (virou aba de Minha escala)', () => {
     for (const u of [membroUser, gestorUser, adminUser, pastorUser, anciaoUser]) {
       expect(getAuthorizedMenuItems(u).map((i) => i.id)).not.toContain('disponibilidade');
@@ -196,9 +205,9 @@ describe('Navegação e Menus', () => {
       expect(ordenados.slice(0, 3)).toContain('inicio');
     });
 
-    it('liderança: Início, Minha escala, Montar escalas e Aprovações estão entre os 5 primeiros (Trocas ainda é principal, transitório)', () => {
+    it('liderança: Início, Minha escala, Montar escalas e Aprovações são os 4 primeiros (Trocas virou aba de Minha escala)', () => {
       const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(adminUser)).map((i) => i.id);
-      expect(ordenados.slice(0, 5)).toEqual(['inicio', 'minha-escala', 'trocas', 'escalas', 'aprovacoes']);
+      expect(ordenados.slice(0, 4)).toEqual(['inicio', 'minha-escala', 'escalas', 'aprovacoes']);
     });
 
     it('não perde nem duplica itens', () => {
