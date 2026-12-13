@@ -3,6 +3,7 @@ import { confirmImportMembersSchema, MAX_IMPORT_FILE_SIZE_BYTES } from '@revezo/
 import { batchImportMembersWithAudit } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can, HybridRateLimiter } from '@revezo/domain';
+import { runAfterResponse, notifyMemberInvite } from '@/services/notifications/event-notifications';
 
 // Rate limit da confirmação: 10 importações por hora por usuário (Regra 12)
 const importConfirmRateLimiter = new HybridRateLimiter({
@@ -79,9 +80,16 @@ export async function POST(request: Request) {
       ip: clientIp,
     });
 
+    const { createdEmails = [], ...publicResult } = result;
+    if (parsed.data.defaultStatus !== 'PENDING' && createdEmails.length > 0) {
+      runAfterResponse('convites da importação', async () => {
+        for (const email of createdEmails) await notifyMemberInvite({ email });
+      });
+    }
+
     return NextResponse.json({
       success: true,
-      ...result,
+      ...publicResult,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro ao confirmar importação de membros';

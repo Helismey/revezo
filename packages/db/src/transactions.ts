@@ -3659,6 +3659,8 @@ export interface BatchImportResult {
   updated: number;
   skipped: number;
   errors: string[];
+  /** Interno: e-mails dos usuários criados (para convite). A rota remove antes de responder. */
+  createdEmails?: string[];
 }
 
 export async function batchImportMembersWithAudit(
@@ -3713,6 +3715,7 @@ export async function batchImportMembersWithAudit(
       let updated = 0;
       let skipped = 0;
       const errors: string[] = [];
+      const createdEmails: string[] = [];
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -3779,6 +3782,7 @@ export async function batchImportMembersWithAudit(
             });
             existingUserMap.set(normalizedEmail, newUser);
             created++;
+            createdEmails.push(normalizedEmail);
             targetUserId = newUser.id;
           }
 
@@ -3856,6 +3860,7 @@ export async function batchImportMembersWithAudit(
         updated,
         skipped,
         errors,
+        createdEmails,
       };
     },
     { timeout: 30000 }

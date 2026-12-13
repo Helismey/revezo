@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { passwordResetRequestSchema } from '@revezo/contracts';
 import { requestPasswordResetToken } from '@revezo/db';
 import { passwordResetRateLimiter } from '@/lib/auth-service';
+import { runAfterResponse, notifyPasswordReset } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -39,14 +40,13 @@ export async function POST(request: Request) {
       userAgent,
     });
 
-    // Somente em desenvolvimento local o link vai para o terminal do servidor.
-    // O token nunca é devolvido na resposta HTTP.
-    if (process.env.NODE_ENV === 'development' && result.rawToken) {
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-      console.log('----------------------------------------------------');
-      console.log('[DEV] Link para redefinição de senha gerado:');
-      console.log(`${baseUrl}/redefinir-senha?token=${result.rawToken}`);
-      console.log('----------------------------------------------------');
+    // O link vai por e-mail (dispatcher) fora do caminho da resposta, para a latência não revelar
+    // se a conta existe. O token nunca é devolvido na resposta HTTP nem escrito em log.
+    if (result.rawToken) {
+      const rawToken = result.rawToken;
+      runAfterResponse('redefinição de senha', () =>
+        notifyPasswordReset({ email: parsed.data.email, rawToken })
+      );
     }
 
     // Regra 10 e Anti-enumeração: Resposta estritamente idêntica para o cliente
