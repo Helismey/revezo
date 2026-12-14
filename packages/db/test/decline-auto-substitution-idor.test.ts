@@ -18,6 +18,12 @@ vi.mock('../src/client.js', () => {
         state.txWrites.push('assignment.update');
         return { ...(state.assignment as object), ...args.data };
       }),
+      updateMany: vi.fn(async (args: { data: Record<string, unknown> }) => {
+        state.txWrites.push('assignment.updateMany');
+        state.assignment = { ...(state.assignment as object), ...args.data };
+        return { count: 1 };
+      }),
+      findUniqueOrThrow: vi.fn(async () => state.assignment),
     },
     featureFlag: { findUnique: vi.fn(async () => null) },
     auditLog: {

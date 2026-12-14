@@ -186,6 +186,8 @@ export async function approveScheduleAssignmentsWithAudit(params: ApproveSchedul
       where: {
         id: { in: assignmentIds },
         status: 'PENDING_APPROVAL',
+        // Voluntário inativo/pendente/rejeitado não entra na escala (fail closed).
+        user: { status: 'ACTIVE' },
       },
       include: {
         user: true,
@@ -206,14 +208,18 @@ export async function approveScheduleAssignmentsWithAudit(params: ApproveSchedul
     const updatedAssignments = [];
 
     for (const asg of assignments) {
-      const updated = await tx.assignment.update({
-        where: { id: asg.id },
+      // Transição condicional: só aprova o que ainda está PENDING_APPROVAL e cujo voluntário segue
+      // ACTIVE. Se outra requisição já decidiu (aprovou/removeu), esta escala é ignorada.
+      const claimed = await tx.assignment.updateMany({
+        where: { id: asg.id, status: 'PENDING_APPROVAL', user: { status: 'ACTIVE' } },
         data: {
           status: 'PENDING',
           approvedById: actorId,
           approvedAt: new Date(),
         },
       });
+      if (claimed.count !== 1) continue;
+      const updated = await tx.assignment.findUniqueOrThrow({ where: { id: asg.id } });
 
       updatedAssignments.push(updated);
 
@@ -235,6 +241,10 @@ export async function approveScheduleAssignmentsWithAudit(params: ApproveSchedul
           },
         },
       });
+    }
+
+    if (updatedAssignments.length === 0) {
+      throw new Error('Nenhuma escala pendente de aprovação encontrada.');
     }
 
     return {

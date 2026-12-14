@@ -218,7 +218,7 @@ describe('Auditoria e Histórico — Rotas de API e Segurança (/api/auditoria &
         status: 'ACTIVE',
         departmentMemberships: [{ departmentId: 'dept-louvor', role: 'MANAGER' }],
       } as any);
-      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: null } as any);
+      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: { id: 'church-sede' } } as any);
 
       const req = new Request(
         'http://localhost:3000/api/relatorios/historico-escalas?departmentId=dept-louvor'
@@ -242,7 +242,7 @@ describe('Auditoria e Histórico — Rotas de API e Segurança (/api/auditoria &
         status: 'ACTIVE',
         departmentMemberships: [{ departmentId: 'dept-louvor', role: 'MANAGER' }],
       } as any);
-      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: null } as any);
+      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: { id: 'church-sede' } } as any);
 
       const req = new Request(
         'http://localhost:3000/api/relatorios/historico-escalas?departmentId=dept-infantil'
@@ -263,7 +263,7 @@ describe('Auditoria e Histórico — Rotas de API e Segurança (/api/auditoria &
         status: 'ACTIVE',
         departmentMemberships: [{ departmentId: 'dept-louvor', role: 'MANAGER' }],
       } as any);
-      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: null } as any);
+      vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: { id: 'church-sede' } } as any);
 
       const req = new Request(
         'http://localhost:3000/api/relatorios/historico-escalas?departmentId=dept-louvor&format=csv'

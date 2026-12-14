@@ -57,7 +57,7 @@ const validToken = {
   refId: 'as-1',
   usedAt: null,
   expiresAt: future,
-  user: { name: 'Maria Silva' },
+  user: { name: 'Maria Silva', status: 'ACTIVE' },
 };
 
 beforeEach(() => {

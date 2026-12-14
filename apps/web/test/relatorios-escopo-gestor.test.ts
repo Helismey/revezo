@@ -90,7 +90,10 @@ const perfis: Perfil[] = [
 function autenticar(ctx: Record<string, unknown> | null) {
   vi.spyOn(authService, 'getSession').mockResolvedValue(ctx ? ({ userId: ctx.id } as any) : null);
   vi.spyOn(authService, 'getCurrentUserContext').mockResolvedValue(ctx as any);
-  vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({ activeChurch: null } as any);
+  // Admin global pode ficar sem igreja ativa; os demais perfis sempre operam dentro de uma congregação (fail closed).
+  vi.spyOn(authService, 'getActiveChurchContext').mockResolvedValue({
+    activeChurch: ctx?.globalRole === 'ADMIN_MASTER' ? null : { id: 'igreja-1' },
+  } as any);
 }
 
 const rotas = [

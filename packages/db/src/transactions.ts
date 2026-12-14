@@ -311,56 +311,85 @@ export interface ConfirmAssignmentParams {
   ip?: string;
 }
 
+class AssignmentConfirmForbiddenError extends Error {
+  constructor(
+    public readonly ownerUserId: string,
+    public readonly churchId?: string | null,
+  ) {
+    super('Operação negada: você só pode confirmar escalas atribuídas a você.');
+    this.name = 'AssignmentConfirmForbiddenError';
+  }
+}
+
 export async function confirmAssignmentWithAudit(params: ConfirmAssignmentParams) {
   const { assignmentId, actorId, ip } = params;
   if (!actorId) {
     throw new Error('actorId é obrigatório para confirmar uma escala.');
   }
 
-  return await prisma.$transaction(async (tx) => {
-    const existing = await tx.assignment.findUnique({
-      where: { id: assignmentId },
-    });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.assignment.findUnique({
+        where: { id: assignmentId },
+        include: { slot: { select: { department: { select: { churchId: true } } } } },
+      });
 
-    if (!existing) {
-      throw new Error('Escala não encontrada.');
-    }
+      if (!existing) {
+        throw new Error('Escala não encontrada.');
+      }
 
-    if (existing.userId !== actorId) {
+      if (existing.userId !== actorId) {
+        throw new AssignmentConfirmForbiddenError(existing.userId, existing.slot.department.churchId);
+      }
+
+      // Transição condicional (S12): só PENDING/CONFIRMED podem ser confirmadas. Não ressuscita
+      // DECLINED/SUBSTITUTED nem pula PENDING_APPROVAL (a escala preliminar ainda não foi aprovada).
+      const changed = await tx.assignment.updateMany({
+        where: { id: assignmentId, userId: actorId, status: { in: ['PENDING', 'CONFIRMED'] } },
+        data: { status: 'CONFIRMED' },
+      });
+      if (changed.count !== 1) {
+        const current = await tx.assignment.findUnique({
+          where: { id: assignmentId },
+          select: { status: true },
+        });
+        throw new Error(confirmationBlockedMessage(current?.status ?? 'INEXISTENTE'));
+      }
+      const updated = await tx.assignment.findUniqueOrThrow({ where: { id: assignmentId } });
+
       await tx.auditLog.create({
         data: {
+          actorId,
+          action: 'ASSIGNMENT_CONFIRMED',
+          targetType: 'Assignment',
+          targetId: assignmentId,
+          result: 'SUCCESS',
+          ip,
+        },
+      });
+
+      return updated;
+    });
+  } catch (err) {
+    if (err instanceof AssignmentConfirmForbiddenError) {
+      // Fora da transação: o rollback descartaria o registro de auditoria da negação.
+      try {
+        await recordAudit(prisma, {
+          churchId: err.churchId,
           actorId,
           action: 'ASSIGNMENT_CONFIRM_DENIED',
           targetType: 'Assignment',
           targetId: assignmentId,
           result: 'DENIED',
           ip,
-          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: existing.userId },
-        },
-      });
-      throw new Error('Operação negada: você só pode confirmar escalas atribuídas a você.');
+          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: err.ownerUserId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de negação de confirmação:', auditErr);
+      }
     }
-
-    const updated = await tx.assignment.update({
-      where: { id: assignmentId },
-      data: {
-        status: 'CONFIRMED',
-      },
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorId,
-        action: 'ASSIGNMENT_CONFIRMED',
-        targetType: 'Assignment',
-        targetId: assignmentId,
-        result: 'SUCCESS',
-        ip,
-      },
-    });
-
-    return updated;
-  });
+    throw err;
+  }
 }
 
 export interface UpdateUserProfileParams {
@@ -873,6 +902,44 @@ export async function consumeConfirmationTokenWithAudit(params: ConsumeConfirmat
   const { rawToken, action, reason, ip } = params;
   const tokenHash = hashActionToken(rawToken);
 
+  try {
+    return await consumeConfirmationTokenInTx({ tokenHash, action, reason, ip });
+  } catch (err) {
+    if (err instanceof ConfirmationTokenInactiveUserError) {
+      // Fora da transação: o rollback descartaria o registro de auditoria da negação.
+      try {
+        await recordAudit(prisma, {
+          actorId: err.userId,
+          action: 'CONFIRMATION_TOKEN_CONSUME_FAILED',
+          result: 'DENIED',
+          ip,
+          meta: { reason: 'USUARIO_NAO_ATIVO', actionTokenId: err.actionTokenId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de token de usuário não ativo:', auditErr);
+      }
+    }
+    throw err;
+  }
+}
+
+class ConfirmationTokenInactiveUserError extends Error {
+  constructor(
+    public readonly userId: string,
+    public readonly actionTokenId: string,
+  ) {
+    super('Este link de confirmação não está mais disponível.');
+    this.name = 'ConfirmationTokenInactiveUserError';
+  }
+}
+
+async function consumeConfirmationTokenInTx(params: {
+  tokenHash: string;
+  action: 'CONFIRM' | 'DECLINE';
+  reason?: string;
+  ip?: string;
+}) {
+  const { tokenHash, action, reason, ip } = params;
   return await prisma.$transaction(async (tx) => {
     const actionToken = await tx.actionToken.findUnique({
       where: { tokenHash },
@@ -913,6 +980,11 @@ export async function consumeConfirmationTokenWithAudit(params: ConsumeConfirmat
         throw new Error('Este link de confirmação já foi utilizado.');
       }
       throw new Error('Este link de confirmação expirou.');
+    }
+
+    // Usuário inativo, pendente ou rejeitado não age por link (fail closed). Não consome o token.
+    if (actionToken.user.status !== 'ACTIVE') {
+      throw new ConfirmationTokenInactiveUserError(actionToken.userId, actionToken.id);
     }
 
     // Consumo atômico (S12): UPDATE condicional em usedAt IS NULL e não expirado. Se outra
@@ -1724,8 +1796,8 @@ export interface RemoveDepartmentMemberParams {
   departmentId: string;
   userId: string;
   actorId?: string;
-  /** Papel global do ator; quando informado, só PASTOR/ELDER/ADMIN_MASTER removem um gestor. */
-  actorRole?: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
+  /** Papel global do ator (obrigatório): só PASTOR/ELDER/ADMIN_MASTER removem um gestor. */
+  actorRole: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
   ip?: string;
 }
 
@@ -1735,11 +1807,15 @@ export async function removeDepartmentMemberInternal(
     departmentId: string;
     userId: string;
     actorId?: string;
-    actorRole?: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
+    actorRole: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
     ip?: string;
   }
 ) {
   const { departmentId, userId, actorId, actorRole, ip } = params;
+  // Falha fechado: sem o papel do ator não há como aplicar a regra de hierarquia (chamadores JS/any).
+  if (!actorRole) {
+    throw new Error('actorRole é obrigatório para remover um membro de departamento.');
+  }
 
   const member = await tx.departmentMember.findUnique({
     where: {
@@ -1756,7 +1832,7 @@ export async function removeDepartmentMemberInternal(
   }
 
   // Defesa em profundidade: remover um gestor exige nível Ancião ou superior (as rotas já checam manager:assign).
-  if (member.role === 'MANAGER' && actorRole === 'USER') {
+  if (member.role === 'MANAGER' && actorRole !== 'ADMIN_MASTER' && actorRole !== 'PASTOR' && actorRole !== 'ELDER') {
     throw new Error('Operação negada: somente Ancião, Pastor ou Administrador podem remover um gestor de departamento.');
   }
 
@@ -2464,25 +2540,26 @@ async function declineWithAutoSubstitutionInTx(params: {
     // Assignment: ordem "advisory locks, depois linhas" igual à dos demais fluxos (ADR-025).
     if (isAutoSubActive) {
       await lockSubstituteCandidates(tx, assignment.slot, assignment.userId);
-
-      // Revalida sob o lock: uma desmarcação concorrente da mesma escala já pode ter criado substituto.
-      const fresh = await tx.assignment.findUnique({
-        where: { id: assignmentId },
-        select: { status: true },
-      });
-      if (fresh && (fresh.status === 'DECLINED' || fresh.status === 'SUBSTITUTED')) {
-        throw new Error('Esta escala já foi desmarcada.');
-      }
     }
 
-    // 2. Atualiza a escala original para DECLINED
-    const declinedAssignment = await tx.assignment.update({
-      where: { id: assignmentId },
+    // 2. Atualiza a escala original para DECLINED de forma condicional (independente da flag
+    // auto_substitution): se outra requisição já desmarcou/substituiu, count = 0 e nada é
+    // alterado, evitando sobrescrever o estado e disparar substituição em duplicidade.
+    const declineChanged = await tx.assignment.updateMany({
+      where: {
+        id: assignmentId,
+        userId: actorId,
+        status: { notIn: ['DECLINED', 'SUBSTITUTED'] },
+      },
       data: {
         status: 'DECLINED',
         declinedReason: reason || null,
       },
     });
+    if (declineChanged.count !== 1) {
+      throw new Error('Esta escala já foi desmarcada.');
+    }
+    const declinedAssignment = await tx.assignment.findUniqueOrThrow({ where: { id: assignmentId } });
 
     await tx.auditLog.create({
       data: {
@@ -3487,10 +3564,22 @@ export async function applyAutoScheduleWithLock(params: {
         },
       });
 
-      if (candidateUser) {
+      // Fail closed: voluntário inexistente, inativo, de outra congregação ou sem vínculo com o
+      // departamento do slot nunca é escalado pelo lote (o cliente pode enviar userIds arbitrários).
+      if (!candidateUser) continue;
+      {
         if (candidateUser.status !== 'ACTIVE') {
           continue;
         }
+        const slotChurchId = slot.department.churchId;
+        if (slotChurchId && candidateUser.churchId !== slotChurchId) {
+          continue;
+        }
+        const membership = await tx.departmentMember.findUnique({
+          where: { userId_departmentId: { userId: item.userId, departmentId: slot.departmentId } },
+          select: { id: true },
+        });
+        if (!membership) continue;
         const unavailablePeriods = (candidateUser.availabilities || [])
           .filter((av) => av.kind === 'UNAVAILABLE_PERIOD' && av.from && av.to)
           .map((av) => ({ from: av.from!, to: av.to! }));
