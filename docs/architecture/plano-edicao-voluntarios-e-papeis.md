@@ -15,7 +15,7 @@ Com base nas orientações de gestão eclesiástica, aprimoramos o plano de edi�
    - Todas as escalas futuras ativas do membro naquele departamento (`status in ['PENDING', 'CONFIRMED']` com data `>= hoje`) são imediatamente reprocessadas:
      - O sistema aciona o motor de substituição automática (`findBestSubstituteCandidate`), buscando outro voluntário elegível no departamento.
      - Se encontrar, gera o novo `Assignment` para o substituto e marca a escala original como `SUBSTITUTED` (motivo: *Desvinculado do departamento*).
-     - Se não houver substituto disponível no momento, marca como `DECLINED`, abrindo a vaga automaticamente no painel de **Vagas Abertas** (`/slots-abertos`).
+     - Se não houver substituto disponível no momento, marca como `DECLINED`, abrindo a vaga automaticamente no painel de **Vagas Abertas** (aba Vagas de `/escalas`, `/escalas?aba=vagas`; a rota antiga `/slots-abertos` só redireciona).
 4. **Integridade de Credenciais e Histórico**:
    - Senha de login (`passwordHash`) mantida 100% íntegra e sem alteração.
    - Escalas passadas mantidas intactas para fins de histórico e auditoria.

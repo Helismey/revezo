@@ -1,6 +1,6 @@
 # Cliques por fluxo: medição e metas
 
-Parte 1 da iniciativa "reduzir cliques" (medir antes de mudar). Os números abaixo vêm de `e2e/cliques.spec.ts`, executado de verdade contra o app local, e não de estimativa. A coluna "Resultado final" fica em branco para ser preenchida depois das mudanças.
+Parte 1 da iniciativa "reduzir cliques" (medir antes de mudar). Os números abaixo vêm de `e2e/cliques.spec.ts`, executado de verdade contra o app local, e não de estimativa. A coluna "Resultado final" foi preenchida depois das mudanças (U1, U2, U3a e ajustes de menu); onde o alvo foi revisto durante a iniciativa, a própria linha explica.
 
 ## Metodologia
 
@@ -32,7 +32,7 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Gestor | Aprovar cadastro | de `/`: Mais, Aprovações, Vincular & Aprovar, Confirmar Aprovação | 4 / 1 (estimativa 4-5) | 3 / 1 | card Aprovações Pendentes da tela inicial (abre na aba Cadastros), Vincular & Aprovar (departamento já sugerido se o gestor tem um só), Confirmar | atingida | 3 / 1 (card Aprovações Pendentes, Vincular & Aprovar, Confirmar Aprovação) |
 | Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | card Aprovações Pendentes (abre na primeira aba com pendência), Aprovar | atingida | 2 / 1 (card Aprovações Pendentes, Aprovar; só havia escalas pendentes) |
 | Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | 1 / 0 |
-| Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
+| Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão da tela inicial, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
 | Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 2 | Minha escala, Pedir troca (abre a aba Trocas com o formulário já aberto e a escala escolhida, `?aba=trocas&escala=ID`), Enviar | atingida | **3 / 2** (U3a; sem indicar substituto, que passa a ser opcional: indicar um colega custa +1 clique no select) |
 | Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
 | Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
@@ -71,8 +71,8 @@ Condição da medição: o spec chama `afastarProgramasDoSeed()` antes de criar 
 Observações das medições:
 - Em "Gerar escala automática" o programa padrão é o próximo programa futuro; com os programas do seed afastados, o fixture é o próximo e a seleção some.
 - "Aprovar troca" e "Confirmar presença" já cumprem a meta; as estimativas da análise estavam acima do real.
-- "Pedir troca" medido indicando um substituto no select (caminho completo). Sem indicar, seriam 4.
-- "Desmarcar" na tela inicial passou de 1 clique sem confirmação para 2 (Desmarcar, Confirmar desmarcação), de propósito. Pela tela Minha escala seriam 3 (menu, Desmarcar, Confirmar desmarcação; o motivo continua obrigatório ali).
+- "Pedir troca": a medição de 3 / 2 (U3a) é **sem indicar substituto**, que passou a ser opcional (o pedido fica aberto para a equipe); indicar um colega custa +1 clique no select (4 / 2). Os 5 / 2 da linha "Medido" eram do fluxo antigo, que exigia escolher o substituto.
+- "Desmarcar" na tela inicial passou de 1 clique sem confirmação para 2 (Desmarcar, Confirmar desmarcação), de propósito. Pela tela Minha escala seriam 3 (menu, Desmarcar, Confirmar desmarcação); lá o motivo é obrigatório (digitar não conta como clique), na tela inicial é opcional.
 - "Resultado final" medido em Chromium 1280x720, banco `revezo_cliques_*`, depois das mudanças desta etapa (menu, `/disponibilidade` como aba de Minha escala, desmarcar inline).
 - Aprovações (U2): o card "Aprovações Pendentes" da tela inicial passou a somar cadastros, escalas e trocas, e a Central abre na primeira aba com pendência (Cadastros, Escalas, Trocas) ou na que vier em `?aba=`. Se houver cadastro e escala pendentes ao mesmo tempo, aprovar a escala custa +1 clique (trocar de aba). Pelo menu "Mais" (1280 px) o caminho custa +1 clique em relação ao card.
 - Os valores de "Mais" mudam com a largura da janela e os badges de contagem; o 1 clique extra de Aprovações e Auditoria é do viewport 1280.
