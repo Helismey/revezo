@@ -13,6 +13,8 @@ import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 import { ShieldCheck } from '@/components/Icons';
 import { redirect } from 'next/navigation';
 import { countReceivedSwaps } from '@/lib/trocas-recebidas';
+import { countNaoConfirmadasFuturas } from '@/lib/minha-escala-pendencias';
+import { ASSIGNMENTS_PARA_VAGAS, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export const metadata: Metadata = {
   title: 'Revezo',
@@ -102,31 +104,19 @@ export default async function RootLayout({
                 ...(currentChurch?.id ? { program: { churchId: currentChurch.id } } : {}),
               },
               select: {
+                startsAt: true,
                 requiredCount: true,
-                _count: {
-                  select: {
-                    assignments: {
-                      where: { status: { in: ['PENDING', 'CONFIRMED'] } },
-                    },
-                  },
-                },
+                assignments: ASSIGNMENTS_PARA_VAGAS,
               },
             })
           : Promise.resolve([]),
-        prisma.assignment.count({
-          where: {
-            userId: session.userId,
-            status: 'PENDING',
-          },
-        }),
+        countNaoConfirmadasFuturas(session.userId),
         // Trocas recebidas aguardando resposta: somam ao selo de "Minha escala" (aba Trocas)
         countReceivedSwaps(session.userId, myDeptIds),
       ]);
 
       badgeCounts.pendingApprovals = pendingApprovals;
-      badgeCounts.openSlots = futureSlots.filter(
-        (s) => s._count.assignments < s.requiredCount
-      ).length;
+      badgeCounts.openSlots = contarPartesComVagaAberta(futureSlots);
       badgeCounts.unconfirmed = unconfirmed + receivedSwaps;
     } catch {
       // Ignora erro de consulta em caso de falha de conexão inicial

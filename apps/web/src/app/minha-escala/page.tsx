@@ -3,6 +3,7 @@ import { prisma } from '@revezo/db';
 import { detectVolunteerOverload } from '@revezo/domain';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { countReceivedSwaps } from '@/lib/trocas-recebidas';
+import { countNaoConfirmadasFuturas } from '@/lib/minha-escala-pendencias';
 import { redirect } from 'next/navigation';
 
 import { CalendarSubscriptionButton } from '@/components/CalendarSubscriptionButton';
@@ -35,9 +36,7 @@ export default async function MinhaEscalaPage({
   // Pendências de cada aba (contagens baratas, sempre exibidas): escalas futuras não confirmadas e
   // trocas recebidas aguardando resposta. Definem também a aba inicial quando não há `?aba`.
   const [naoConfirmadas, trocasRecebidas] = await Promise.all([
-    prisma.assignment.count({
-      where: { userId: session.userId, status: 'PENDING', slot: { startsAt: { gte: new Date() } } },
-    }),
+    countNaoConfirmadasFuturas(session.userId),
     countReceivedSwaps(session.userId, departmentIds),
   ]);
 

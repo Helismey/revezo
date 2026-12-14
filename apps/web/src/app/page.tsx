@@ -7,6 +7,7 @@ import { confirmAssignmentWithResult, declineAssignmentWithResult } from './_act
 import { redirect } from 'next/navigation';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
 import { AssignmentCardActions } from '@/components/AssignmentCardActions';
+import { ASSIGNMENTS_PARA_VAGAS, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -118,14 +119,9 @@ export default async function DashboardPage() {
               ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
             },
             select: {
+              startsAt: true,
               requiredCount: true,
-              _count: {
-                select: {
-                  assignments: {
-                    where: { status: { in: ['PENDING', 'CONFIRMED'] } },
-                  },
-                },
-              },
+              assignments: ASSIGNMENTS_PARA_VAGAS,
             },
           })
         : Promise.resolve([]),
@@ -139,7 +135,7 @@ export default async function DashboardPage() {
       pendingSwapsCount = approvalCounts?.trocas ?? 0;
       totalActiveMembers = membersCount;
       upcomingProgramsCount = programsCount;
-      openSlotsCount = futureSlots.filter((s) => s._count.assignments < s.requiredCount).length;
+      openSlotsCount = contarPartesComVagaAberta(futureSlots, now);
     }
   } catch {
     // Tolerante a falha de banco no teste ou desconexão temporária

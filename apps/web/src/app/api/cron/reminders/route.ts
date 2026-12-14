@@ -15,6 +15,7 @@ import {
   ExistingNotificationLog,
 } from '@revezo/domain';
 import { notificationDispatcher } from '@/services/notifications/dispatcher';
+import { STATUS_ESCALA_ATIVA, vagasFaltantes } from '@/lib/vagas-abertas';
 
 export const maxDuration = 60;
 
@@ -29,8 +30,9 @@ export const maxDuration = 60;
 
 /**
  * Vaga aberta = slot futuro, dentro da janela de alerta, com menos escalas ativas (PENDING ou
- * CONFIRMED) que `requiredCount`. Não é idêntica ao painel de vagas abertas, que também considera
- * aberto o slot com escala recusada (DECLINED); aqui PENDING_APPROVAL não conta como ativa.
+ * CONFIRMED) que `requiredCount`; escalas ativas e "faltam N" vêm de `@/lib/vagas-abertas`, o
+ * critério único da web. Alerta só quando falta gente: o painel de vagas também lista a parte já
+ * completa que teve desmarcação (DECLINED), mas não há ninguém a avisar nesse caso.
  * Avisa só gestores ativos do departamento, da mesma igreja do departamento. Regras puras em
  * `@revezo/domain`.
  */
@@ -47,12 +49,12 @@ async function processOpenSlotAlerts(baseUrl: string, now: Date) {
         program: true,
         department: true,
         function: true,
-        assignments: { where: { status: { in: ['PENDING', 'CONFIRMED'] } }, select: { id: true } },
+        assignments: { where: { status: { in: [...STATUS_ESCALA_ATIVA] } }, select: { id: true } },
       },
     });
 
     const candidates: OpenSlotCandidate[] = slots
-      .filter((s) => s.assignments.length < s.requiredCount)
+      .filter((s) => vagasFaltantes(s.requiredCount, s.assignments.length) > 0)
       .map((s) => ({
         slotId: s.id,
         startsAt: s.startsAt,

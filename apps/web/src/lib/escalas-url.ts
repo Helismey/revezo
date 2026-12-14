@@ -4,6 +4,8 @@
  * Funções puras: sem I/O, sem permissão. A decisão de acesso fica no servidor da página.
  */
 
+import { contarDesmarcadas, contarEscalasAtivas, parteTemVagaAberta } from './vagas-abertas';
+
 export type EscalasAba = 'montagem' | 'vagas';
 
 export const ESCALAS_ABA_VAGAS_URL = '/escalas?aba=vagas';
@@ -45,17 +47,22 @@ export function escalasDoProgramaUrl(programId: string): string {
 }
 
 interface ProgramaComVagas {
-  slots: { startsAt: string; requiredCount: number; assignments: { status: string }[] }[];
+  slots: {
+    startsAt: string;
+    requiredCount: number;
+    assignments: { status: string }[];
+    /** Escalas desmarcadas (DECLINED) fora de `assignments`; `undefined` equivale a zero. */
+    desmarcadas?: number;
+  }[];
 }
 
-/** Conta partes futuras com menos escalas ativas do que o necessário (sem consultar o banco). */
+/** Conta partes futuras com vaga aberta (critério único em `vagas-abertas.ts`; sem consultar o banco). */
 export function contarVagasAbertas(programs: ProgramaComVagas[], agora: Date = new Date()): number {
   let total = 0;
   for (const p of programs) {
     for (const s of p.slots) {
       if (new Date(s.startsAt).getTime() < agora.getTime()) continue;
-      const ativas = s.assignments.filter((a) => a.status !== 'DECLINED' && a.status !== 'SUBSTITUTED').length;
-      if (ativas < s.requiredCount) total += 1;
+      if (parteTemVagaAberta(s)) total += 1;
     }
   }
   return total;
@@ -86,9 +93,9 @@ export function temVagaUrgente(
     for (const s of p.slots) {
       const inicio = new Date(s.startsAt).getTime();
       if (inicio < agora.getTime()) continue;
-      const ativas = s.assignments.filter((a) => a.status !== 'DECLINED' && a.status !== 'SUBSTITUTED').length;
-      if (ativas >= s.requiredCount) continue;
-      if (inicio <= limite || (s.desmarcadas ?? 0) > 0) return true;
+      if (contarEscalasAtivas(s.assignments) >= s.requiredCount) continue;
+      const desmarcou = contarDesmarcadas(s.assignments) + (s.desmarcadas ?? 0) > 0;
+      if (inicio <= limite || desmarcou) return true;
     }
   }
   return false;
