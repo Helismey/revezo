@@ -428,7 +428,7 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'adminAbrirAuditoria', async () => {
-      await irParaMenu(page, /^auditoria/i);
+      await irParaMenu(page, /^registro de auditoria/i);
       await expect(page.getByRole('heading', { name: /trilha de auditoria/i })).toBeVisible();
     });
   });

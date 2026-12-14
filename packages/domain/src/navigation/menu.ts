@@ -1,6 +1,17 @@
 import { Action, can, UserContext } from '../authz/can.js';
 
-export type MenuGroup = 'meu-espaco' | 'gestao' | 'administracao';
+/** Temas do menu, na ordem em que aparecem. */
+export type MenuGroup = 'meu-espaco' | 'escalas' | 'pessoas' | 'relatorios' | 'administracao';
+
+export const MENU_GROUP_ORDER: MenuGroup[] = ['meu-espaco', 'escalas', 'pessoas', 'relatorios', 'administracao'];
+
+export const MENU_GROUP_LABELS: Record<MenuGroup, string> = {
+  'meu-espaco': 'Meu espaço',
+  escalas: 'Escalas',
+  pessoas: 'Pessoas',
+  relatorios: 'Relatórios',
+  administracao: 'Administração',
+};
 export type MenuBadgeKind = 'pending-approvals' | 'open-slots' | 'unconfirmed';
 
 export interface MenuItem {
@@ -15,8 +26,12 @@ export interface MenuItem {
   badge?: MenuBadgeKind;
 }
 
+/**
+ * A ordem de declaração é a ordem de exibição dentro de cada grupo (ver `groupMenuItems`).
+ * `priority` e `placement` seguem governando a barra plana do desktop e a barra inferior do celular.
+ */
 export const ALL_MENU_ITEMS: MenuItem[] = [
-  // Meu Espaço
+  // Meu espaço
   {
     id: 'inicio',
     label: 'Início',
@@ -50,7 +65,17 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     group: 'meu-espaco',
   },
 
-  // Gestão
+  // Escalas
+  {
+    id: 'programas',
+    label: 'Programação',
+    icon: 'ListBullets',
+    href: '/programas',
+    requires: 'program:view',
+    placement: 'primary',
+    priority: 40,
+    group: 'escalas',
+  },
   {
     id: 'escalas',
     label: 'Montar escalas',
@@ -59,28 +84,8 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     requires: 'assignment:create',
     placement: 'primary',
     priority: 30,
-    group: 'gestao',
+    group: 'escalas',
     badge: 'open-slots',
-  },
-  {
-    id: 'programas',
-    label: 'Programas',
-    icon: 'ListBullets',
-    href: '/programas',
-    requires: 'program:view',
-    placement: 'primary',
-    priority: 40,
-    group: 'gestao',
-  },
-  {
-    id: 'membros',
-    label: 'Membros',
-    icon: 'UsersThree',
-    href: '/membros',
-    requires: 'profile:view:other',
-    placement: 'more',
-    priority: 35,
-    group: 'gestao',
   },
   {
     id: 'aprovacoes',
@@ -90,8 +95,20 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     requires: 'registration:approve',
     placement: 'primary',
     priority: 33,
-    group: 'gestao',
+    group: 'escalas',
     badge: 'pending-approvals',
+  },
+
+  // Pessoas
+  {
+    id: 'membros',
+    label: 'Equipe e voluntários',
+    icon: 'UsersThree',
+    href: '/membros',
+    requires: 'profile:view:other',
+    placement: 'more',
+    priority: 35,
+    group: 'pessoas',
   },
   {
     id: 'departamentos',
@@ -101,17 +118,29 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     requires: 'department:view',
     placement: 'more',
     priority: 60,
-    group: 'gestao',
+    group: 'pessoas',
   },
+
+  // Relatórios
   {
     id: 'historico',
-    label: 'Histórico e Relatórios',
+    label: 'Histórico e relatórios',
     icon: 'ChartBar',
     href: '/historico',
     requires: 'assignment:create',
     placement: 'more',
     priority: 65,
-    group: 'gestao',
+    group: 'relatorios',
+  },
+  {
+    id: 'auditoria',
+    label: 'Registro de auditoria',
+    icon: 'ClipboardText',
+    href: '/auditoria',
+    requires: 'audit:view',
+    placement: 'more',
+    priority: 75,
+    group: 'relatorios',
   },
 
   // Administração
@@ -143,16 +172,6 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     requires: 'system:technical:manage',
     placement: 'more',
     priority: 72,
-    group: 'administracao',
-  },
-  {
-    id: 'auditoria',
-    label: 'Auditoria',
-    icon: 'ClipboardText',
-    href: '/auditoria',
-    requires: 'audit:view',
-    placement: 'more',
-    priority: 75,
     group: 'administracao',
   },
 ];
@@ -194,10 +213,27 @@ export function getAuthorizedMenuItems(user: UserContext | null | undefined): Me
   });
 }
 
-const GROUP_ORDER: MenuGroup[] = ['meu-espaco', 'gestao', 'administracao'];
-
 function byGroupThenPriority(a: MenuItem, b: MenuItem): number {
-  return GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.priority - b.priority;
+  return MENU_GROUP_ORDER.indexOf(a.group) - MENU_GROUP_ORDER.indexOf(b.group) || a.priority - b.priority;
+}
+
+export interface MenuGroupSection {
+  group: MenuGroup;
+  label: string;
+  items: MenuItem[];
+}
+
+/**
+ * Agrupa por tema os itens já autorizados (só apresentação: não decide permissão). Grupo sem itens visíveis
+ * não aparece; dentro do grupo vale a ordem de declaração em `ALL_MENU_ITEMS`.
+ */
+export function groupMenuItems(items: MenuItem[]): MenuGroupSection[] {
+  const order = (item: MenuItem) => ALL_MENU_ITEMS.findIndex((candidate) => candidate.id === item.id);
+  return MENU_GROUP_ORDER.map((group) => ({
+    group,
+    label: MENU_GROUP_LABELS[group],
+    items: items.filter((item) => item.group === group).sort((a, b) => order(a) - order(b)),
+  })).filter((section) => section.items.length > 0);
 }
 
 /**

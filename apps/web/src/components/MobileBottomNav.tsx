@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MenuItem, MenuBadgeCounts } from '@revezo/domain';
+import { MenuItem, MenuBadgeCounts, groupMenuItems } from '@revezo/domain';
 import { isCapacitorNative, removeSecureToken } from '@/lib/capacitor-adapter';
 import { clearClientUserCache } from './PwaRegister';
 import { DotsThree, SignOut, House } from './Icons';
@@ -123,30 +123,35 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
             <h3 className="section-title mb-3 px-2">Opções adicionais</h3>
 
             <div className="space-y-1">
-              {moreItems.map((item) => {
-                const active = pathname === item.href;
-                const IconComponent = ICON_MAP[item.icon] ?? House;
-                const badge = getBadgeValue(item.badge);
+              {groupMenuItems(moreItems).map((section) => (
+                <section key={section.group} aria-label={section.label} className="pb-1">
+                  <h4 className="meta-text px-3 pb-1 pt-3 font-semibold uppercase tracking-wide">{section.label}</h4>
+                  {section.items.map((item) => {
+                    const active = pathname === item.href;
+                    const IconComponent = ICON_MAP[item.icon] ?? House;
+                    const badge = getBadgeValue(item.badge);
 
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    onClick={() => setSheetOpen(false)}
-                    className={`flex min-h-touch items-center justify-between rounded-control px-3 py-3 transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
-                      active ? 'font-semibold text-ink' : 'font-medium text-body'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <IconComponent size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
-                      <span className="text-base">{item.label}</span>
-                    </span>
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => setSheetOpen(false)}
+                        className={`flex min-h-touch items-center justify-between rounded-control px-3 py-3 transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                          active ? 'font-semibold text-ink' : 'font-medium text-body'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <IconComponent size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                          <span className="text-base">{item.label}</span>
+                        </span>
 
-                    {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
-                  </Link>
-                );
-              })}
+                        {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
+                      </Link>
+                    );
+                  })}
+                </section>
+              ))}
 
               <form
                 action={onLogout}

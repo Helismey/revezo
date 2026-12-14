@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MenuItem, MenuBadgeCounts, orderDesktopMenuItems } from '@revezo/domain';
+import { MenuItem, MenuBadgeCounts, groupMenuItems, orderDesktopMenuItems } from '@revezo/domain';
 import { isCapacitorNative, removeSecureToken } from '@/lib/capacitor-adapter';
 import { clearClientUserCache } from './PwaRegister';
 import { DotsThree, SignOut, House } from './Icons';
@@ -182,29 +182,36 @@ export function Navbar({
 
               {moreMenu.open && (
                 <div id="menu-mais" role="menu" aria-label="Mais opções de navegação" className="menu-panel absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 p-2">
-                  {overflowItems.map((item) => {
-                    const active = pathname === item.href;
-                    const badge = getBadgeValue(item.badge);
-                    const Icon = ICON_MAP[item.icon] ?? House;
-                    return (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        role="menuitem"
-                        aria-current={active ? 'page' : undefined}
-                        onClick={moreMenu.close}
-                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-control px-3 py-2 text-sm transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
-                          active ? 'font-semibold text-ink' : 'font-medium text-body'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
-                          {item.label}
-                        </span>
-                        {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
-                      </Link>
-                    );
-                  })}
+                  {groupMenuItems(overflowItems).map((section, index) => (
+                    <div key={section.group} role="group" aria-label={section.label} className={index > 0 ? 'mt-1 border-t border-line pt-1' : undefined}>
+                      <p className="meta-text px-3 pb-1 pt-2 font-semibold uppercase tracking-wide" aria-hidden="true">
+                        {section.label}
+                      </p>
+                      {section.items.map((item) => {
+                        const active = pathname === item.href;
+                        const badge = getBadgeValue(item.badge);
+                        const Icon = ICON_MAP[item.icon] ?? House;
+                        return (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            role="menuitem"
+                            aria-current={active ? 'page' : undefined}
+                            onClick={moreMenu.close}
+                            className={`flex min-h-[44px] items-center justify-between gap-3 rounded-control px-3 py-2 text-sm transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                              active ? 'font-semibold text-ink' : 'font-medium text-body'
+                            }`}
+                          >
+                            <span className="flex items-center gap-3">
+                              <Icon size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                              {item.label}
+                            </span>
+                            {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
