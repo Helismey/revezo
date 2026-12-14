@@ -18,7 +18,7 @@ import {
   Trash,
   ShieldCheck,
 } from '@/components/Icons';
-import { escalasDoProgramaUrl } from '@/lib/escalas-url';
+import { ESCALAS_ABA_MONTAGEM_URL, escalasDoProgramaUrl } from '@/lib/escalas-url';
 import { generateRecurrenceDates, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
 
 export interface DepartmentOption {
@@ -346,8 +346,8 @@ export function ProgramasClient({
 
       closeCreateModal();
       fb.success(scopes.page, json.message || `${json.count} programas recorrentes criados com sucesso.`);
-      // A API não devolve os IDs; /escalas abre no próximo programa futuro.
-      setMontarEscalaHref('/escalas');
+      // A API não devolve os IDs; /escalas abre na Montagem, no próximo programa futuro.
+      setMontarEscalaHref(ESCALAS_ABA_MONTAGEM_URL);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao processar recorrência';

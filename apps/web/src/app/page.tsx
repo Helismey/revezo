@@ -7,6 +7,7 @@ import { confirmAssignmentWithResult, declineAssignmentWithResult } from './_act
 import { redirect } from 'next/navigation';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
 import { AssignmentCardActions } from '@/components/AssignmentCardActions';
+import { ESCALAS_ABA_MONTAGEM_URL } from '@/lib/escalas-url';
 import { ASSIGNMENTS_PARA_VAGAS, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export default async function DashboardPage() {
@@ -296,7 +297,7 @@ export default async function DashboardPage() {
               <span className="meta-text mt-2 block">Revisar pedidos de troca →</span>
             </Link>
 
-            <Link href="/escalas" className="card card-hover block p-5">
+            <Link href={ESCALAS_ABA_MONTAGEM_URL} className="card card-hover block p-5">
               <span className="meta-text block">Programas e Cultos</span>
               <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {upcomingProgramsCount}

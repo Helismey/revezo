@@ -9,6 +9,8 @@ import { contarDesmarcadas, contarEscalasAtivas, parteTemVagaAberta } from './va
 export type EscalasAba = 'montagem' | 'vagas';
 
 export const ESCALAS_ABA_VAGAS_URL = '/escalas?aba=vagas';
+/** Atalhos "Montar escala": abrem direto na Montagem, mesmo com vaga urgente (que mandaria para Vagas). */
+export const ESCALAS_ABA_MONTAGEM_URL = '/escalas?aba=montagem';
 
 type QueryValue = string | string[] | undefined;
 export type QueryRecord = Record<string, QueryValue>;

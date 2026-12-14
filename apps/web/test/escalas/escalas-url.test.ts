@@ -3,6 +3,7 @@ import {
   abaInicial,
   buildEscalasVagasRedirect,
   contarVagasAbertas,
+  ESCALAS_ABA_MONTAGEM_URL,
   escalasDoProgramaUrl,
   parseAba,
   programaPadrao,
@@ -21,6 +22,12 @@ describe('escalas-url', () => {
     expect(buildEscalasVagasRedirect({})).toBe('/escalas?aba=vagas');
     expect(buildEscalasVagasRedirect({ utm: 'x', programa: 'p1' })).toBe('/escalas?aba=vagas&utm=x&programa=p1');
     expect(buildEscalasVagasRedirect({ aba: 'montagem', slot: ['a', 'b'] })).toBe('/escalas?aba=vagas&slot=a&slot=b');
+  });
+
+  it('atalho Montar escala abre na aba montagem (e abaInicial respeita)', () => {
+    expect(ESCALAS_ABA_MONTAGEM_URL).toBe('/escalas?aba=montagem');
+    expect(parseAba('montagem')).toBe('montagem');
+    expect(abaInicial({ aba: parseAba('montagem'), programaSelecionado: false, vagaUrgente: true })).toBe('montagem');
   });
 
   it('link do programa codifica o id', () => {
