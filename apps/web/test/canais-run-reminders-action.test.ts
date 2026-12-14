@@ -59,8 +59,12 @@ describe('runRemindersNowAction (S14)', () => {
   it('sem CRON_SECRET: falha fechado, sem chamar a rotina', async () => {
     loginAs('admin');
     delete process.env.CRON_SECRET;
-    expect((await runRemindersNowAction()).success).toBe(false);
+    const res = await runRemindersNowAction();
+    expect(res.success).toBe(false);
     expect(routePost).not.toHaveBeenCalled();
+    // nome da variável de ambiente não pode vazar para a tela
+    expect(JSON.stringify(res)).not.toContain('CRON_SECRET');
+    expect(res.error).toMatch(/não está configurada/);
   });
 
   it('propaga erro da rotina sem vazar detalhes', async () => {

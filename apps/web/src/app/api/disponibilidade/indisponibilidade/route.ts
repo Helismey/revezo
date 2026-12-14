@@ -51,8 +51,10 @@ export async function POST(request: Request) {
     });
   } catch (error: unknown) {
     console.error('Erro ao adicionar período de indisponibilidade:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao cadastrar período de indisponibilidade.';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível cadastrar o período de indisponibilidade. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -97,7 +99,9 @@ export async function DELETE(request: Request) {
     });
   } catch (error: unknown) {
     console.error('Erro ao remover período de indisponibilidade:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao remover período de indisponibilidade.';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível remover o período de indisponibilidade. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }

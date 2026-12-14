@@ -46,7 +46,9 @@ export async function POST(request: Request) {
     });
   } catch (error: unknown) {
     console.error('Erro ao salvar preferências de disponibilidade:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao salvar preferências de disponibilidade.';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível salvar as preferências de disponibilidade. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }

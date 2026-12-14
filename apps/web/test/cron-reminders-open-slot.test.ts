@@ -83,6 +83,50 @@ describe('/api/cron/reminders: alerta OPEN_SLOT e idempotência', () => {
     expect(arg.message.bodyText).not.toContain('!');
   });
 
+  it('links usam APP_URL e ignoram o header Host (host header injection)', async () => {
+    const original = process.env.APP_URL;
+    process.env.APP_URL = 'https://app.revezo.test/';
+    try {
+      h.prisma.programSlot.findMany.mockResolvedValue([slotRow('s1', 0, 1)]);
+      h.prisma.departmentMember.findMany.mockResolvedValue([managerRow('m1', 'c1')]);
+
+      await GET(new NextRequest('http://localhost:3000/api/cron/reminders', { headers: { host: 'atacante.example' } }));
+
+      const serialized = JSON.stringify(h.dispatch.mock.calls[0][0].message);
+      expect(serialized).toContain('https://app.revezo.test/escalas?aba=vagas');
+      expect(serialized).not.toContain('atacante.example');
+    } finally {
+      if (original === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = original;
+    }
+  });
+
+  it('produção sem CRON_SECRET: resposta não cita o nome da variável', async () => {
+    const env = { node: process.env.NODE_ENV, secret: process.env.CRON_SECRET };
+    (process.env as Record<string, string>).NODE_ENV = 'production';
+    delete process.env.CRON_SECRET;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await GET(new NextRequest('http://localhost:3000/api/cron/reminders'));
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(await res.json())).not.toContain('CRON_SECRET');
+    } finally {
+      (process.env as Record<string, string>).NODE_ENV = env.node as string;
+      if (env.secret !== undefined) process.env.CRON_SECRET = env.secret;
+    }
+  });
+
+  it('erro técnico ao processar um envio não vai ao corpo da resposta (só ao log)', async () => {
+    const tecnico = 'PrismaClientKnownRequestError: relation "x" does not exist';
+    h.prisma.assignment.findMany.mockRejectedValue(new Error(tecnico));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await GET(new NextRequest('http://localhost:3000/api/cron/reminders'));
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(text).not.toContain('Prisma');
+    expect(console.error).toHaveBeenCalled();
+  });
+
   it('não reenvia quando a chave já está detida no banco', async () => {
     h.prisma.programSlot.findMany.mockResolvedValue([slotRow('s1', 0, 1)]);
     h.prisma.departmentMember.findMany.mockResolvedValue([managerRow('m1', 'c1')]);

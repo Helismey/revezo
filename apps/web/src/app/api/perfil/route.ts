@@ -128,7 +128,9 @@ export async function PUT(request: Request) {
     });
   } catch (error: unknown) {
     console.error('Erro ao atualizar perfil do usuário:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao salvar alterações no perfil.';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível salvar as alterações do perfil. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }
