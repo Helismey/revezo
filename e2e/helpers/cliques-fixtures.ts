@@ -98,7 +98,11 @@ export async function limparFixtures() {
   await prisma.programDepartment.deleteMany({ where: { programId: { in: ids } } });
   await prisma.program.deleteMany({ where: { id: { in: ids } } });
 
-  // Indisponibilidades e cadastros pendentes criados pelos testes
+  // Cadastro pendente criado por criarCadastroPendente(): se o teste que o aprova falhou ou foi
+  // interrompido, ele ficaria PENDING e contaminaria a fila de aprovações dos testes seguintes.
+  await prisma.user.deleteMany({ where: { email: 'pendente.cliques@igreja.local' } }).catch(() => undefined);
+
+  // Indisponibilidades criadas pelos testes
   const voluntario = await prisma.user.findUnique({ where: { email: CONTAS.voluntario } });
   if (voluntario) {
     await prisma.availability.deleteMany({ where: { userId: voluntario.id, kind: 'UNAVAILABLE_PERIOD' } });
@@ -201,6 +205,25 @@ export async function criarTrocaPendenteDoGestor(assignmentId: string) {
       status: 'PENDING_MANAGER',
       reason: 'Viagem (fixture de cliques)',
     },
+  });
+}
+
+/**
+ * Deixa a fila de aprovações da igreja Central sem cadastros nem trocas pendentes, para os testes que
+ * afirmam "só há escalas pendentes" (a Central de Aprovações abre na PRIMEIRA aba com pendência, então
+ * um cadastro residual de outra rodada/spec abriria em Cadastros e o botão Aprovar de escala nem
+ * existiria na tela). Marca cadastros PENDING como REJECTED e pedidos de troca em andamento como
+ * CANCELLED. Só para banco de teste (bancoPermitido()).
+ */
+export async function isolarFilaDeAprovacoes() {
+  const { prisma, igreja } = await contexto();
+  await prisma.user.updateMany({
+    where: { churchId: igreja.id, status: 'PENDING' },
+    data: { status: 'REJECTED' },
+  });
+  await prisma.swapRequest.updateMany({
+    where: { status: { in: ['PENDING_TARGET', 'PENDING_MANAGER'] } },
+    data: { status: 'CANCELLED' },
   });
 }
 

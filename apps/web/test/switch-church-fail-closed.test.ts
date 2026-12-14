@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
 
 const { userFindUnique, churchFindUnique, churchFindMany, pastorChurchFindMany } = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
@@ -51,7 +51,12 @@ async function loginAs(auth: Awaited<ReturnType<typeof load>>, role: 'PASTOR' | 
   await auth.createSession({ id: 'u-1', globalRole: role, status: 'ACTIVE', name: 'X', email: 'x@y.com' });
 }
 
-describe('switchActiveChurch falha fechado (S11)', () => {
+// Aquecimento do import pesado de auth-service fora do orçamento de 5 s do 1º teste (ver session-password-change).
+describe('switchActiveChurch falha fechado (S11)', { timeout: 30_000 }, () => {
+  beforeAll(async () => {
+    await load();
+  }, 120_000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     sessionCookieValue = undefined;
