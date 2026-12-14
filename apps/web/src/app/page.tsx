@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
 import { AssignmentCardActions } from '@/components/AssignmentCardActions';
 import { ESCALAS_ABA_MONTAGEM_URL } from '@/lib/escalas-url';
-import { ASSIGNMENTS_PARA_VAGAS, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
+import { assignmentsParaVagas, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -122,7 +122,7 @@ export default async function DashboardPage() {
             select: {
               startsAt: true,
               requiredCount: true,
-              assignments: ASSIGNMENTS_PARA_VAGAS,
+              assignments: assignmentsParaVagas(),
             },
           })
         : Promise.resolve([]),

@@ -14,11 +14,16 @@ export const STATUS_ESCALA_DESMARCADA = 'DECLINED' as const;
 /** Status a carregar de `assignments` para decidir se a parte está aberta. */
 export const STATUS_PARA_VAGAS = [...STATUS_ESCALA_ATIVA, STATUS_ESCALA_DESMARCADA] as const;
 
-/** Trecho do Prisma `include/select` para as consultas de contagem (layout e home). */
-export const ASSIGNMENTS_PARA_VAGAS = {
-  where: { status: { in: [...STATUS_PARA_VAGAS] } },
-  select: { status: true },
-} as const;
+/**
+ * Trecho do Prisma `include/select` para as consultas de contagem (layout e home). Função (e não
+ * constante) para devolver um array mutável, como o Prisma exige em `status: { in }`.
+ */
+export function assignmentsParaVagas() {
+  return {
+    where: { status: { in: [...STATUS_PARA_VAGAS] as ('PENDING' | 'CONFIRMED' | 'DECLINED')[] } },
+    select: { status: true as const },
+  };
+}
 
 export function isEscalaAtiva(status: string): boolean {
   return (STATUS_ESCALA_ATIVA as readonly string[]).includes(status);

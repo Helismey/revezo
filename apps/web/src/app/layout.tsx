@@ -14,7 +14,7 @@ import { ShieldCheck } from '@/components/Icons';
 import { redirect } from 'next/navigation';
 import { countReceivedSwaps } from '@/lib/trocas-recebidas';
 import { countNaoConfirmadasFuturas } from '@/lib/minha-escala-pendencias';
-import { ASSIGNMENTS_PARA_VAGAS, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
+import { assignmentsParaVagas, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export const metadata: Metadata = {
   title: 'Revezo',
@@ -106,7 +106,7 @@ export default async function RootLayout({
               select: {
                 startsAt: true,
                 requiredCount: true,
-                assignments: ASSIGNMENTS_PARA_VAGAS,
+                assignments: assignmentsParaVagas(),
               },
             })
           : Promise.resolve([]),
