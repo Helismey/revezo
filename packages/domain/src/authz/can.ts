@@ -59,6 +59,20 @@ export function canManageUserByHierarchy(
 }
 
 /**
+ * Campos sensíveis da conta (e-mail, status, papel global) de um GESTOR de departamento só podem
+ * ser alterados por Ancião ou superior. Um gestor (papel global USER) não altera esses campos de
+ * outro gestor (evita tomada de conta lateral); em si mesmo continua valendo a regra própria.
+ */
+export function canEditManagerAccountFields(
+  actorRole: GlobalRole,
+  params: { targetIsDepartmentManager: boolean; isSelf?: boolean }
+): boolean {
+  if (params.isSelf) return true;
+  if (!params.targetIsDepartmentManager) return true;
+  return actorRole !== 'USER';
+}
+
+/**
  * Definir, alterar ou remover o papel MANAGER de um departamento é nomeação de gestor e exige
  * `manager:assign` (Ancião ou superior). Um gestor só adiciona/edita como MEMBER e não rebaixa
  * nem promove gestores. `newRole` indefinido ou igual ao papel atual não é mudança de papel.
