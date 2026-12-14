@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
 
 const { findUnique } = vi.hoisted(() => ({ findUnique: vi.fn() }));
 let sessionCookieValue: string | undefined;
@@ -40,7 +40,12 @@ const baseUser = {
   email: 'maria@example.com',
 };
 
-describe('getSession revalida o status da conta no banco (S8)', () => {
+// Aquecimento do import pesado de auth-service fora do orçamento de 5 s do 1º teste (ver session-password-change).
+describe('getSession revalida o status da conta no banco (S8)', { timeout: 30_000 }, () => {
+  beforeAll(async () => {
+    await loadAuth();
+  }, 120_000);
+
   beforeEach(() => {
     findUnique.mockReset();
     sessionCookieValue = undefined;
