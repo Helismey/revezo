@@ -33,6 +33,31 @@ export function ScrollTabs({ ariaLabel, children }: ScrollTabsProps) {
     return () => observer.disconnect();
   }, [update, children]);
 
+  // Padrão WAI-ARIA de abas: só a aba selecionada entra na ordem do Tab (as demais, pelas setas),
+  // e Home/End vão à primeira/última. Roda a cada render para acompanhar `aria-selected`.
+  useEffect(() => {
+    const tabs = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
+    if (tabs.length === 0) return;
+    const selected = tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
+    for (const tab of tabs) tab.tabIndex = tab === selected ? 0 : -1;
+  });
+
+  const onTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const tabs = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
+    const index = tabs.findIndex((t) => t === document.activeElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? tabs.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next].focus();
+  };
+
   const scrollBy = (direction: -1 | 1) => {
     const el = ref.current;
     if (!el) return;
@@ -55,6 +80,7 @@ export function ScrollTabs({ ariaLabel, children }: ScrollTabsProps) {
         role="tablist"
         aria-label={ariaLabel}
         onScroll={update}
+        onKeyDown={onTabKeyDown}
         className="flex gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}

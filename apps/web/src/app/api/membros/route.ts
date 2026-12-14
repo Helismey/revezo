@@ -2,7 +2,16 @@ import { NextResponse } from 'next/server';
 import { adminCreateMemberSchema, adminUpdateMemberSchema } from '@revezo/contracts';
 import { createMemberWithAudit, adminUpdateMemberWithAudit, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import { can } from '@revezo/domain';
+import {
+  can,
+  canChangeDepartmentRole,
+  canEditManagerAccountFields,
+  canManageUserByHierarchy,
+  canRemoveDepartmentMember,
+} from '@revezo/domain';
+import { runAfterResponse, notifyMemberInvite } from '@/services/notifications/event-notifications';
+import { functionsBelongToDepartment, MSG_FUNCOES_FORA_DO_DEPARTAMENTO } from '@/lib/function-scope';
+import { notifyDepartmentUnlinkOutcome } from '@/services/notifications/unlink-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +49,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (departmentId && !(await functionsBelongToDepartment(departmentId, parsed.data.functionIds))) {
+      return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
+    }
+
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     const user = await createMemberWithAudit({
@@ -48,6 +61,11 @@ export async function POST(request: Request) {
       actorId: session.userId,
       ip: clientIp,
     });
+
+    // Senha aleatória oculta: convite com link de definição de senha (fluxo de reset), só se ACTIVE
+    if (user.status === 'ACTIVE') {
+      runAfterResponse('convite de membro', () => notifyMemberInvite({ email: user.email }));
+    }
 
     return NextResponse.json({
       success: true,
@@ -86,13 +104,40 @@ export async function PUT(request: Request) {
       where: { id: userId },
       include: {
         memberships: {
-          select: { departmentId: true },
+          select: { departmentId: true, role: true },
         },
       },
     });
 
     if (!targetUser) {
       return NextResponse.json({ success: false, error: 'Voluntário não encontrado' }, { status: 404 });
+    }
+
+    // S6: hierarquia sobre o alvo. Ancião e gestor só alteram voluntários; Pastor até o próprio nível;
+    // ninguém abaixo de ADMIN_MASTER altera uma conta de nível superior (nome, e-mail, status ou departamentos).
+    if (!canManageUserByHierarchy(userContext.globalRole, targetUser.globalRole, targetUser.id === userContext.id)) {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem permissão para alterar uma conta de nível igual ou superior ao seu' },
+        { status: 403 }
+      );
+    }
+
+    // Gestor (USER) não altera e-mail, status nem papel global de outro gestor de departamento.
+    const touchesSensitiveFields =
+      (parsed.data.email !== undefined && parsed.data.email.trim().toLowerCase() !== targetUser.email.toLowerCase()) ||
+      (parsed.data.status !== undefined && parsed.data.status !== targetUser.status) ||
+      (globalRole !== undefined && globalRole !== targetUser.globalRole);
+    if (
+      touchesSensitiveFields &&
+      !canEditManagerAccountFields(userContext.globalRole, {
+        targetIsDepartmentManager: targetUser.memberships.some((m) => m.role === 'MANAGER'),
+        isSelf: targetUser.id === userContext.id,
+      })
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Somente Ancião, Pastor ou Administrador podem alterar e-mail, situação ou cargo de um gestor' },
+        { status: 403 }
+      );
     }
 
     const targetDeptIds = targetUser.memberships.map((m) => m.departmentId);
@@ -127,6 +172,87 @@ export async function PUT(request: Request) {
       );
     }
 
+    // S6: cada departamento de departmentUpdates é validado (existência, igreja do alvo, can() por
+    // departamento) e o papel MANAGER só muda com manager:assign (mesma regra de S5).
+    if (parsed.data.departmentUpdates && parsed.data.departmentUpdates.length > 0) {
+      const updates = parsed.data.departmentUpdates;
+      const deptIds = Array.from(new Set(updates.map((u) => u.departmentId)));
+      const departments = await prisma.department.findMany({
+        where: { id: { in: deptIds } },
+        select: { id: true, churchId: true },
+      });
+      const deptById = new Map(departments.map((d) => [d.id, d]));
+
+      for (const update of updates) {
+        const dept = deptById.get(update.departmentId);
+        if (!dept) {
+          return NextResponse.json({ success: false, error: 'Departamento não encontrado' }, { status: 400 });
+        }
+        if (dept.churchId && targetUser.churchId && dept.churchId !== targetUser.churchId) {
+          return NextResponse.json(
+            { success: false, error: 'O departamento pertence a outra congregação' },
+            { status: 403 }
+          );
+        }
+
+        if (update.action === 'REMOVE') {
+          const removedRole = targetUser.memberships.find((m) => m.departmentId === dept.id)?.role ?? null;
+          if (
+            !canRemoveDepartmentMember(userContext, {
+              departmentId: dept.id,
+              churchId: dept.churchId || undefined,
+              currentRole: removedRole,
+            })
+          ) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: removedRole === 'MANAGER'
+                  ? 'Somente Ancião, Pastor ou Administrador podem remover um gestor de departamento'
+                  : 'Você não tem permissão para gerenciar a equipe de um dos departamentos informados',
+              },
+              { status: 403 }
+            );
+          }
+          continue;
+        }
+
+        if (!(await functionsBelongToDepartment(dept.id, update.functionIds))) {
+          return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
+        }
+
+        const action = update.action === 'ADD' ? 'department:member:add' : 'department:member:update';
+        if (!can(userContext, action, { departmentId: dept.id, churchId: dept.churchId || undefined })) {
+          return NextResponse.json(
+            { success: false, error: 'Você não tem permissão para gerenciar a equipe de um dos departamentos informados' },
+            { status: 403 }
+          );
+        }
+
+        {
+          const currentRole = targetUser.memberships.find((m) => m.departmentId === dept.id)?.role ?? null;
+          // Vínculo novo sem papel informado nasce como MEMBER; vínculo existente sem papel não muda.
+          const newRole = update.role ?? (currentRole === null && update.action === 'ADD' ? 'MEMBER' : undefined);
+          if (
+            !canChangeDepartmentRole(userContext, {
+              departmentId: dept.id,
+              churchId: dept.churchId || undefined,
+              currentRole,
+              newRole,
+            })
+          ) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Somente Ancião, Pastor ou Administrador podem nomear, alterar ou rebaixar gestores de departamento',
+              },
+              { status: 403 }
+            );
+          }
+        }
+      }
+    }
+
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     const result = await adminUpdateMemberWithAudit({
@@ -148,6 +274,20 @@ export async function PUT(request: Request) {
       departmentUpdates: parsed.data.departmentUpdates,
       ip: clientIp,
     });
+
+    // Desvinculação por este caminho também avisa quem ficou sem escala (mesmo aviso de /api/departamentos/membros)
+    if (result.reprocessedAssignmentsCount > 0) {
+      const removedFrom = (parsed.data.departmentUpdates ?? [])
+        .filter(
+          (u) => u.action === 'REMOVE' && targetUser.memberships.some((m) => m.departmentId === u.departmentId)
+        )
+        .map((u) => u.departmentId);
+      for (const departmentId of new Set(removedFrom)) {
+        runAfterResponse('desvinculação de membro', () =>
+          notifyDepartmentUnlinkOutcome({ userId, departmentId, actorId: session.userId })
+        );
+      }
+    }
 
     return NextResponse.json({
       success: true,

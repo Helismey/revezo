@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createBatchProgramsSchema } from '@revezo/contracts';
 import { createBatchProgramsWithAudit } from '@revezo/db';
+import { runAfterResponse, notifyLeadersRecurringPrograms } from '@/services/notifications/event-notifications';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { validateProgramCreationScope } from '@/lib/program-scope';
 
 export async function POST(request: Request) {
   try {
@@ -38,6 +40,18 @@ export async function POST(request: Request) {
       );
     }
 
+    // S4: autoridade sobre TODOS os departamentos, slots dentro deles e funções coerentes (validado no servidor)
+    const scope = await validateProgramCreationScope({
+      user: userContext,
+      action: 'program:create',
+      activeChurchId,
+      departmentIds: parsed.data.departmentIds,
+      slots: parsed.data.slots,
+    });
+    if (!scope.ok) {
+      return NextResponse.json({ success: false, error: scope.error }, { status: scope.status });
+    }
+
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     const result = await createBatchProgramsWithAudit({
@@ -51,6 +65,16 @@ export async function POST(request: Request) {
       actorRole: userContext.globalRole,
       ip: clientIp,
     });
+
+    // Aviso real aos gestores (antes eram só linhas de auditoria), pós-transação
+    runAfterResponse('programas recorrentes', () =>
+      notifyLeadersRecurringPrograms({
+        recurrenceGroupId: result.recurrenceGroupId,
+        title: parsed.data.title,
+        departmentIds: parsed.data.departmentIds,
+        createdCount: result.createdCount,
+      })
+    );
 
     return NextResponse.json({
       success: true,

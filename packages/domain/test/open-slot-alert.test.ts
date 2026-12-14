@@ -121,7 +121,7 @@ describe('Alerta de vaga aberta (OPEN_SLOT)', () => {
       startsAt: inHours(48),
       endsAt: inHours(50),
       missingCount: 2,
-      openSlotsUrl: 'https://x.test/slots-abertos',
+      openSlotsUrl: 'https://x.test/escalas?aba=vagas',
     });
     expect(msg.bodyText).toContain('Faltam 2 pessoas');
     expect(msg.bodyText).toContain('Olá, Maria.');

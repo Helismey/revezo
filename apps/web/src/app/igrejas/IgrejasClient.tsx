@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import { Church, UsersThree, SquaresFour, CalendarBlank, MapPin, Phone, CheckCircle, ArrowsLeftRight, Gear, Cross, X } from '@/components/Icons';
 
 export interface PastorOption {
@@ -60,6 +62,9 @@ function generateSlug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+const MODAL_ID = 'igreja';
+const MODAL_SCOPE = scopes.modal(MODAL_ID);
+
 export function IgrejasClient({
   initialChurches,
   availablePastors,
@@ -74,7 +79,8 @@ export function IgrejasClient({
   const [editingChurch, setEditingChurch] = useState<ChurchListItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const churchDialogRef = useDialogBehavior(showModal, () => closeModal());
 
   // Campos do formulário
   const [name, setName] = useState('');
@@ -112,12 +118,19 @@ export function IgrejasClient({
     setIsSlugManuallyEdited(false);
   };
 
+  const closeModal = () => {
+    fb.clearModal(MODAL_ID);
+    setShowModal(false);
+  };
+
   const handleOpenCreateModal = () => {
+    fb.clearModal(MODAL_ID);
     resetForm();
     setShowModal(true);
   };
 
   const handleOpenEditModal = (church: ChurchListItem) => {
+    fb.clearModal(MODAL_ID);
     setEditingChurch(church);
     setName(church.name);
     setSlug(church.slug);
@@ -152,23 +165,27 @@ export function IgrejasClient({
 
   const handleSwitchChurch = async (churchId: string) => {
     setSwitchingId(churchId);
-    setMessage(null);
+    fb.clear(scopes.item(churchId));
     try {
       const res = await fetch('/api/igrejas/alternar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ churchId }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setActiveChurchId(churchId);
-        setMessage({ type: 'sucesso', text: 'Congregação ativa alterada com sucesso.' });
+        fb.success(scopes.item(churchId), 'Congregação ativa alterada com sucesso.');
         router.refresh();
       } else {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao alternar congregação' });
+        fb.error(scopes.item(churchId), apiFailure(res, data, 'Erro ao alternar congregação.').message, {
+          retry: () => void handleSwitchChurch(churchId),
+        });
       }
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de conexão ao alternar congregação' });
+      fb.error(scopes.item(churchId), 'Erro de conexão ao alternar congregação. Verifique sua internet e tente de novo.', {
+        retry: () => void handleSwitchChurch(churchId),
+      });
     } finally {
       setSwitchingId(null);
     }
@@ -177,7 +194,7 @@ export function IgrejasClient({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setMessage(null);
+    fb.clear(MODAL_SCOPE);
 
     const hasAddress = logradouro || numero || bairro || cidade;
     const addressPayload = hasAddress
@@ -210,9 +227,9 @@ export function IgrejasClient({
           }),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Erro ao atualizar congregação');
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          throw apiFailure(res, data, 'Não foi possível atualizar a congregação.');
         }
 
         setChurches((prev) =>
@@ -234,8 +251,8 @@ export function IgrejasClient({
           )
         );
 
-        setMessage({ type: 'sucesso', text: `Congregação '${name}' atualizada com sucesso.` });
-        setShowModal(false);
+        closeModal();
+        fb.success(scopes.page, `Congregação “${name}” atualizada com sucesso.`);
       } else {
         // Criação
         const res = await fetch('/api/igrejas', {
@@ -252,9 +269,9 @@ export function IgrejasClient({
           }),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Erro ao cadastrar congregação');
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          throw apiFailure(res, data, 'Não foi possível cadastrar a congregação.');
         }
 
         const newChurchItem: ChurchListItem = {
@@ -278,12 +295,11 @@ export function IgrejasClient({
         };
 
         setChurches((prev) => [...prev, newChurchItem]);
-        setMessage({ type: 'sucesso', text: `Congregação '${name}' cadastrada com sucesso.` });
-        setShowModal(false);
+        closeModal();
+        fb.success(scopes.page, `Congregação “${name}” cadastrada com sucesso.`);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao processar requisição';
-      setMessage({ type: 'erro', text: msg });
+      fb.error(MODAL_SCOPE, messageFromError(err, 'Erro de conexão. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -315,12 +331,7 @@ export function IgrejasClient({
       </div>
 
       {/* Alerta de Feedback */}
-      {message && (
-        <AlertBanner
-          type={message.type}
-          message={message.text}
-        />
-      )}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       {/* Grid de Congregações */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -446,6 +457,7 @@ export function IgrejasClient({
               </div>
 
               {/* Ações do Card */}
+              <ScopedFeedback feedback={fb} scope={scopes.item(church.id)} className="px-4 pt-4" />
               <div className="p-4 border-t border-line flex items-center justify-between gap-2">
                 <button
                   onClick={() => handleOpenEditModal(church)}
@@ -477,7 +489,13 @@ export function IgrejasClient({
 
       {/* Modal de Criação / Edição de Congregação */}
       {showModal && (
-        <div className="scrim overflow-y-auto">
+        <div
+          ref={churchDialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingChurch ? 'Editar Congregação' : 'Nova Congregação'}
+          className="scrim overflow-y-auto"
+        >
           <div className="menu-panel max-w-xl w-full p-6 space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
@@ -490,7 +508,7 @@ export function IgrejasClient({
               </div>
 
               <button
-                onClick={() => setShowModal(false)}
+                onClick={closeModal}
                 aria-label="Fechar" className="text-ink-muted hover:text-ink p-1 min-h-touch min-w-touch flex items-center justify-center"
               >
                 <X size={18} />
@@ -735,11 +753,13 @@ export function IgrejasClient({
                 </div>
               )}
 
+              <ScopedFeedback feedback={fb} scope={MODAL_SCOPE} />
+
               {/* Botões do Rodapé */}
               <div className="border-t border-line pt-4 flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
+                  onClick={closeModal}
                   disabled={loading}
                   className="btn btn-secondary btn-sm"
                 >

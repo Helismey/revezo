@@ -12,6 +12,7 @@ import {
 } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { runAfterResponse, notifyAssignmentsApproved, notifyAssignmentScheduled } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -69,6 +70,13 @@ export async function POST(request: Request) {
       actorId: session.userId,
       ip: clientIp,
     });
+
+    runAfterResponse('aprovação de escala preliminar', () =>
+      notifyAssignmentsApproved({
+        assignmentIds: result.assignments.map((a) => a.id),
+        actorId: session.userId,
+      })
+    );
 
     return NextResponse.json({
       success: true,
@@ -135,6 +143,11 @@ export async function PUT(request: Request) {
       actorId: session.userId,
       ip: clientIp,
     });
+
+    // Só o voluntário que passou a PENDING é avisado; o substituído nunca foi notificado
+    runAfterResponse('ajuste e aprovação de escala', () =>
+      notifyAssignmentScheduled({ assignmentId: result.id, actorId: session.userId, reason: 'APPROVED' })
+    );
 
     return NextResponse.json({
       success: true,

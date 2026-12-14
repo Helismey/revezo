@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@revezo/db';
 import { contactForViewer } from '@/lib/pii-view';
+import { buildPendingScheduleWhere, getApprovalPermissions } from '@/lib/approvals';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 
 export async function GET(request: Request) {
@@ -13,30 +14,29 @@ export async function GET(request: Request) {
     }
 
     const churchContext = await getActiveChurchContext();
-    const activeChurchId = churchContext?.activeChurch?.id || userContext.churchId;
+    const isAdmin = userContext.globalRole === 'ADMIN_MASTER';
+    // Pastor sem PastorChurch não tem congregação ativa: nunca cai no fallback "sem filtro".
+    const activeChurchId =
+      churchContext?.activeChurch?.id ?? (userContext.globalRole === 'PASTOR' ? undefined : userContext.churchId);
 
     const isGlobalOrElder =
       userContext.globalRole === 'ADMIN_MASTER' ||
       userContext.globalRole === 'PASTOR' ||
       userContext.globalRole === 'ELDER';
 
-    // Se for líder comum, pega apenas os departamentos gerenciados
-    const managedDeptIds = userContext.departmentMemberships
-      .filter((m) => m.role === 'MANAGER')
-      .map((m) => m.departmentId);
-
-    if (!isGlobalOrElder && managedDeptIds.length === 0) {
+    // Fail closed: fora o admin global, exige igreja ativa e permissão schedule:approve nela.
+    if (!isAdmin && !activeChurchId) {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem acesso às aprovações desta congregação' },
+        { status: 403 }
+      );
+    }
+    if (!getApprovalPermissions(userContext, activeChurchId).escalas) {
       return NextResponse.json({ success: true, pendingAssignments: [] });
     }
 
     const pendingAssignments = await prisma.assignment.findMany({
-      where: {
-        status: 'PENDING_APPROVAL',
-        slot: {
-          ...(!isGlobalOrElder ? { departmentId: { in: managedDeptIds } } : {}),
-          ...(activeChurchId ? { department: { churchId: activeChurchId } } : {}),
-        },
-      },
+      where: buildPendingScheduleWhere(userContext, activeChurchId),
       include: {
         user: {
           select: {

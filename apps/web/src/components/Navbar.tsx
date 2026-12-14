@@ -3,47 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MenuItem, MenuBadgeCounts } from '@revezo/domain';
+import { MenuItem, MenuBadgeCounts, orderDesktopMenuItems } from '@revezo/domain';
 import { isCapacitorNative, removeSecureToken } from '@/lib/capacitor-adapter';
 import { clearClientUserCache } from './PwaRegister';
-import {
-  House,
-  CalendarCheck,
-  ListChecks,
-  UsersThree,
-  ListBullets,
-  SquaresFour,
-  UserCheck,
-  Gear,
-  ClipboardText,
-  UserCircle,
-  Warning,
-  PaperPlaneTilt,
-  ArrowsLeftRight,
-  ChartBar,
-  Church,
-  DotsThree,
-  SignOut,
-  type IconProps,
-} from './Icons';
-
-const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
-  House,
-  CalendarCheck,
-  ListChecks,
-  UsersThree,
-  ListBullets,
-  SquaresFour,
-  UserCheck,
-  Gear,
-  ClipboardText,
-  UserCircle,
-  Warning,
-  PaperPlaneTilt,
-  ArrowsLeftRight,
-  ChartBar,
-  Church,
-};
+import { DotsThree, SignOut, House } from './Icons';
+import { NAV_ICON_MAP as ICON_MAP } from './nav-icons';
 
 import { ChurchSelector } from './ChurchSelector';
 import { Logo } from './Logo';
@@ -157,12 +121,9 @@ export function Navbar({
     return undefined;
   };
 
-  // Mantém a ordem dos grupos: meu espaço, gestão e administração
-  const orderedItems = [
-    ...items.filter((i) => i.group === 'meu-espaco'),
-    ...items.filter((i) => i.group === 'gestao'),
-    ...items.filter((i) => i.group === 'administracao'),
-  ];
+  // Itens principais primeiro (Início, Minha escala, Montar escalas, Aprovações para a liderança):
+  // o que cabe na largura fica na barra e o excedente vai para "Mais".
+  const orderedItems = orderDesktopMenuItems(items);
   const visibleItems = orderedItems.slice(0, visibleCount);
   const overflowItems = orderedItems.slice(visibleCount);
   const overflowBadgeSum = overflowItems.reduce((acc, item) => acc + (getBadgeValue(item.badge) ?? 0), 0);

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Bell } from '@/components/Icons';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { friendlyApiError } from '@/lib/api-error';
 import { isCapacitorNative } from '@/lib/capacitor-adapter';
 import { registerNativePush } from '@/lib/capacitor-push';
 
@@ -21,7 +23,8 @@ export function PushNotificationManager() {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isIosPromptNeeded, setIsIosPromptNeeded] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ type: 'sucesso' | 'erro' | 'aviso'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const scope = scopes.item('push');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -60,37 +63,25 @@ export function PushNotificationManager() {
 
   async function handleSubscribe() {
     setLoading(true);
-    setStatusMessage(null);
+    fb.clear(scope);
 
     if (isCapacitorNative()) {
       try {
         const result = await registerNativePush({
           onTokenReceived: () => {
             setIsSubscribed(true);
-            setStatusMessage({
-              type: 'sucesso',
-              text: 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.',
-            });
+            fb.success(scope, 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.');
           },
         });
 
         if (!result.success) {
-          setStatusMessage({
-            type: 'erro',
-            text: result.error || 'Não foi possível ativar notificações no aplicativo.',
-          });
+          fb.error(scope, friendlyApiError(undefined, result.error, 'Não foi possível ativar notificações no aplicativo.'));
         } else {
           setIsSubscribed(true);
-          setStatusMessage({
-            type: 'sucesso',
-            text: 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.',
-          });
+          fb.success(scope, 'Notificações ativadas no seu aplicativo móvel. Você receberá alertas diretamente neste celular.');
         }
-      } catch (err: unknown) {
-        setStatusMessage({
-          type: 'erro',
-          text: err instanceof Error ? err.message : 'Falha ao ativar notificações no app.',
-        });
+      } catch {
+        fb.error(scope, 'Falha ao ativar notificações no app. Tente de novo em instantes.');
       } finally {
         setLoading(false);
       }
@@ -99,20 +90,14 @@ export function PushNotificationManager() {
 
     try {
       if (Notification.permission === 'denied') {
-        setStatusMessage({
-          type: 'aviso',
-          text: 'As notificações estão bloqueadas neste aparelho. Fique tranquilo(a): você continuará recebendo avisos de escala e lembretes normalmente por e-mail ou WhatsApp.',
-        });
+        fb.warning(scope, 'As notificações estão bloqueadas neste aparelho. Fique tranquilo(a): você continuará recebendo avisos de escala e lembretes normalmente por e-mail ou WhatsApp.');
         setLoading(false);
         return;
       }
 
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
-        setStatusMessage({
-          type: 'aviso',
-          text: 'Você não autorizou as notificações neste aparelho. Lembretes e escalas continuarão sendo enviados pelo e-mail cadastrado ou WhatsApp.',
-        });
+        fb.warning(scope, 'Você não autorizou as notificações neste aparelho. Lembretes e escalas continuarão sendo enviados pelo e-mail cadastrado ou WhatsApp.');
         setLoading(false);
         return;
       }
@@ -128,19 +113,13 @@ export function PushNotificationManager() {
       const keyData = await keyRes.json();
 
       if (!keyRes.ok || !keyData.success) {
-        setStatusMessage({
-          type: 'erro',
-          text: keyData.error || 'Não foi possível obter as credenciais de notificação do servidor.',
-        });
+        fb.error(scope, friendlyApiError(keyRes.status, keyData.error, 'Não foi possível obter as credenciais de notificação do servidor.'));
         setLoading(false);
         return;
       }
 
       if (!keyData.publicKey) {
-        setStatusMessage({
-          type: 'aviso',
-          text: 'O servidor está em modo de simulação (chaves VAPID não configuradas). As notificações funcionarão internamente.',
-        });
+        fb.warning(scope, 'O servidor está em modo de simulação (chaves VAPID não configuradas). As notificações funcionarão internamente.');
         setLoading(false);
         return;
       }
@@ -161,25 +140,16 @@ export function PushNotificationManager() {
       const subData = await subRes.json();
 
       if (!subRes.ok || !subData.success) {
-        setStatusMessage({
-          type: 'erro',
-          text: subData.error || 'Erro ao registrar dispositivo no servidor.',
-        });
+        fb.error(scope, friendlyApiError(subRes.status, subData.error, 'Erro ao registrar dispositivo no servidor.'));
         setLoading(false);
         return;
       }
 
       setIsSubscribed(true);
-      setStatusMessage({
-        type: 'sucesso',
-        text: 'Notificações ativadas com sucesso. Você receberá alertas diretamente neste celular.',
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao ativar notificações push.';
-      setStatusMessage({
-        type: 'erro',
-        text: msg,
-      });
+      fb.success(scope, 'Notificações ativadas com sucesso. Você receberá alertas diretamente neste celular.');
+    } catch {
+      // A exceção do navegador (ex.: "Registration failed") é técnica e em inglês: não vai à tela.
+      fb.error(scope, 'Não foi possível ativar as notificações neste aparelho. Tente de novo em instantes.');
     } finally {
       setLoading(false);
     }
@@ -187,14 +157,11 @@ export function PushNotificationManager() {
 
   async function handleUnsubscribe() {
     setLoading(true);
-    setStatusMessage(null);
+    fb.clear(scope);
 
     if (isCapacitorNative()) {
       setIsSubscribed(false);
-      setStatusMessage({
-        type: 'sucesso',
-        text: 'Notificações push desativadas neste aplicativo.',
-      });
+      fb.success(scope, 'Notificações push desativadas neste aplicativo.');
       setLoading(false);
       return;
     }
@@ -207,25 +174,27 @@ export function PushNotificationManager() {
           const endpoint = sub.endpoint;
           await sub.unsubscribe();
 
-          await fetch('/api/push/unsubscribe', {
+          const res = await fetch('/api/push/unsubscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ endpoint }),
           });
+          if (!res.ok) {
+            // O aparelho já deixou de receber; só o registro no servidor ficou pendente.
+            setIsSubscribed(false);
+            fb.warning(
+              scope,
+              'Notificações desativadas neste aparelho, mas o servidor não confirmou a remoção. Se continuar recebendo avisos, tente de novo.',
+            );
+            return;
+          }
         }
       }
 
       setIsSubscribed(false);
-      setStatusMessage({
-        type: 'sucesso',
-        text: 'Notificações push desativadas neste aparelho.',
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao desativar notificações.';
-      setStatusMessage({
-        type: 'erro',
-        text: msg,
-      });
+      fb.success(scope, 'Notificações push desativadas neste aparelho.');
+    } catch {
+      fb.error(scope, 'Não foi possível desativar as notificações neste aparelho. Tente de novo em instantes.');
     } finally {
       setLoading(false);
     }
@@ -288,19 +257,7 @@ export function PushNotificationManager() {
         </div>
       )}
 
-      {statusMessage && (
-        <div
-          className={`rounded-control p-3 text-sm font-medium ${
-            statusMessage.type === 'sucesso'
-              ? 'bg-success-soft text-success-ink border border-success/30'
-              : statusMessage.type === 'erro'
-              ? 'bg-danger-soft text-danger-ink border border-danger/30'
-              : 'bg-warning-soft text-warning-ink border border-warning/30'
-          }`}
-        >
-          {statusMessage.text}
-        </div>
-      )}
+      <ScopedFeedback feedback={fb} scope={scope} />
     </div>
   );
 }

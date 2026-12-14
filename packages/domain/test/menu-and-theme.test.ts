@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getAuthorizedMenuItems,
   getMobileNavigation,
+  orderDesktopMenuItems,
   getContrastRatio,
   validateChurchThemeColor,
   UserContext,
@@ -51,6 +52,18 @@ describe('Navegação e Menus', () => {
     expect(ids).toContain('aprovacoes');
     expect(ids).not.toContain('configuracoes');
     expect(ids).not.toContain('auditoria');
+  });
+
+  it('U1: não há item "slots-abertos"; "Montar escalas" leva o badge open-slots', () => {
+    for (const user of [gestorUser]) {
+      const items = getAuthorizedMenuItems(user);
+      expect(items.map((i) => i.id)).not.toContain('slots-abertos');
+      expect(items.map((i) => i.href)).not.toContain('/slots-abertos');
+      const escalas = items.find((i) => i.id === 'escalas');
+      expect(escalas?.label).toBe('Montar escalas');
+      expect(escalas?.badge).toBe('open-slots');
+      expect(items.filter((i) => i.badge === 'open-slots')).toHaveLength(1);
+    }
   });
 
   const pastorUser: UserContext = {
@@ -119,8 +132,93 @@ describe('Navegação e Menus', () => {
     expect(navMembro.moreSheet.map((i) => i.id)).toContain('meu-perfil');
 
     const navAdmin = getMobileNavigation(adminUser);
-    expect(navAdmin.bottomBar.map((i) => i.id)).toEqual(['inicio', 'escalas', 'membros']);
     expect(navAdmin.moreSheet.map((i) => i.id)).toContain('configuracoes');
+  });
+
+  it('não existe mais o item de menu "trocas" (virou aba de Minha escala) e Minha escala carrega o badge', () => {
+    for (const u of [membroUser, gestorUser, adminUser, pastorUser, anciaoUser]) {
+      const itens = getAuthorizedMenuItems(u);
+      expect(itens.map((i) => i.id)).not.toContain('trocas');
+      expect(itens.map((i) => i.href)).not.toContain('/trocas');
+      expect(itens.find((i) => i.id === 'minha-escala')?.badge).toBe('unconfirmed');
+    }
+  });
+
+  it('não existe mais o item de menu "disponibilidade" (virou aba de Minha escala)', () => {
+    for (const u of [membroUser, gestorUser, adminUser, pastorUser, anciaoUser]) {
+      expect(getAuthorizedMenuItems(u).map((i) => i.id)).not.toContain('disponibilidade');
+      expect(getAuthorizedMenuItems(u).map((i) => i.href)).not.toContain('/disponibilidade');
+    }
+  });
+
+  describe('matriz da barra inferior por perfil (4 itens + Mais)', () => {
+    const matriz: Array<[string, UserContext, string[]]> = [
+      ['voluntário', membroUser, ['inicio', 'minha-escala', 'programas']],
+      ['gestor', gestorUser, ['inicio', 'minha-escala', 'escalas', 'aprovacoes']],
+      ['ancião', anciaoUser, ['inicio', 'escalas', 'aprovacoes', 'minha-escala']],
+      ['pastor', pastorUser, ['inicio', 'escalas', 'aprovacoes', 'minha-escala']],
+      ['admin', adminUser, ['inicio', 'escalas', 'aprovacoes', 'minha-escala']],
+    ];
+
+    it.each(matriz)('%s: barra inferior na ordem esperada', (_nome, user, esperado) => {
+      expect(getMobileNavigation(user).bottomBar.map((i) => i.id)).toEqual(esperado);
+    });
+
+    it.each(matriz)('%s: itens fora da barra ficam em Mais, sem repetir', (_nome, user, esperado) => {
+      const nav = getMobileNavigation(user);
+      const mais = nav.moreSheet.map((i) => i.id);
+      for (const id of esperado) expect(mais).not.toContain(id);
+      const todos = getAuthorizedMenuItems(user).map((i) => i.id).sort();
+      expect([...nav.bottomBar.map((i) => i.id), ...mais].sort()).toEqual(todos);
+    });
+
+    it('liderança (admin, pastor, ancião): Membros vai para Mais e a Aprovações carrega o badge de pendências', () => {
+      for (const user of [adminUser, pastorUser, anciaoUser]) {
+        const nav = getMobileNavigation(user);
+        expect(nav.moreSheet.map((i) => i.id)).toContain('membros');
+        expect(nav.bottomBar.find((i) => i.id === 'aprovacoes')?.badge).toBe('pending-approvals');
+      }
+    });
+
+    it('a barra inferior nunca passa de 4 itens (o quinto lugar é o botão Mais)', () => {
+      for (const [, user] of matriz) {
+        expect(getMobileNavigation(user).bottomBar.length).toBeLessThanOrEqual(4);
+      }
+    });
+
+    it('o item de escalas se chama "Montar escalas" e mantém o id e a rota', () => {
+      const escalas = getAuthorizedMenuItems(adminUser).find((i) => i.id === 'escalas');
+      expect(escalas?.label).toBe('Montar escalas');
+      expect(escalas?.href).toBe('/escalas');
+    });
+  });
+
+  describe('barra principal do desktop (orderDesktopMenuItems)', () => {
+    it.each([
+      ['gestor', gestorUser],
+      ['ancião', anciaoUser],
+      ['pastor', pastorUser],
+      ['admin', adminUser],
+    ] as Array<[string, UserContext]>)('%s: Minha escala fica entre os 3 primeiros (visível antes do Mais, mesmo em 1024 px)', (_n, user) => {
+      const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(user)).map((i) => i.id);
+      expect(ordenados.slice(0, 3)).toContain('minha-escala');
+      expect(ordenados.slice(0, 3)).toContain('inicio');
+    });
+
+    it('liderança: Início, Minha escala, Montar escalas e Aprovações são os 4 primeiros (Trocas virou aba de Minha escala)', () => {
+      const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(adminUser)).map((i) => i.id);
+      expect(ordenados.slice(0, 4)).toEqual(['inicio', 'minha-escala', 'escalas', 'aprovacoes']);
+    });
+
+    it('não perde nem duplica itens', () => {
+      const itens = getAuthorizedMenuItems(adminUser);
+      expect(orderDesktopMenuItems(itens).map((i) => i.id).sort()).toEqual(itens.map((i) => i.id).sort());
+    });
+
+    it('voluntário: Início e Minha escala vêm primeiro', () => {
+      const ordenados = orderDesktopMenuItems(getAuthorizedMenuItems(membroUser)).map((i) => i.id);
+      expect(ordenados.slice(0, 2)).toEqual(['inicio', 'minha-escala']);
+    });
   });
 });
 

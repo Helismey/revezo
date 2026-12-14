@@ -1,15 +1,14 @@
 import React from 'react';
 import Link from 'next/link';
-import { prisma, confirmAssignmentWithAudit, declineWithAutoSubstitution } from '@revezo/db';
+import { prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import {
-  notifyAutoSubstitution,
-  notifyManagerOpenSlot,
-} from '@/services/notifications/swap-and-sub-notifications';
+import { getApprovalCounts } from '@/lib/approvals';
+import { confirmAssignmentWithResult, declineAssignmentWithResult } from './_actions/assignment-actions';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar, Check } from '@/components/Icons';
-import { ActionSubmitButton } from '@/components/ActionSubmitButton';
+import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
+import { AssignmentCardActions } from '@/components/AssignmentCardActions';
+import { ESCALAS_ABA_MONTAGEM_URL } from '@/lib/escalas-url';
+import { assignmentsParaVagas, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -64,11 +63,10 @@ export default async function DashboardPage() {
     // e executa simultaneamente com os contadores de gestão via Promise.all
     const [
       futureUserAssignments,
-      approvalsCount,
+      approvalCounts,
       membersCount,
       programsCount,
       futureSlots,
-      swapsCount,
     ] = await Promise.all([
       prisma.assignment.findMany({
         where: {
@@ -94,14 +92,10 @@ export default async function DashboardPage() {
         },
         take: 6,
       }),
+      // Cadastros + escalas preliminares + trocas, cada fila no escopo do perfil (mesma regra da central e do menu)
       canViewManagement
-        ? prisma.user.count({
-            where: {
-              status: 'PENDING',
-              ...(activeChurchId ? { churchId: activeChurchId } : {}),
-            },
-          })
-        : Promise.resolve(0),
+        ? getApprovalCounts(userContext, activeChurchId)
+        : Promise.resolve(null),
       canViewManagement
         ? prisma.user.count({
             where: {
@@ -126,91 +120,26 @@ export default async function DashboardPage() {
               ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
             },
             select: {
+              startsAt: true,
               requiredCount: true,
-              _count: {
-                select: {
-                  assignments: {
-                    where: { status: { in: ['PENDING', 'CONFIRMED'] } },
-                  },
-                },
-              },
+              assignments: assignmentsParaVagas(),
             },
           })
         : Promise.resolve([]),
-      canViewManagement
-        ? prisma.swapRequest.count({
-            where: {
-              status: 'PENDING_MANAGER',
-              ...(activeChurchId ? { assignment: { slot: { program: { churchId: activeChurchId } } } } : {}),
-              ...(managedDeptIds ? { assignment: { slot: { departmentId: { in: managedDeptIds } } } } : {}),
-            },
-          })
-        : Promise.resolve(0),
     ]);
 
     nextAssignment = futureUserAssignments[0] ?? null;
     upcomingAssignments = futureUserAssignments.slice(1, 6);
 
     if (canViewManagement) {
-      pendingApprovalsCount = approvalsCount;
+      pendingApprovalsCount = approvalCounts?.total ?? 0;
+      pendingSwapsCount = approvalCounts?.trocas ?? 0;
       totalActiveMembers = membersCount;
       upcomingProgramsCount = programsCount;
-      openSlotsCount = futureSlots.filter((s) => s._count.assignments < s.requiredCount).length;
-      pendingSwapsCount = swapsCount;
+      openSlotsCount = contarPartesComVagaAberta(futureSlots, now);
     }
   } catch {
     // Tolerante a falha de banco no teste ou desconexão temporária
-  }
-
-  // Server Actions para confirmar ou recusar escala
-  async function confirmAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    if (!assignmentId) return;
-
-    await confirmAssignmentWithAudit({
-      assignmentId,
-      actorId: currentSession.userId,
-    });
-
-    revalidatePath('/');
-  }
-
-  async function declineAction(formData: FormData) {
-    'use server';
-    const currentSession = await getSession();
-    if (!currentSession) return;
-
-    const assignmentId = formData.get('assignmentId') as string;
-    const reason = formData.get('reason') as string;
-    if (!assignmentId) return;
-
-    const result = await declineWithAutoSubstitution({
-      assignmentId,
-      reason,
-      actorId: currentSession.userId,
-    });
-
-    if (result.autoSubstituted && result.newAssignment) {
-      notifyAutoSubstitution({
-        substituteAssignmentId: result.newAssignment.id,
-        originalAssignmentId: assignmentId,
-        reason,
-        actorId: currentSession.userId,
-      }).catch((err) => console.error('Erro ao notificar substituto:', err));
-    } else {
-      notifyManagerOpenSlot({
-        assignmentId,
-        reason,
-        diagnosis: result.diagnosis,
-      }).catch((err) => console.error('Erro ao notificar gestor sobre vaga aberta:', err));
-    }
-
-    revalidatePath('/');
-    revalidatePath('/slots-abertos');
   }
 
   const primeiroNome = session.name.split(' ')[0];
@@ -245,6 +174,7 @@ export default async function DashboardPage() {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                   <span aria-hidden="true">•</span>
@@ -252,45 +182,27 @@ export default async function DashboardPage() {
                     {new Date(nextAssignment.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(nextAssignment.slot.endsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>
               </div>
 
-              {/* Botões de Ação do Voluntário */}
-              <div className="flex flex-wrap items-center gap-3">
-                {nextAssignment.status === 'PENDING' ? (
-                  <form action={confirmAction}>
-                    <input type="hidden" name="assignmentId" value={nextAssignment.id} />
-                    <ActionSubmitButton
-                      pendingText="Confirmando..."
-                      className="btn btn-primary"
-                    >
-                      <Check size={16} /> Confirmar presença
-                    </ActionSubmitButton>
-                  </form>
-                ) : (
-                  <span className="badge-soft bg-success-soft text-success-ink">
-                    <Check size={14} /> Presença confirmada
-                  </span>
-                )}
-
-                <form action={declineAction}>
-                  <input type="hidden" name="assignmentId" value={nextAssignment.id} />
-                  <input type="hidden" name="reason" value="Imprevisto informado pelo voluntário" />
-                  <ActionSubmitButton
-                    pendingText="Desmarcando..."
-                    className="btn btn-secondary"
-                  >
-                    Desmarcar da escala
-                  </ActionSubmitButton>
-                </form>
-              </div>
+              {/* Ações do voluntário: confirmar em 1 clique; desmarcar pede confirmação no próprio cartão */}
+              <AssignmentCardActions
+                key={nextAssignment.id}
+                assignmentId={nextAssignment.id}
+                status={nextAssignment.status === 'CONFIRMED' ? 'CONFIRMED' : 'PENDING'}
+                startsAt={nextAssignment.slot.startsAt.toISOString()}
+                confirmAction={confirmAssignmentWithResult}
+                declineAction={declineAssignmentWithResult}
+              />
             </div>
           </div>
         ) : (
@@ -305,6 +217,13 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
+
+      <p className="meta-text -mt-6">
+        Vai se ausentar em alguma data?{' '}
+        <Link href="/minha-escala?aba=disponibilidade" className="font-medium text-ink underline underline-offset-2">
+          Informe sua indisponibilidade
+        </Link>
+      </p>
 
       {/* Outras escalas futuras */}
       {upcomingAssignments.length > 0 && (
@@ -323,32 +242,27 @@ export default async function DashboardPage() {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(asg.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {asg.status === 'PENDING' ? (
-                    <form action={confirmAction}>
-                      <input type="hidden" name="assignmentId" value={asg.id} />
-                      <ActionSubmitButton
-                        pendingText="Confirmando..."
-                        className="btn btn-primary btn-sm"
-                      >
-                        Confirmar
-                      </ActionSubmitButton>
-                    </form>
-                  ) : (
-                    <span className="badge-soft bg-success-soft text-success-ink">
-                      Confirmado
-                    </span>
-                  )}
-                </div>
+                <AssignmentCardActions
+                  key={asg.id}
+                  assignmentId={asg.id}
+                  status={asg.status === 'CONFIRMED' ? 'CONFIRMED' : 'PENDING'}
+                  startsAt={asg.slot.startsAt.toISOString()}
+                  confirmAction={confirmAssignmentWithResult}
+                  declineAction={declineAssignmentWithResult}
+                  compact
+                  canDecline={false}
+                />
               </div>
             ))}
           </div>
@@ -361,7 +275,7 @@ export default async function DashboardPage() {
           <h2 className="section-title mb-4">Painel de Gestão</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <Link
-              href="/slots-abertos"
+              href="/escalas?aba=vagas"
               className={`card card-hover block p-5 ${openSlotsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -375,7 +289,7 @@ export default async function DashboardPage() {
             </Link>
 
             <Link
-              href="/trocas"
+              href="/aprovacoes?aba=trocas"
               className={`card card-hover block p-5 ${pendingSwapsCount > 0 ? 'bg-warning-soft' : ''}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -388,7 +302,7 @@ export default async function DashboardPage() {
               <span className="meta-text mt-2 block">Revisar pedidos de troca →</span>
             </Link>
 
-            <Link href="/escalas" className="card card-hover block p-5">
+            <Link href={ESCALAS_ABA_MONTAGEM_URL} className="card card-hover block p-5">
               <span className="meta-text block">Programas e Cultos</span>
               <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {upcomingProgramsCount}
@@ -418,7 +332,7 @@ export default async function DashboardPage() {
               <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {pendingApprovalsCount}
               </span>
-              <span className="meta-text mt-2 block">Ver cadastros →</span>
+              <span className="meta-text mt-2 block">Cadastros, escalas e trocas →</span>
             </Link>
           </div>
         </section>

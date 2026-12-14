@@ -22,6 +22,9 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const LOGIN_BOUNCE_COOKIE = 'revezo_login_bounce';
 const LOGIN_BOUNCE_TTL_SECONDS = 10;
 
+// Tamanho máximo da query preservada no `from` do redirect ao login.
+const MAX_FROM_SEARCH_LENGTH = 512;
+
 /**
  * Validação de origem para mitigar CSRF em requisições de mutação de API (Regra 12).
  */
@@ -152,7 +155,10 @@ export function proxy(request: NextRequest) {
   // 3. Controle de acesso por rota protegida
   if (!isPublic && !sessionCookie) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('from', pathname);
+    // Preserva o deep link inteiro (caminho + query) para voltar a ele depois do login. Query
+    // enorme é descartada (evita URL gigante); o destino é revalidado em login/page.tsx.
+    const search = request.nextUrl.search;
+    loginUrl.searchParams.set('from', search.length <= MAX_FROM_SEARCH_LENGTH ? pathname + search : pathname);
     return NextResponse.redirect(loginUrl);
   }
 

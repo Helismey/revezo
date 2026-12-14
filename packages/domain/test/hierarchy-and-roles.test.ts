@@ -354,6 +354,8 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       expect(paths).toContain('/departamentos');
       expect(paths).toContain('/membros');
       expect(paths).toContain('/aprovacoes');
+      expect(paths).not.toContain('/slots-abertos'); // U1: virou a aba "Vagas abertas" de /escalas
+      expect(paths).toContain('/escalas');
     });
 
     it('VOLUNTÁRIO COMUM visualiza áreas pessoais e agenda de cultos, mas NÃO áreas restritas de gestão', () => {
@@ -374,14 +376,14 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       expect(paths).not.toContain('/slots-abertos');
       expect(paths).not.toContain('/historico'); // Histórico e relatórios é restrito à gestão
       expect(paths).toContain('/minha-escala');
-      expect(paths).toContain('/disponibilidade');
-      expect(paths).toContain('/trocas');
+      expect(paths).not.toContain('/disponibilidade'); // virou aba de /minha-escala
+      expect(paths).not.toContain('/trocas'); // virou aba de /minha-escala
       expect(paths).toContain('/programas');
     });
   });
 
   describe('Navegação Mobile Inferior (getMobileNavigation)', () => {
-    it('PASTOR recebe atalhos mobile com Início, Escalas e Membros na barra inferior', () => {
+    it('PASTOR recebe atalhos mobile com Início, Escalas, Aprovações e Minha escala (Membros vai para Mais)', () => {
       const nav = getMobileNavigation({
         id: 'pastor-1',
         globalRole: 'PASTOR',
@@ -393,10 +395,13 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       const bottomPaths = nav.bottomBar.map((n) => n.href);
       expect(bottomPaths).toContain('/');
       expect(bottomPaths).toContain('/escalas');
-      expect(bottomPaths).toContain('/membros');
+      expect(bottomPaths).toContain('/aprovacoes');
+      expect(bottomPaths).toContain('/minha-escala');
+      expect(bottomPaths).not.toContain('/membros');
+      expect(nav.moreSheet.map((n) => n.href)).toContain('/membros');
     });
 
-    it('ANCIÃO recebe atalhos mobile com Início, Escalas e Programas na barra inferior', () => {
+    it('ANCIÃO recebe atalhos mobile com Início, Escalas, Aprovações e Minha escala na barra inferior', () => {
       const nav = getMobileNavigation({
         id: 'anciao-1',
         globalRole: 'ELDER',
@@ -408,7 +413,9 @@ describe('Fase 2: Domínio e Hierarquia de Acesso Eclesiástico', () => {
       const bottomPaths = nav.bottomBar.map((n) => n.href);
       expect(bottomPaths).toContain('/');
       expect(bottomPaths).toContain('/escalas');
-      expect(bottomPaths).toContain('/programas');
+      expect(bottomPaths).toContain('/aprovacoes');
+      expect(bottomPaths).toContain('/minha-escala');
+      expect(bottomPaths).not.toContain('/programas');
     });
 
     it('VOLUNTÁRIO recebe atalhos mobile com Início, Minha Escala e Programas', () => {

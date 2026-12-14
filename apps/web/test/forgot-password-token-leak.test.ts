@@ -4,6 +4,13 @@ vi.mock('@revezo/db', () => ({
   requestPasswordResetToken: vi.fn(),
 }));
 
+const notifyPasswordReset = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock('@/services/notifications/event-notifications', () => ({
+  // sem escopo de requisição: executa a tarefa de imediato
+  runAfterResponse: (_label: string, task: () => Promise<unknown>) => void task(),
+  notifyPasswordReset,
+}));
+
 vi.mock('@/lib/auth-service', () => ({
   passwordResetRateLimiter: {
     recordAttempt: vi.fn().mockResolvedValue({ blocked: false }),
@@ -47,6 +54,23 @@ describe('POST /api/auth/forgot-password não vaza o token', () => {
       expect(JSON.parse(text)).not.toHaveProperty('devToken');
     });
   }
+
+  it('entrega o link pelo dispatcher/e-mail e nunca o escreve em log, em nenhum ambiente', async () => {
+    for (const env of ['development', 'production']) {
+      (process.env as Record<string, string>).NODE_ENV = env;
+      await POST(makeRequest());
+    }
+    expect(notifyPasswordReset).toHaveBeenCalledWith({ email: 'ana@example.com', rawToken: RAW_TOKEN });
+    expect(console.log).not.toHaveBeenCalled();
+  });
+
+  it('resposta neutra e sem envio quando a conta não existe', async () => {
+    vi.mocked(requestPasswordResetToken).mockResolvedValue({ success: true, userFound: false } as never);
+    notifyPasswordReset.mockClear();
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(200);
+    expect(notifyPasswordReset).not.toHaveBeenCalled();
+  });
 
   it('não escreve o token nos logs fora de desenvolvimento', async () => {
     (process.env as Record<string, string>).NODE_ENV = 'production';

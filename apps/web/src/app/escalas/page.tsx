@@ -1,11 +1,25 @@
 import React from 'react';
-import { prisma } from '@revezo/db';
-import { detectVolunteerOverload } from '@revezo/domain';
+import { getOpenSlotsWithSuggestions, prisma } from '@revezo/db';
+import { can, detectVolunteerOverload } from '@revezo/domain';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { redirect } from 'next/navigation';
-import { EscalasClient, SerializedProgram, AvailableVolunteer } from './EscalasClient';
+import type { SerializedProgram, AvailableVolunteer } from './EscalasClient';
+import { EscalasTabs } from './EscalasTabs';
+import {
+  abaInicial,
+  contarVagasAbertas,
+  firstParam,
+  parseAba,
+  programaPadrao,
+  temVagaUrgente,
+  type QueryRecord,
+} from '@/lib/escalas-url';
 
-export default async function EscalasPage() {
+export default async function EscalasPage({
+  searchParams,
+}: {
+  searchParams?: Promise<QueryRecord>;
+} = {}) {
   const session = await getSession();
   if (!session) {
     redirect('/login');
@@ -19,18 +33,50 @@ export default async function EscalasPage() {
   const isAdmin = userContext?.globalRole === 'ADMIN_MASTER';
   const isPastor = userContext?.globalRole === 'PASTOR';
   const isElder = userContext?.globalRole === 'ELDER';
-  const isManager = userContext?.departmentMemberships.some((m) => m.role === 'MANAGER');
-  const isAuthorized = Boolean(isAdmin || isPastor || isElder || isManager);
+  const canViewAllInChurch = isAdmin || isPastor || isElder;
+  const activeChurchId = activeChurch?.id;
 
-  // Busca em paralelo todos os programas com seus slots/escalas e voluntários ativos da congregação
+  // Falha fechado: fora o ADMIN_MASTER (global), sem igreja ativa não há escopo para filtrar.
+  if (!isAdmin && !activeChurchId) {
+    redirect('/');
+  }
+
+  // Departamentos em que o usuário realmente pode escalar (permissão por departamento, igreja ativa).
+  const managedDeptIds = (userContext?.departmentMemberships ?? [])
+    .filter((m) => m.role === 'MANAGER')
+    .map((m) => m.departmentId)
+    .filter((departmentId) =>
+      can(userContext, 'assignment:create', { departmentId, churchId: activeChurchId }),
+    );
+
+  // Guard de página no servidor, antes de qualquer dado. Vale para as duas abas (Montagem e Vagas
+  // abertas). Gestor não tem a permissão em nível global: ela vale por departamento.
+  const allowed = canViewAllInChurch
+    ? can(userContext, 'assignment:create', { churchId: activeChurchId })
+    : managedDeptIds.length > 0;
+  if (!allowed) {
+    redirect('/');
+  }
+
+  // Gestor só enxerga os departamentos que gerencia. Nunca é lista vazia: o guard acima garante ao
+  // menos um (`getOpenSlotsWithSuggestions` trata lista vazia como "sem filtro", então isto importa).
+  const scopedDeptIds = canViewAllInChurch ? undefined : managedDeptIds;
+  const deptFilter = scopedDeptIds ? { departmentId: { in: scopedDeptIds } } : undefined;
+
+  // Busca em paralelo programas com seus slots/escalas e voluntários ativos, já restritos ao escopo
   const [programs, activeUsers] = await Promise.all([
     prisma.program.findMany({
       where: {
-        ...(activeChurch ? { churchId: activeChurch.id } : {}),
+        ...(activeChurchId ? { churchId: activeChurchId } : {}),
+        ...(deptFilter ? { slots: { some: deptFilter } } : {}),
       },
       include: {
         slots: {
+          ...(deptFilter ? { where: deptFilter } : {}),
           include: {
+            _count: {
+              select: { assignments: { where: { status: 'DECLINED' as const } } },
+            },
             department: {
               select: { id: true, name: true },
             },
@@ -60,12 +106,14 @@ export default async function EscalasPage() {
     prisma.user.findMany({
       where: {
         status: 'ACTIVE',
-        ...(activeChurch ? { churchId: activeChurch.id } : {}),
+        ...(activeChurchId ? { churchId: activeChurchId } : {}),
+        ...(scopedDeptIds ? { memberships: { some: { departmentId: { in: scopedDeptIds } } } } : {}),
       },
       select: {
         id: true,
         name: true,
         memberships: {
+          ...(deptFilter ? { where: deptFilter } : {}),
           select: {
             departmentId: true,
             functions: {
@@ -96,6 +144,12 @@ export default async function EscalasPage() {
       },
     }),
   ]);
+
+  // Desmarcações por parte (DECLINED), só para decidir a urgência; não vão ao cliente.
+  const desmarcadasPorParte = new Map<string, number>();
+  for (const p of programs) {
+    for (const s of p.slots) desmarcadasPorParte.set(s.id, s._count?.assignments ?? 0);
+  }
 
   const serializedPrograms: SerializedProgram[] = programs.map((p) => ({
     id: p.id,
@@ -147,9 +201,31 @@ export default async function EscalasPage() {
     };
   });
 
-  const managedDeptIds = (userContext?.departmentMemberships ?? [])
-    .filter((m) => m.role === 'MANAGER')
-    .map((m) => m.departmentId);
+  // Programa inicial: o `?programa=` válido (só vale se estiver no escopo já carregado; ID inválido é
+  // ignorado) ou o próximo programa futuro.
+  const query = searchParams ? await searchParams : {};
+  const requestedProgramId = firstParam(query.programa);
+  const initialProgramId = programaPadrao(serializedPrograms, requestedProgramId);
+  const programaSelecionado = Boolean(requestedProgramId) && requestedProgramId === initialProgramId;
+
+  // Aba inicial: a explícita (`?aba=`) vence; sem nada selecionado, Vagas só com vaga urgente
+  // (próximos 7 dias ou com desmarcação); caso contrário, Montagem.
+  const programasComDesmarcadas = serializedPrograms.map((p) => ({
+    slots: p.slots.map((s) => ({ ...s, desmarcadas: desmarcadasPorParte.get(s.id) ?? 0 })),
+  }));
+  const vagasAbertasCount = contarVagasAbertas(programasComDesmarcadas);
+  const vagaUrgente = temVagaUrgente(programasComDesmarcadas);
+  const aba = abaInicial({
+    aba: parseAba(query.aba),
+    programaSelecionado,
+    vagaUrgente,
+  });
+
+  // As sugestões (consulta pesada) só são calculadas com a aba Vagas ativa, no mesmo escopo da página.
+  const openSlots =
+    aba === 'vagas' && serializedPrograms.length > 0
+      ? await getOpenSlotsWithSuggestions(scopedDeptIds, activeChurchId)
+      : null;
 
   return (
     <div className="space-y-6">
@@ -169,12 +245,15 @@ export default async function EscalasPage() {
           </p>
         </div>
       ) : (
-        <EscalasClient
+        <EscalasTabs
+          aba={aba}
           programs={serializedPrograms}
           volunteers={serializedVolunteers}
-          isManagerOrAdmin={isAuthorized}
-          canManageAll={Boolean(isAdmin || isPastor || isElder)}
+          openSlots={openSlots}
+          vagasAbertasCount={vagasAbertasCount}
+          canManageAll={canViewAllInChurch}
           managedDepartmentIds={managedDeptIds}
+          initialProgramId={initialProgramId || undefined}
         />
       )}
     </div>

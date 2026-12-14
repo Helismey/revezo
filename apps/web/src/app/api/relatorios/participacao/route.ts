@@ -25,6 +25,14 @@ export async function GET(request: Request) {
       );
     }
 
+    // Fail closed: sem congregação ativa, só o admin global enxerga (nunca "todas as igrejas").
+    if (!isAdmin && !activeChurch) {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem acesso a nenhuma congregação ativa' },
+        { status: 403 }
+      );
+    }
+
     // Se for pastor ou ancião, valida vínculo com a congregação ativa
     if (activeChurch) {
       if (isPastor && !userContext.pastorChurchIds?.includes(activeChurch.id)) {
@@ -58,7 +66,9 @@ export async function GET(request: Request) {
     }
 
     // Se não for admin, pastor ou ancião (ou seja, apenas gestor de depto), restringe aos departamentos que gerencia
+    // O escopo (interseção com os departamentos geridos) é SEMPRE enviado ao banco, mesmo sem filtro.
     let deptFilter = parsed.data.departmentId;
+    let scopedDeptIds: string[] | undefined;
     if (!isAdmin && !isPastor && !isElder) {
       const managedDeptIds = userContext.departmentMemberships
         .filter((m) => m.role === 'MANAGER')
@@ -71,13 +81,12 @@ export async function GET(request: Request) {
         );
       }
 
-      if (!deptFilter && managedDeptIds.length === 1) {
-        deptFilter = managedDeptIds[0];
-      }
+      scopedDeptIds = managedDeptIds;
     }
 
     const report = await getDepartmentParticipationReport({
       departmentId: deptFilter,
+      departmentIds: scopedDeptIds,
       from: parsed.data.from,
       to: parsed.data.to,
       churchId: activeChurch?.id,
@@ -96,6 +105,7 @@ export async function GET(request: Request) {
         meta: {
           reportType: 'PARTICIPATION_REPORT',
           departmentId: deptFilter,
+          departmentIds: scopedDeptIds,
           from: parsed.data.from,
           to: parsed.data.to,
           totalVolunteers: report.volunteers.length,

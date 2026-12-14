@@ -38,6 +38,76 @@ export function canModifyResourceByHierarchy(
   return ROLE_HIERARCHY_LEVEL[userRole] >= ROLE_HIERARCHY_LEVEL[resourceCreatedByRole];
 }
 
+/**
+ * Hierarquia sobre contas de outros usuários (Regra 11): ADMIN_MASTER gerencia qualquer conta;
+ * PASTOR gerencia até o próprio nível (pode lidar com outro Pastor); ANCIÃO e GESTOR (USER) só
+ * gerenciam níveis estritamente abaixo (voluntários). O próprio usuário sempre passa por aqui
+ * (a Regra 11 trata separadamente a mudança do próprio papel).
+ */
+export function canManageUserByHierarchy(
+  actorRole: GlobalRole,
+  targetRole: GlobalRole,
+  isSelf = false
+): boolean {
+  if (isSelf) return true;
+  if (actorRole === 'ADMIN_MASTER') return true;
+  if (actorRole === 'PASTOR') {
+    return ROLE_HIERARCHY_LEVEL[targetRole] <= ROLE_HIERARCHY_LEVEL.PASTOR;
+  }
+  // ANCIÃO e GESTOR (USER): apenas voluntários (nível mais baixo)
+  return targetRole === 'USER';
+}
+
+/**
+ * Campos sensíveis da conta (e-mail, status, papel global) de um GESTOR de departamento só podem
+ * ser alterados por Ancião ou superior. Um gestor (papel global USER) não altera esses campos de
+ * outro gestor (evita tomada de conta lateral); em si mesmo continua valendo a regra própria.
+ */
+export function canEditManagerAccountFields(
+  actorRole: GlobalRole,
+  params: { targetIsDepartmentManager: boolean; isSelf?: boolean }
+): boolean {
+  if (params.isSelf) return true;
+  if (!params.targetIsDepartmentManager) return true;
+  return actorRole !== 'USER';
+}
+
+/**
+ * Definir, alterar ou remover o papel MANAGER de um departamento é nomeação de gestor e exige
+ * `manager:assign` (Ancião ou superior). Um gestor só adiciona/edita como MEMBER e não rebaixa
+ * nem promove gestores. `newRole` indefinido ou igual ao papel atual não é mudança de papel.
+ * Esta função avalia APENAS a mudança de papel; o escopo do departamento é checado à parte
+ * (`department:member:add|update|remove`).
+ */
+export function canChangeDepartmentRole(
+  user: UserContext | null | undefined,
+  params: {
+    departmentId?: string;
+    churchId?: string;
+    currentRole?: DepartmentRole | null;
+    newRole?: DepartmentRole;
+  }
+): boolean {
+  const { departmentId, churchId, currentRole, newRole } = params;
+  if (newRole === undefined || newRole === currentRole) return true;
+  if (newRole !== 'MANAGER' && currentRole !== 'MANAGER') return true;
+  return can(user, 'manager:assign', { departmentId, churchId });
+}
+
+/**
+ * Remover um vínculo cujo papel atual é MANAGER (inclusive a si mesmo) exige `manager:assign`
+ * (Pastor ou Ancião; ADMIN_MASTER por hierarquia), além de `department:member:remove`.
+ */
+export function canRemoveDepartmentMember(
+  user: UserContext | null | undefined,
+  params: { departmentId?: string; churchId?: string; currentRole?: DepartmentRole | null }
+): boolean {
+  const { departmentId, churchId, currentRole } = params;
+  if (!can(user, 'department:member:remove', { departmentId, churchId })) return false;
+  if (currentRole !== 'MANAGER') return true;
+  return can(user, 'manager:assign', { departmentId, churchId });
+}
+
 export type Action =
   // Sessão & Perfil
   | 'profile:view:own'
@@ -170,7 +240,22 @@ export function can(
     }
   }
 
-  // Pastores só acessam as congregações atribuídas (PastorChurch); sem vínculos, nenhuma.
+  // Pastores só acessam as congregações atribuídas (PastorChurch); sem vínculos, nenhuma —
+  // nem mesmo em ações sem recurso de igreja (S11). Só o autosserviço (dados próprios) segue liberado.
+  if (user.globalRole === 'PASTOR' && !(user.pastorChurchIds && user.pastorChurchIds.length > 0)) {
+    switch (action) {
+      case 'profile:view:own':
+      case 'profile:update:own':
+      case 'profile:export:own':
+      case 'availability:manage:own':
+      case 'assignment:confirm:own':
+      case 'assignment:decline:own':
+      case 'assignment:view:own':
+        return !resource?.targetUserId || resource.targetUserId === user.id;
+      default:
+        return false;
+    }
+  }
   if (user.globalRole === 'PASTOR') {
     if (resource?.churchId && !user.pastorChurchIds?.includes(resource.churchId)) {
       return false;

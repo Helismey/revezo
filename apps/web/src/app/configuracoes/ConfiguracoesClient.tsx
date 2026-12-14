@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { validateChurchThemeColor, ThemeContrastReport } from '@revezo/domain';
 import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 
 interface ChurchSettingsData {
   name: string;
@@ -18,7 +19,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
   const [logoUrl, setLogoUrl] = useState(initialSettings.logoUrl || '');
   const [primaryColor, setPrimaryColor] = useState(initialSettings.primaryColor);
   const [secondaryColor, setSecondaryColor] = useState(initialSettings.secondaryColor);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
   const [loading, setLoading] = useState(false);
 
   // Validação em tempo real de contraste WCAG AA da cor da igreja
@@ -39,7 +40,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setMessage(null);
+    fb.clear(scopes.page);
     setLoading(true);
 
     try {
@@ -56,7 +57,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao salvar configurações.' });
+        fb.error(scopes.page, data.error || 'Erro ao salvar configurações.');
         return;
       }
 
@@ -65,10 +66,10 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
         document.documentElement.style.setProperty('--color-secondary', secondaryColor);
       }
 
-      setMessage({ type: 'sucesso', text: 'Configurações e tema da igreja atualizados com sucesso.' });
+      fb.success(scopes.page, 'Configurações e tema da igreja atualizados com sucesso.');
       router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao salvar.' });
+      fb.error(scopes.page, 'Erro de comunicação ao salvar.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +77,7 @@ export function ConfiguracoesClient({ initialSettings }: { initialSettings: Chur
 
   return (
     <div className="max-w-2xl space-y-6">
-      {message && <AlertBanner type={message.type} message={message.text} />}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       <div className="card p-6">
         <h2 className="section-title mb-2">Identidade Visual da Igreja</h2>

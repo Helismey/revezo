@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertBanner } from '@/components/AlertBanner';
+import { useRouter } from 'next/navigation';
+import { runRemindersNowAction } from './actions';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { useConfirm } from '@/components/Modal';
 import { EnvelopeSimple, Bell, WhatsappLogo, Phone, Sparkle } from '@/components/Icons';
 
@@ -23,11 +25,15 @@ interface CanaisClientProps {
   activeUsers: { id: string; name: string; email: string; phonePrimary?: string | null }[];
 }
 
+const TEST_SCOPE = scopes.item('teste');
+const CRON_SCOPE = scopes.item('cron');
+
 export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisClientProps) {
   const { confirm, confirmDialog } = useConfirm();
+  const router = useRouter();
   const [flags, setFlags] = useState<Record<string, boolean>>(initialFlags);
   const [savingFlag, setSavingFlag] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
 
   // Formulário de Teste de Notificação
   const [testChannel, setTestChannel] = useState<'WHATSAPP' | 'EMAIL' | 'PUSH' | 'SMS'>('EMAIL');
@@ -39,7 +45,8 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
 
   const handleToggleFlag = async (key: string, currentVal: boolean) => {
     setSavingFlag(key);
-    setMessage(null);
+    const scope = scopes.item(key);
+    fb.clear(scope);
     const newVal = !currentVal;
 
     try {
@@ -51,14 +58,14 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao atualizar feature flag.' });
+        fb.error(scope, data.error || 'Erro ao atualizar feature flag.');
         return;
       }
 
       setFlags((prev) => ({ ...prev, [key]: newVal }));
-      setMessage({ type: 'sucesso', text: `Recurso "${key}" ${newVal ? 'ativado' : 'desativado'} com sucesso.` });
+      fb.success(scope, `Recurso "${key}" ${newVal ? 'ativado' : 'desativado'} com sucesso.`);
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao salvar configuração.' });
+      fb.error(scope, 'Erro de comunicação ao salvar configuração.');
     } finally {
       setSavingFlag(null);
     }
@@ -67,7 +74,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
   const handleSendTest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!testUserId) return;
-    setMessage(null);
+    fb.clear(TEST_SCOPE);
     setSendingTest(true);
 
     try {
@@ -79,16 +86,16 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Falha ao disparar teste de notificação.' });
+        fb.error(TEST_SCOPE, data.error || 'Falha ao disparar teste de notificação.');
         return;
       }
 
-      setMessage({
-        type: 'sucesso',
-        text: `Teste disparado com sucesso pelo canal ${testChannel}! Confira os detalhes no histórico abaixo.`,
-      });
+      fb.success(
+        TEST_SCOPE,
+        `Teste disparado com sucesso pelo canal ${testChannel}! Confira os detalhes no histórico abaixo.`,
+      );
     } catch {
-      setMessage({ type: 'erro', text: 'Erro de comunicação ao disparar teste.' });
+      fb.error(TEST_SCOPE, 'Erro de comunicação ao disparar teste.');
     } finally {
       setSendingTest(false);
     }
@@ -102,27 +109,26 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
       variant: 'primary',
     });
     if (!ok) return;
-    setMessage(null);
+    fb.clear(CRON_SCOPE);
     setRunningCron(true);
 
     try {
-      const res = await fetch('/api/cron/reminders', {
-        method: 'POST',
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setMessage({ type: 'erro', text: data.error || 'Erro ao executar rotina de lembretes.' });
+      // Ação de servidor (S14): o CRON_SECRET fica no servidor; a permissão é revalidada lá.
+      const data = await runRemindersNowAction();
+      if (!data.success) {
+        fb.error(CRON_SCOPE, data.error || 'Erro ao executar rotina de lembretes.');
         return;
       }
 
-      setMessage({
-        type: 'sucesso',
-        text: `Rotina concluída: ${data.processed} escalas verificadas (${data.successCount} enviadas, ${data.failureCount} falhas).`,
-      });
-      setTimeout(() => window.location.reload(), 2000);
+      fb.success(
+        CRON_SCOPE,
+        `Rotina concluída: ${data.processed} escalas verificadas (${data.successCount} enviadas, ${data.failureCount} falhas).`,
+      );
+      // Atualiza os dados do servidor (histórico de envios) sem recarregar a página: um reload
+      // apagaria a mensagem de resultado que acabou de aparecer.
+      router.refresh();
     } catch {
-      setMessage({ type: 'erro', text: 'Erro ao acionar rotina de lembretes.' });
+      fb.error(CRON_SCOPE, 'Erro ao acionar rotina de lembretes.');
     } finally {
       setRunningCron(false);
     }
@@ -133,7 +139,6 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
 
   return (
     <div className="space-y-12">
-      {message && <AlertBanner type={message.type} message={message.text} />}
       {confirmDialog}
 
       {/* Cartões de status dos canais e feature flags */}
@@ -189,6 +194,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
             <p className="meta-text leading-relaxed">
               Dispara mensagens formatadas com link direto de confirmação. Desative a flag a qualquer momento sem necessidade de novo deploy.
             </p>
+            <ScopedFeedback feedback={fb} scope={scopes.item('whatsapp_enabled')} />
           </div>
 
           {/* SMS */}
@@ -211,6 +217,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
             <p className="meta-text leading-relaxed">
               Desativado por padrão conforme diretriz de custo zero do projeto (Regra 01). Ative apenas se contratar provedor de SMS dedicado.
             </p>
+            <ScopedFeedback feedback={fb} scope={scopes.item('sms_enabled')} />
           </div>
         </div>
       </section>
@@ -223,6 +230,8 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
           <p className="meta-text leading-relaxed">
             A rotina diária verifica todas as escalas que acontecem nos próximos dias e dispara os lembretes pendentes respeitando a idempotência.
           </p>
+
+          <ScopedFeedback feedback={fb} scope={CRON_SCOPE} />
 
           <button
             type="button"
@@ -243,6 +252,7 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
         {/* Formulário de teste de disparo */}
         <div className="card space-y-4 p-6">
           <h3 className="text-base font-semibold text-ink">Disparar Teste de Notificação</h3>
+          <ScopedFeedback feedback={fb} scope={TEST_SCOPE} />
           <form onSubmit={handleSendTest} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>

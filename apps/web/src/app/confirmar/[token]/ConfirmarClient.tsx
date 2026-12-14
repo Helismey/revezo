@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import Link from 'next/link';
 import { Warning, CheckCircle, HandsPraying, Check } from '@/components/Icons';
 
@@ -31,9 +33,14 @@ interface Props {
   church: ChurchInfo;
 }
 
+const CONFIRM_SCOPE = scopes.item('confirmar');
+const DECLINE_SCOPE = scopes.modal('desmarcar');
+
 export default function ConfirmarClient({ initialData, error: initialError, church }: Props) {
   const [data, setData] = useState<ConfirmationData | null>(initialData || null);
-  const [error, setError] = useState<string | null>(initialError || null);
+  // Link inválido/expirado vem do servidor e não é uma mensagem de ação.
+  const error = initialError || null;
+  const fb = useScopedFeedback();
   const [loading, setLoading] = useState(false);
   const [showDeclineForm, setShowDeclineForm] = useState(false);
   const [selectedReason, setSelectedReason] = useState('Imprevisto pessoal ou de saúde');
@@ -61,7 +68,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
   async function handleConfirm() {
     if (!data) return;
     setLoading(true);
-    setError(null);
+    fb.clear(CONFIRM_SCOPE);
 
     try {
       const res = await fetch(`/api/confirmar/${data.token}`, {
@@ -70,9 +77,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
         body: JSON.stringify({ action: 'CONFIRM' }),
       });
 
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
-        throw new Error(resData.error || 'Não foi possível confirmar sua presença.');
+      const resData = await res.json().catch(() => null);
+      if (!res.ok || !resData?.success) {
+        throw apiFailure(res, resData, 'Não foi possível confirmar sua presença.');
       }
 
       setData((prev) => (prev ? { ...prev, status: 'CONFIRMED' } : null));
@@ -82,8 +89,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao confirmar presença.';
-      setError(msg);
+      fb.error(CONFIRM_SCOPE, messageFromError(err, 'Erro de conexão ao confirmar sua presença. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -93,7 +99,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
     e.preventDefault();
     if (!data) return;
     setLoading(true);
-    setError(null);
+    fb.clear(DECLINE_SCOPE);
 
     const finalReason = customReason.trim()
       ? `${selectedReason}: ${customReason.trim()}`
@@ -109,9 +115,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
         }),
       });
 
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
-        throw new Error(resData.error || 'Não foi possível registrar seu aviso.');
+      const resData = await res.json().catch(() => null);
+      if (!res.ok || !resData?.success) {
+        throw apiFailure(res, resData, 'Não foi possível registrar seu aviso.');
       }
 
       setData((prev) =>
@@ -123,8 +129,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao processar aviso.';
-      setError(msg);
+      fb.error(DECLINE_SCOPE, messageFromError(err, 'Erro de conexão ao enviar seu aviso. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -235,11 +240,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                 </div>
               )}
 
-              {error && (
-                <div className="rounded-control bg-danger-soft p-3 text-sm font-medium text-danger-ink">
-                  {error}
-                </div>
-              )}
+              <ScopedFeedback feedback={fb} scope={CONFIRM_SCOPE} />
 
               {/* Botões de ação para escala pendente ou mudança de status */}
               {!showDeclineForm && (
@@ -265,7 +266,10 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                   {data.status !== 'DECLINED' && (
                     <button
                       type="button"
-                      onClick={() => setShowDeclineForm(true)}
+                      onClick={() => {
+                        fb.clear(CONFIRM_SCOPE);
+                        setShowDeclineForm(true);
+                      }}
                       disabled={loading}
                       className="btn btn-secondary w-full"
                     >
@@ -329,13 +333,18 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
                     />
                   )}
 
+                  <ScopedFeedback feedback={fb} scope={DECLINE_SCOPE} />
+
                   <div className="flex items-center gap-3 pt-2">
                     <button type="submit" disabled={loading} className="btn btn-danger flex-1">
                       {loading ? 'Enviando...' : 'Confirmar desmarcação'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowDeclineForm(false)}
+                      onClick={() => {
+                        fb.clearModal('desmarcar');
+                        setShowDeclineForm(false);
+                      }}
                       disabled={loading}
                       className="btn btn-secondary"
                     >

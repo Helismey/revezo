@@ -1,9 +1,16 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { AlertBanner } from '@/components/AlertBanner';
-import { Modal, ConfirmDialog } from '@/components/Modal';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Modal } from '@/components/Modal';
 import { ScrollTabs } from '@/components/ScrollTabs';
+import { InlineConfirm } from '@/components/InlineConfirm';
+import { friendlyApiError } from '@/lib/api-error';
+import {
+  ScopedFeedback,
+  scopes,
+  useClearFeedbackOnChange,
+  useScopedFeedback,
+} from '@/components/feedback';
 
 interface PotentialTarget {
   id: string;
@@ -52,62 +59,88 @@ export interface SwapItem {
   };
 }
 
+export type TrocasTab = 'recebidas' | 'solicitadas';
+
 interface TrocasClientProps {
   userId: string;
-  isAdmin: boolean;
-  isManager: boolean;
+  /** Sub-aba inicial (`?sub=`). Padrão: Recebidas. */
+  initialTab?: TrocasTab;
+  /**
+   * Escala já validada no servidor (`?escala=ID`, do próprio usuário e futura): abre o pedido de
+   * troca com ela selecionada. O backend continua validando o dono em `/api/trocas/solicitar`.
+   */
+  initialAssignmentId?: string | null;
   myFutureAssignments: MyAssignment[];
   potentialTargets: PotentialTarget[];
   initialSwaps?: {
     solicitadas: SwapItem[];
     recebidas: SwapItem[];
-    paraAprovacao: SwapItem[];
   };
 }
 
 export default function TrocasClient({
   userId: _userId,
-  isAdmin,
-  isManager,
+  initialTab = 'recebidas',
+  initialAssignmentId = null,
   myFutureAssignments,
   potentialTargets,
   initialSwaps,
 }: TrocasClientProps) {
-  const [activeTab, setActiveTab] = useState<'recebidas' | 'solicitadas' | 'aprovacoes'>(
-    isManager || isAdmin ? 'aprovacoes' : 'recebidas'
-  );
+  const [activeTab, setActiveTab] = useState<TrocasTab>(initialTab);
   const [loading, setLoading] = useState(!initialSwaps);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const fb = useScopedFeedback();
 
   const [solicitadas, setSolicitadas] = useState<SwapItem[]>(initialSwaps?.solicitadas || []);
   const [recebidas, setRecebidas] = useState<SwapItem[]>(initialSwaps?.recebidas || []);
-  const [paraAprovacao, setParaAprovacao] = useState<SwapItem[]>(initialSwaps?.paraAprovacao || []);
 
   // Modal de novo pedido de troca
-  const [showModal, setShowModal] = useState(false);
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState(myFutureAssignments[0]?.id || '');
+  const [showModal, setShowModal] = useState(initialAssignmentId !== null);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState(
+    initialAssignmentId ?? myFutureAssignments[0]?.id ?? '',
+  );
   const [selectedTargetUserId, setSelectedTargetUserId] = useState('');
   const [swapReason, setSwapReason] = useState('');
-  const [cancelSwapId, setCancelSwapId] = useState<string | null>(null);
-  const [rejectSwapId, setRejectSwapId] = useState<string | null>(null);
+
+  const MODAL_PEDIR = 'pedir-troca';
+  const tabScope = (tab: TrocasTab) => scopes.tab(tab);
+
+  // Ao trocar de aba, a mensagem de uma aba não vaza para a outra.
+  useClearFeedbackOnChange(fb, activeTab);
+
+  // `?sub=` muda com o componente já montado (navegação interna): a sub-aba acompanha a URL.
+  const lastInitialTab = useRef(initialTab);
+  useEffect(() => {
+    if (lastInitialTab.current === initialTab) return;
+    lastInitialTab.current = initialTab;
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  // Ações otimistas em andamento e a ordem das consultas: uma lista que chega do servidor
+  // não pode apagar a remoção/cancelamento otimista de outra ação, nem uma resposta antiga
+  // pode sobrescrever uma mais nova.
+  const mutating = useRef(0);
+  const loadSeq = useRef(0);
 
   // Carrega lista de trocas sob demanda (ou apenas se não vier do SSR)
   async function loadSwaps(showSpinner = false) {
     if (showSpinner) setLoading(true);
+    const seq = ++loadSeq.current;
     try {
       const res = await fetch('/api/trocas');
-      const data = await res.json();
-      if (data.success) {
-        setSolicitadas(data.data.solicitadas || []);
-        setRecebidas(data.data.recebidas || []);
-        setParaAprovacao(data.data.paraAprovacao || []);
+      const data = await res.json().catch(() => null);
+      if (seq !== loadSeq.current) return; // chegou uma consulta mais nova
+      if (data?.success) {
+        // Com ação otimista em andamento, a lista local é a verdade; a ação refaz a consulta ao terminar.
+        if (mutating.current === 0) {
+          setSolicitadas(data.data.solicitadas || []);
+          setRecebidas(data.data.recebidas || []);
+        }
       } else {
-        setError(data.error || 'Erro ao carregar trocas');
+        fb.error(scopes.page, friendlyApiError(res.status, data?.error, 'Não foi possível carregar as trocas.'));
       }
     } catch {
-      setError('Erro de conexão ao carregar trocas');
+      fb.error(scopes.page, 'Erro de conexão ao carregar trocas. Verifique sua internet e tente de novo.');
     } finally {
       setLoading(false);
     }
@@ -117,7 +150,14 @@ export default function TrocasClient({
     if (!initialSwaps) {
       void loadSwaps(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSwaps]);
+
+  // Estável: o Modal reexecuta o efeito de foco quando `onClose` muda de identidade.
+  const closeModal = useCallback(() => {
+    setShowModal(false);
+    fb.clearModal('pedir-troca');
+  }, [fb]);
 
   // Solicitar nova troca
   async function handleCreateSwap(e: React.FormEvent) {
@@ -125,141 +165,136 @@ export default function TrocasClient({
     if (!selectedAssignmentId) return;
 
     setSubmitting(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const res = await fetch('/api/trocas/solicitar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          assignmentId: selectedAssignmentId,
-          targetUserId: selectedTargetUserId || undefined,
-          reason: swapReason || undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setSuccess('Solicitação de troca enviada com sucesso.');
-        setShowModal(false);
-        setSwapReason('');
-        void loadSwaps(false);
-      } else {
-        setError(data.error || 'Falha ao solicitar troca');
-      }
-    } catch {
-      setError('Erro de conexão ao solicitar troca');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // Responder a um pedido (Aceitar ou Recusar) com atualização otimista
-  async function handleRespond(swapRequestId: string, action: 'ACCEPT' | 'REJECT') {
-    setSubmitting(true);
-    setError(null);
-    setSuccess(null);
-
-    // Atualização otimista imediata da lista
-    const prevRecebidas = recebidas;
-    setRecebidas((prev) => prev.filter((item) => item.id !== swapRequestId));
-
-    try {
-      const res = await fetch('/api/trocas/responder', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ swapRequestId, action }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setSuccess(
-          action === 'ACCEPT'
-            ? 'Troca aceita. O pedido foi encaminhado para aprovação do gestor.'
-            : 'Proposta de troca recusada.'
-        );
-        void loadSwaps(false);
-      } else {
-        setRecebidas(prevRecebidas);
-        setError(data.error || 'Erro ao processar resposta');
-      }
-    } catch {
-      setRecebidas(prevRecebidas);
-      setError('Erro de conexão ao responder pedido');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // Cancelar pedido com atualização otimista
-  async function handleCancel(swapRequestId: string) {
-    setSubmitting(true);
-    setError(null);
-
-    const prevSolicitadas = solicitadas;
-    setSolicitadas((prev) =>
-      prev.map((item) => (item.id === swapRequestId ? { ...item, status: 'CANCELLED' } : item))
+    const modalScope = scopes.modal(MODAL_PEDIR);
+    const ok = await fb.run(
+      modalScope,
+      async () => {
+        const res = await fetch('/api/trocas/solicitar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            assignmentId: selectedAssignmentId,
+            targetUserId: selectedTargetUserId || undefined,
+            reason: swapReason || undefined,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        return data?.success
+          ? { ok: true, message: 'Solicitação de troca enviada com sucesso.' }
+          : { ok: false, error: friendlyApiError(res.status, data?.error, 'Falha ao solicitar troca') };
+      },
+      {
+        successScope: scopes.page,
+        fallbackError: 'Falha ao solicitar troca',
+        networkError: 'Erro de conexão ao solicitar troca. Verifique sua internet e tente de novo.',
+      },
     );
-
-    try {
-      const res = await fetch('/api/trocas/cancelar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ swapRequestId }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setSuccess('Pedido de troca cancelado.');
-        setCancelSwapId(null);
-        void loadSwaps(false);
-      } else {
-        setSolicitadas(prevSolicitadas);
-        setError(data.error || 'Erro ao cancelar pedido');
-      }
-    } catch {
-      setSolicitadas(prevSolicitadas);
-      setError('Erro de conexão ao cancelar');
-    } finally {
-      setSubmitting(false);
+    setSubmitting(false);
+    if (ok) {
+      closeModal();
+      setSwapReason('');
+      void loadSwaps(false);
     }
   }
 
-  // Aprovar ou Rejeitar pelo Gestor com atualização otimista
-  async function handleReview(swapRequestId: string, action: 'APPROVE' | 'REJECT', notes?: string) {
-    setSubmitting(true);
-    setError(null);
-    setSuccess(null);
-
-    const prevParaAprovacao = paraAprovacao;
-    setParaAprovacao((prev) => prev.filter((item) => item.id !== swapRequestId));
-
-    try {
-      const res = await fetch('/api/trocas/aprovar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ swapRequestId, action, notes }),
+  // Responder a um pedido (Aceitar ou Recusar) com atualização otimista.
+  // Na falha, devolve SÓ este pedido à lista (nunca um retrato antigo da lista inteira, que apagaria
+  // o que outra ação ou a consulta ao servidor tenha mudado nesse meio-tempo).
+  function handleRespond(swap: SwapItem, action: 'ACCEPT' | 'REJECT') {
+    const nome = swap.requester?.name ?? 'colega';
+    const originalIndex = recebidas.findIndex((item) => item.id === swap.id);
+    const restore = () =>
+      setRecebidas((prev) => {
+        if (prev.some((item) => item.id === swap.id)) return prev;
+        const next = [...prev];
+        next.splice(originalIndex < 0 ? 0 : Math.min(originalIndex, next.length), 0, swap);
+        return next;
       });
+    return fb.run(
+      scopes.item(`recebida-${swap.id}`),
+      async () => {
+        mutating.current += 1;
+        setRecebidas((prev) => prev.filter((item) => item.id !== swap.id));
+        let succeeded = false;
+        try {
+          const res = await fetch('/api/trocas/responder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ swapRequestId: swap.id, action }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!data?.success) {
+            restore();
+            return { ok: false, error: friendlyApiError(res.status, data?.error, 'Erro ao processar resposta') };
+          }
+          succeeded = true;
+          return {
+            ok: true,
+            message:
+              action === 'ACCEPT'
+                ? `Troca de ${nome} aceita. O pedido foi encaminhado para aprovação do gestor.`
+                : `Proposta de troca de ${nome} recusada.`,
+          };
+        } catch (err) {
+          restore();
+          throw err;
+        } finally {
+          mutating.current -= 1;
+          if (succeeded) void loadSwaps(false);
+        }
+      },
+      {
+        successScope: tabScope('recebidas'),
+        retryable: true,
+        fallbackError: 'Erro ao processar resposta',
+        networkError: 'Erro de conexão ao responder pedido. Verifique sua internet e tente de novo.',
+      },
+    );
+  }
 
-      const data = await res.json();
-      if (data.success) {
-        setSuccess(
-          action === 'APPROVE'
-            ? 'Troca aprovada com sucesso. A escala foi atualizada automaticamente.'
-            : 'Troca rejeitada.'
+  // Cancelar pedido com atualização otimista (a falha restaura só o status deste pedido).
+  function handleCancel(swap: SwapItem) {
+    const previousStatus = swap.status;
+    const restore = () =>
+      setSolicitadas((prev) =>
+        prev.map((item) => (item.id === swap.id ? { ...item, status: previousStatus } : item)),
+      );
+    return fb.run(
+      scopes.item(`solicitada-${swap.id}`),
+      async () => {
+        mutating.current += 1;
+        setSolicitadas((prev) =>
+          prev.map((item) => (item.id === swap.id ? { ...item, status: 'CANCELLED' } : item)),
         );
-        void loadSwaps(false);
-      } else {
-        setParaAprovacao(prevParaAprovacao);
-        setError(data.error || 'Erro ao revisar troca');
-      }
-    } catch {
-      setParaAprovacao(prevParaAprovacao);
-      setError('Erro de conexão ao revisar troca');
-    } finally {
-      setSubmitting(false);
-    }
+        let succeeded = false;
+        try {
+          const res = await fetch('/api/trocas/cancelar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ swapRequestId: swap.id }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!data?.success) {
+            restore();
+            return { ok: false, error: friendlyApiError(res.status, data?.error, 'Erro ao cancelar pedido') };
+          }
+          succeeded = true;
+          return { ok: true, message: 'Pedido de troca cancelado.' };
+        } catch (err) {
+          restore();
+          throw err;
+        } finally {
+          mutating.current -= 1;
+          if (succeeded) void loadSwaps(false);
+        }
+      },
+      {
+        successScope: tabScope('solicitadas'),
+        retryable: true,
+        fallbackError: 'Erro ao cancelar pedido',
+        networkError: 'Erro de conexão ao cancelar. Verifique sua internet e tente de novo.',
+      },
+    );
   }
 
   // Filtra voluntários compatíveis com o slot selecionado (memoizado)
@@ -282,17 +317,15 @@ export default function TrocasClient({
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
+      {/* Descrição e ação principal (o título da página é "Minha Escala") */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="page-title">Trocas de Escala</h1>
-          <p className="meta-text mt-1">
-            Proponha trocas de dias com colegas de ministério com aprovação do gestor.
-          </p>
-        </div>
+        <p className="meta-text">
+          Proponha trocas de dias com colegas de ministério com aprovação do gestor.
+        </p>
 
         {myFutureAssignments.length > 0 && (
           <button
+            type="button"
             onClick={() => setShowModal(true)}
             className="btn btn-primary btn-sm self-start sm:self-auto"
           >
@@ -301,34 +334,18 @@ export default function TrocasClient({
         )}
       </div>
 
-      {error && <AlertBanner type="erro" message={error} />}
-      {success && <AlertBanner type="sucesso" message={success} />}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
 
       {/* Abas */}
-      <ScrollTabs ariaLabel="Seções de trocas">
-        {(isManager || isAdmin) && (
-          <button
-            type="button"
-            onClick={() => setActiveTab('aprovacoes')}
-            role="tab"
-            aria-selected={activeTab === 'aprovacoes'}
-            className="tab whitespace-nowrap"
-          >
-            Aprovações Pendentes
-            {paraAprovacao.length > 0 && (
-              <span className="badge-count">
-                {paraAprovacao.length}
-              </span>
-            )}
-          </button>
-        )}
-
+      <ScrollTabs ariaLabel="Trocas de escala">
         <button
           type="button"
           onClick={() => setActiveTab('recebidas')}
           role="tab"
-            aria-selected={activeTab === 'recebidas'}
-            className="tab whitespace-nowrap"
+          id="aba-trocas-recebidas"
+          aria-selected={activeTab === 'recebidas'}
+          aria-controls="painel-trocas-recebidas"
+          className="tab whitespace-nowrap"
         >
           Pedidos Recebidos
           {recebidas.length > 0 && (
@@ -342,8 +359,10 @@ export default function TrocasClient({
           type="button"
           onClick={() => setActiveTab('solicitadas')}
           role="tab"
-            aria-selected={activeTab === 'solicitadas'}
-            className="tab whitespace-nowrap"
+          id="aba-trocas-solicitadas"
+          aria-selected={activeTab === 'solicitadas'}
+          aria-controls="painel-trocas-solicitadas"
+          className="tab whitespace-nowrap"
         >
           Minhas Solicitações
           {solicitadas.length > 0 && (
@@ -358,82 +377,10 @@ export default function TrocasClient({
         <div className="meta-text py-12 text-center">Carregando trocas...</div>
       ) : (
         <div className="space-y-4">
-          {/* Aba: Aprovações do Gestor */}
-          {activeTab === 'aprovacoes' && (
-            <>
-              {paraAprovacao.length === 0 ? (
-                <div className="card meta-text p-8 text-center">
-                  Nenhum pedido de troca aguardando sua aprovação no momento.
-                </div>
-              ) : (
-                paraAprovacao.map((item) => {
-                  const startsAt = new Date(item.assignment.slot.startsAt);
-                  return (
-                    <div
-                      key={item.id}
-                      className="card space-y-3 p-5"
-                    >
-                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                        <div>
-                          <span className="badge-soft bg-warning-soft text-warning-ink">
-                            Aguardando Aprovação do Gestor
-                          </span>
-                          <h3 className="mt-1 text-lg font-semibold text-ink">
-                            {item.assignment.slot.program.title}
-                          </h3>
-                          <p className="meta-text">
-                            {item.assignment.slot.department.name} • {item.assignment.slot.function?.name || item.assignment.slot.title}
-                          </p>
-                        </div>
-
-                        <div className="meta-text tabular-nums sm:text-right">
-                          {startsAt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' })} •{' '}
-                          {startsAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
-                        </div>
-                      </div>
-
-                      <div className="panel-soft flex flex-col items-start justify-between gap-3 p-4 text-sm sm:flex-row sm:items-center">
-                        <div>
-                          <p className="text-ink">
-                            <strong className="font-medium">Solicitante:</strong> {item.requester?.name}
-                          </p>
-                          <p className="text-ink">
-                            <strong className="font-medium">Substituto voluntário:</strong> {item.targetUser?.name || 'Qualquer voluntário'}
-                          </p>
-                          {item.reason && (
-                            <p className="meta-text mt-1">
-                              Motivo informado: &quot;{item.reason}&quot;
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 self-end sm:self-center">
-                          <button
-                            disabled={submitting}
-                            onClick={() => handleReview(item.id, 'APPROVE')}
-                            className="btn btn-primary btn-sm"
-                          >
-                            Aprovar Troca
-                          </button>
-                          <button
-                            disabled={submitting}
-                            onClick={() => setRejectSwapId(item.id)}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            Rejeitar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </>
-          )}
-
           {/* Aba: Pedidos Recebidos */}
           {activeTab === 'recebidas' && (
-            <>
+            <div id="painel-trocas-recebidas" role="tabpanel" aria-labelledby="aba-trocas-recebidas" className="space-y-4">
+              <ScopedFeedback feedback={fb} scope={tabScope('recebidas')} />
               {recebidas.length === 0 ? (
                 <div className="card meta-text p-8 text-center">
                   Você não possui pedidos de troca pendentes para resposta.
@@ -477,30 +424,33 @@ export default function TrocasClient({
                         <div className="flex items-center gap-2 self-end sm:self-center">
                           <button
                             disabled={submitting}
-                            onClick={() => handleRespond(item.id, 'ACCEPT')}
+                            onClick={() => handleRespond(item, 'ACCEPT')}
                             className="btn btn-primary btn-sm"
                           >
                             Aceitar Troca
                           </button>
                           <button
                             disabled={submitting}
-                            onClick={() => handleRespond(item.id, 'REJECT')}
+                            onClick={() => handleRespond(item, 'REJECT')}
                             className="btn btn-secondary btn-sm"
                           >
                             Não Posso
                           </button>
                         </div>
                       </div>
+
+                      <ScopedFeedback feedback={fb} scope={scopes.item(`recebida-${item.id}`)} />
                     </div>
                   );
                 })
               )}
-            </>
+            </div>
           )}
 
           {/* Aba: Minhas Solicitações */}
           {activeTab === 'solicitadas' && (
-            <>
+            <div id="painel-trocas-solicitadas" role="tabpanel" aria-labelledby="aba-trocas-solicitadas" className="space-y-4">
+              <ScopedFeedback feedback={fb} scope={tabScope('solicitadas')} />
               {solicitadas.length === 0 ? (
                 <div className="card meta-text p-8 text-center">
                   Você ainda não solicitou nenhuma troca de escala.
@@ -560,21 +510,23 @@ export default function TrocasClient({
 
                       {(item.status === 'PENDING_TARGET' || item.status === 'PENDING_MANAGER') && (
                         <div className="flex justify-end pt-2">
-                          <button
-                            type="button"
+                          <InlineConfirm
+                            triggerLabel="Cancelar Pedido"
+                            question="Cancelar esta solicitação de troca?"
+                            confirmLabel="Confirmar cancelamento"
                             disabled={submitting}
-                            onClick={() => setCancelSwapId(item.id)}
-                            className="btn btn-ghost btn-sm text-danger-ink"
-                          >
-                            Cancelar Pedido
-                          </button>
+                            triggerClassName="btn btn-ghost btn-sm text-danger-ink"
+                            onConfirm={() => void handleCancel(item)}
+                          />
                         </div>
                       )}
+
+                      <ScopedFeedback feedback={fb} scope={scopes.item(`solicitada-${item.id}`)} />
                     </div>
                   );
                 })
               )}
-            </>
+            </div>
           )}
         </div>
       )}
@@ -582,10 +534,11 @@ export default function TrocasClient({
       {/* Modal: Solicitar Troca */}
       <Modal
         isOpen={showModal}
-        onClose={() => setShowModal(false)}
+        onClose={closeModal}
         title="Pedir Troca de Escala"
       >
         <form onSubmit={handleCreateSwap} className="space-y-4">
+          <ScopedFeedback feedback={fb} scope={scopes.modal(MODAL_PEDIR)} />
           <div>
             <label htmlFor="swap-assignment" className="field-label">
               Selecione sua Escala
@@ -644,7 +597,7 @@ export default function TrocasClient({
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
-              onClick={() => setShowModal(false)}
+              onClick={closeModal}
               className="btn btn-secondary btn-sm"
             >
               Cancelar
@@ -659,39 +612,6 @@ export default function TrocasClient({
           </div>
         </form>
       </Modal>
-
-      <ConfirmDialog
-        isOpen={Boolean(cancelSwapId)}
-        onClose={() => setCancelSwapId(null)}
-        onConfirm={() => {
-          if (cancelSwapId) void handleCancel(cancelSwapId);
-        }}
-        title="Cancelar Pedido de Troca"
-        description="Deseja realmente cancelar esta solicitação de troca?"
-        confirmLabel="Cancelar Pedido"
-        variant="danger"
-        loading={submitting}
-      />
-
-      <ConfirmDialog
-        isOpen={Boolean(rejectSwapId)}
-        onClose={() => setRejectSwapId(null)}
-        onConfirm={(notes) => {
-          if (rejectSwapId) {
-            const id = rejectSwapId;
-            setRejectSwapId(null);
-            void handleReview(id, 'REJECT', notes);
-          }
-        }}
-        title="Rejeitar Troca de Escala"
-        description="Informe opcionalmente o motivo da rejeição para o voluntário."
-        confirmLabel="Rejeitar Troca"
-        variant="danger"
-        loading={submitting}
-        withInput
-        inputLabel="Motivo da rejeição (opcional)"
-        inputPlaceholder="Ex.: Conflito de escala na equipe..."
-      />
     </div>
   );
 }

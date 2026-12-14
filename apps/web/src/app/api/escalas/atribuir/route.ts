@@ -3,6 +3,7 @@ import { assignMemberSchema } from '@revezo/contracts';
 import { assignMemberWithLock, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { runAfterResponse, notifyAssignmentScheduled } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -53,12 +54,17 @@ export async function POST(request: Request) {
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     // Executa a atribuição segura com trava e checagem de conflitos/limite diário
-    await assignMemberWithLock({
+    const assignment = await assignMemberWithLock({
       slotId: parsed.data.slotId,
       userId: parsed.data.userId,
       actorId: session.userId,
       ip: clientIp,
     });
+
+    // Pós-transação e fora do caminho crítico: falha de notificação não derruba a atribuição
+    runAfterResponse('atribuição manual', () =>
+      notifyAssignmentScheduled({ assignmentId: assignment.id, actorId: session.userId, reason: 'ASSIGNED' })
+    );
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {

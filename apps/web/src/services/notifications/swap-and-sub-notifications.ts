@@ -7,6 +7,7 @@ import {
   renderRegistrationRejectedMessage,
   formatScheduleDateTimePtBr,
   wrapEmailHtmlLayout,
+  escapeHtml,
 } from '@revezo/domain';
 import { notificationDispatcher } from './dispatcher';
 
@@ -91,6 +92,8 @@ export async function notifyAutoSubstitution(params: {
       message,
       assignmentId: assignment.id,
       kind: 'SUBSTITUTION',
+      // Idempotência: reentrega/retry não duplica o aviso ao substituto
+      dedupeKey: `auto-substitution:${assignment.id}:${assignment.user.id}`,
     });
 
     // 4. Regra 4: Avisa também os gestores do departamento sobre a substituição realizada
@@ -133,10 +136,10 @@ export async function notifyAutoSubstitution(params: {
         previewText: `${assignment.user.name} foi escalado(a) como substituto(a) em ${assignment.slot.department.name}`,
         contentHtml: `
           <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Substituição Automática Realizada</h2>
-          <p style="margin: 0 0 12px 0;">Olá, <strong>${mgrFirstName}</strong>!</p>
-          <p style="margin: 0 0 12px 0;">Houve uma desmarcação em <strong>${assignment.slot.department.name}</strong> (${roleLabel}) no programa <strong>${assignment.slot.program.title}</strong> (${dateStr}, ${timeStr}).</p>
-          <p style="margin: 0 0 12px 0;">O sistema atribuiu automaticamente a vaga para <strong>${assignment.user.name}</strong>.</p>
-          ${reason ? `<p style="margin: 0 0 12px 0; color: #475569;"><strong>Motivo informado:</strong> ${reason}</p>` : ''}
+          <p style="margin: 0 0 12px 0;">Olá, <strong>${escapeHtml(mgrFirstName)}</strong>!</p>
+          <p style="margin: 0 0 12px 0;">Houve uma desmarcação em <strong>${escapeHtml(assignment.slot.department.name)}</strong> (${escapeHtml(roleLabel)}) no programa <strong>${escapeHtml(assignment.slot.program.title)}</strong> (${dateStr}, ${timeStr}).</p>
+          <p style="margin: 0 0 12px 0;">O sistema atribuiu automaticamente a vaga para <strong>${escapeHtml(assignment.user.name)}</strong>.</p>
+          ${reason ? `<p style="margin: 0 0 12px 0; color: #475569;"><strong>Motivo informado:</strong> ${escapeHtml(reason)}</p>` : ''}
           <p style="margin: 20px 0;">
             <a href="${scheduleUrl}" class="btn" style="display: inline-block; padding: 12px 24px; background-color: #0F4C5C; color: #FFFFFF; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">Ver Escalas</a>
           </p>
@@ -165,6 +168,7 @@ export async function notifyAutoSubstitution(params: {
         },
         assignmentId: assignment.id,
         kind: 'SUBSTITUTION',
+        dedupeKey: `auto-substitution-manager:${assignment.id}:${mgr.user.id}`,
       });
     }
   } catch (err: unknown) {
@@ -179,8 +183,10 @@ export async function notifyManagerOpenSlot(params: {
   assignmentId: string;
   reason?: string | null;
   diagnosis?: string;
+  /** DECLINED (padrão): voluntário desmarcou. UNLINKED: voluntário foi desvinculado do departamento. */
+  cause?: 'DECLINED' | 'UNLINKED';
 }): Promise<void> {
-  const { assignmentId, reason, diagnosis } = params;
+  const { assignmentId, reason, diagnosis, cause = 'DECLINED' } = params;
 
   try {
     const assignment = await prisma.assignment.findUnique({
@@ -213,7 +219,7 @@ export async function notifyManagerOpenSlot(params: {
     if (managers.length === 0) return;
 
     const baseUrl = getBaseUrl();
-    const openSlotsUrl = `${baseUrl}/slots-abertos`;
+    const openSlotsUrl = `${baseUrl}/escalas?aba=vagas`;
     const { dateStr, timeStr } = formatScheduleDateTimePtBr(
       assignment.slot.startsAt,
       assignment.slot.endsAt
@@ -226,7 +232,9 @@ export async function notifyManagerOpenSlot(params: {
       const bodyText = [
         `Olá, ${mgrFirstName}!`,
         ``,
-        `${assignment.user.name} informou que não poderá comparecer em ${assignment.slot.department.name} (${roleLabel}) no programa "${assignment.slot.program.title}" (${dateStr}, ${timeStr}).`,
+        cause === 'UNLINKED'
+          ? `${assignment.user.name} foi desvinculado(a) do departamento ${assignment.slot.department.name} e sua escala (${roleLabel}) no programa "${assignment.slot.program.title}" (${dateStr}, ${timeStr}) foi reprocessada.`
+          : `${assignment.user.name} informou que não poderá comparecer em ${assignment.slot.department.name} (${roleLabel}) no programa "${assignment.slot.program.title}" (${dateStr}, ${timeStr}).`,
         `Nenhum substituto automático elegível foi encontrado e a vaga ficou em aberto.`,
         reason ? `Motivo informado: ${reason}` : '',
         diagnosis ? `Diagnóstico: ${diagnosis}` : '',
@@ -241,10 +249,14 @@ export async function notifyManagerOpenSlot(params: {
         previewText: `Vaga em aberto em ${assignment.slot.department.name} após desmarcação`,
         contentHtml: `
           <h2 style="color: #B45309; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Atenção: Vaga em Aberto</h2>
-          <p style="margin: 0 0 12px 0;">Olá, <strong>${mgrFirstName}</strong>!</p>
-          <p style="margin: 0 0 12px 0;"><strong>${assignment.user.name}</strong> desmarcou sua participação em <strong>${assignment.slot.department.name}</strong> (${roleLabel}) no programa <strong>${assignment.slot.program.title}</strong> (${dateStr}, ${timeStr}).</p>
+          <p style="margin: 0 0 12px 0;">Olá, <strong>${escapeHtml(mgrFirstName)}</strong>!</p>
+          <p style="margin: 0 0 12px 0;">${
+            cause === 'UNLINKED'
+              ? `<strong>${escapeHtml(assignment.user.name)}</strong> foi desvinculado(a) de <strong>${escapeHtml(assignment.slot.department.name)}</strong> (${escapeHtml(roleLabel)}) no programa <strong>${escapeHtml(assignment.slot.program.title)}</strong> (${dateStr}, ${timeStr}).`
+              : `<strong>${escapeHtml(assignment.user.name)}</strong> desmarcou sua participação em <strong>${escapeHtml(assignment.slot.department.name)}</strong> (${escapeHtml(roleLabel)}) no programa <strong>${escapeHtml(assignment.slot.program.title)}</strong> (${dateStr}, ${timeStr}).`
+          }</p>
           <p style="margin: 0 0 12px 0;">Nenhum substituto elegível foi encontrado automaticamente e o slot ficou <strong>ABERTO</strong>.</p>
-          ${reason ? `<p style="margin: 0 0 8px 0; color: #475569;"><strong>Motivo informado:</strong> ${reason}</p>` : ''}
+          ${reason ? `<p style="margin: 0 0 8px 0; color: #475569;"><strong>Motivo informado:</strong> ${escapeHtml(reason)}</p>` : ''}
           ${diagnosis ? `<p style="margin: 0 0 12px 0; color: #475569;"><strong>Diagnóstico:</strong> ${diagnosis}</p>` : ''}
           <p style="margin: 20px 0;">
             <a href="${openSlotsUrl}" class="btn" style="display: inline-block; padding: 12px 24px; background-color: #B45309; color: #FFFFFF; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">Resolver Vaga em Aberto</a>
@@ -273,7 +285,9 @@ export async function notifyManagerOpenSlot(params: {
           actionText: 'Resolver Vaga em Aberto',
         },
         assignmentId: assignment.id,
-        kind: 'SUBSTITUTION',
+        // Alerta de vaga, não substituição: kind OPEN_SLOT; chave por (escala, gestor) — no máximo um aviso
+        kind: 'OPEN_SLOT',
+        dedupeKey: `open-slot-now:${cause}:${assignment.id}:${mgr.user.id}`,
       });
     }
   } catch (err: unknown) {
@@ -314,7 +328,7 @@ export async function notifySwapRequested(params: {
     }
 
     const baseUrl = getBaseUrl();
-    const swapsUrl = `${baseUrl}/trocas`;
+    const swapsUrl = `${baseUrl}/minha-escala?aba=trocas`;
 
     const message = renderSwapRequestNoticeMessage({
       targetVolunteerName: swap.targetUser.name,
@@ -342,7 +356,9 @@ export async function notifySwapRequested(params: {
       },
       message,
       assignmentId: swap.assignmentId,
-      kind: 'D1',
+      // Troca não é lembrete D-N: tipo lógico na dedupeKey (ver EVENT_LOG_KIND)
+      kind: 'SUBSTITUTION',
+      dedupeKey: `swap-requested:${swap.id}:${swap.targetUser.id}`,
     });
   } catch (err: unknown) {
     console.error('Erro ao notificar solicitação de troca:', err);
@@ -410,7 +426,8 @@ export async function notifySwapApproved(params: {
       },
       message: targetMsg,
       assignmentId: swap.assignmentId,
-      kind: 'D1',
+      kind: 'SUBSTITUTION',
+      dedupeKey: `swap-approved:${swap.id}:${swap.targetUser.id}`,
     });
 
     // 2. Notifica o voluntário que pediu a troca (requester) confirmando a liberação
@@ -439,7 +456,8 @@ export async function notifySwapApproved(params: {
       },
       message: requesterMsg,
       assignmentId: swap.assignmentId,
-      kind: 'D1',
+      kind: 'SUBSTITUTION',
+      dedupeKey: `swap-approved:${swap.id}:${swap.requester.id}`,
     });
   } catch (err: unknown) {
     console.error('Erro ao notificar aprovação de troca:', err);

@@ -119,8 +119,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, church }, { status: 201 });
   } catch (error: unknown) {
     console.error('Erro ao cadastrar congregação:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao cadastrar congregação';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível cadastrar a congregação. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -169,7 +171,9 @@ export async function PUT(request: Request) {
     return NextResponse.json({ success: true, church });
   } catch (error: unknown) {
     console.error('Erro ao atualizar congregação:', error);
-    const message = error instanceof Error ? error.message : 'Erro ao atualizar congregação';
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: 'Não foi possível atualizar a congregação. Tente novamente.' },
+      { status: 500 }
+    );
   }
 }

@@ -3,6 +3,8 @@ import { applyAutoScheduleSchema } from '@revezo/contracts';
 import { applyAutoScheduleWithLock, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
+import { contarNaoAplicadas, montarMensagemGeracao } from '@/lib/geracao-resultado';
+import { runAfterResponse, notifyLeadersPreliminarySchedule } from '@/services/notifications/event-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -66,13 +68,27 @@ export async function POST(request: Request) {
     });
 
     const isPastoralOrElder = userContext.globalRole === 'PASTOR' || userContext.globalRole === 'ELDER';
-    const message = isPastoralOrElder
-      ? `${result.createdCount} escala(s) gerada(s) com pendência para aprovação dos líderes de departamento!`
-      : `${result.createdCount} escala(s) gerada(s) e atribuída(s) com sucesso!`;
+    if (result.requiresLeaderApproval) {
+      runAfterResponse('escala preliminar', () =>
+        notifyLeadersPreliminarySchedule({
+          programId,
+          assignmentIds: result.assignments.map((a) => a.id),
+        })
+      );
+    }
+    const message = montarMensagemGeracao({
+      createdCount: result.createdCount,
+      requestedCount: assignments.length,
+      pendenteAprovacao: isPastoralOrElder,
+    });
 
     return NextResponse.json({
       success: true,
-      data: result,
+      data: {
+        ...result,
+        requestedCount: assignments.length,
+        notAppliedCount: contarNaoAplicadas(assignments.length, result.createdCount),
+      },
       message,
     });
   } catch (err: unknown) {

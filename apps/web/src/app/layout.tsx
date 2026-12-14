@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import './globals.css';
 import { prisma } from '@revezo/db';
+import { getApprovalCounts } from '@/lib/approvals';
 import { getSession, getCurrentUserContext, clearSession, getActiveChurchContext } from '@/lib/auth-service';
 import { getAuthorizedMenuItems, getMobileNavigation, MenuBadgeCounts } from '@revezo/domain';
 import { Navbar } from '@/components/Navbar';
@@ -11,6 +12,9 @@ import { CapacitorInit } from '@/components/CapacitorInit';
 import { InstallPwaBanner } from '@/components/InstallPwaBanner';
 import { ShieldCheck } from '@/components/Icons';
 import { redirect } from 'next/navigation';
+import { countReceivedSwaps } from '@/lib/trocas-recebidas';
+import { countNaoConfirmadasFuturas } from '@/lib/minha-escala-pendencias';
+import { assignmentsParaVagas, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export const metadata: Metadata = {
   title: 'Revezo',
@@ -85,17 +89,12 @@ export default async function RootLayout({
               .filter((m) => m.role === 'MANAGER')
               .map((m) => m.departmentId);
 
-      // Filtra cadastros pendentes da congregação ativa
-      const pendingWhere =
-        userContext.globalRole === 'ADMIN_MASTER'
-          ? { status: 'PENDING' as const }
-          : currentChurch?.id
-          ? { status: 'PENDING' as const, churchId: currentChurch.id }
-          : { status: 'PENDING' as const };
+      const myDeptIds = userContext.departmentMemberships.map((m) => m.departmentId);
 
-      const [pendingApprovals, futureSlots, unconfirmed] = await Promise.all([
+      const [pendingApprovals, futureSlots, unconfirmed, receivedSwaps] = await Promise.all([
+        // Cadastros + escalas preliminares + trocas, cada fila no escopo do perfil
         isManagerOrAdmin
-          ? prisma.user.count({ where: pendingWhere })
+          ? getApprovalCounts(userContext, currentChurch?.id).then((c) => c.total)
           : Promise.resolve(0),
         isManagerOrAdmin
           ? prisma.programSlot.findMany({
@@ -105,30 +104,20 @@ export default async function RootLayout({
                 ...(currentChurch?.id ? { program: { churchId: currentChurch.id } } : {}),
               },
               select: {
+                startsAt: true,
                 requiredCount: true,
-                _count: {
-                  select: {
-                    assignments: {
-                      where: { status: { in: ['PENDING', 'CONFIRMED'] } },
-                    },
-                  },
-                },
+                assignments: assignmentsParaVagas(),
               },
             })
           : Promise.resolve([]),
-        prisma.assignment.count({
-          where: {
-            userId: session.userId,
-            status: 'PENDING',
-          },
-        }),
+        countNaoConfirmadasFuturas(session.userId),
+        // Trocas recebidas aguardando resposta: somam ao selo de "Minha escala" (aba Trocas)
+        countReceivedSwaps(session.userId, myDeptIds),
       ]);
 
       badgeCounts.pendingApprovals = pendingApprovals;
-      badgeCounts.openSlots = futureSlots.filter(
-        (s) => s._count.assignments < s.requiredCount
-      ).length;
-      badgeCounts.unconfirmed = unconfirmed;
+      badgeCounts.openSlots = contarPartesComVagaAberta(futureSlots);
+      badgeCounts.unconfirmed = unconfirmed + receivedSwaps;
     } catch {
       // Ignora erro de consulta em caso de falha de conexão inicial
     }

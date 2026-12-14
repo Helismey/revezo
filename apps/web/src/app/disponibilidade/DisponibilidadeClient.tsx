@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertBanner } from '@/components/AlertBanner';
+import { FieldError, ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { useConfirm } from '@/components/Modal';
 import { formatWeekdayPtBr } from '@revezo/domain';
 
@@ -43,10 +43,13 @@ export function DisponibilidadeClient({
   const [newFromDate, setNewFromDate] = useState('');
   const [newToDate, setNewToDate] = useState('');
 
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const WEEKDAYS_SCOPE = scopes.item('dias-preferidos');
+  const NEW_PERIOD_SCOPE = scopes.item('novo-periodo');
+  const PERIODS_SCOPE = scopes.item('periodos');
 
   const toggleWeekday = (day: number) => {
-    setMessage(null);
+    fb.clear(WEEKDAYS_SCOPE);
     if (preferredWeekdays.includes(day)) {
       setPreferredWeekdays(preferredWeekdays.filter((d) => d !== day));
     } else {
@@ -55,7 +58,7 @@ export function DisponibilidadeClient({
   };
 
   const handleSaveWeekdays = async () => {
-    setMessage(null);
+    fb.clear(WEEKDAYS_SCOPE);
     setSavingWeekdays(true);
 
     try {
@@ -67,22 +70,13 @@ export function DisponibilidadeClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Não foi possível salvar suas preferências.',
-        });
+        fb.error(WEEKDAYS_SCOPE, data.error || 'Não foi possível salvar suas preferências.');
         return;
       }
 
-      setMessage({
-        type: 'sucesso',
-        text: 'Dias preferidos atualizados com sucesso.',
-      });
+      fb.success(WEEKDAYS_SCOPE, 'Dias preferidos atualizados com sucesso.');
     } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de conexão ao salvar preferências.',
-      });
+      fb.error(WEEKDAYS_SCOPE, 'Erro de conexão ao salvar preferências.');
     } finally {
       setSavingWeekdays(false);
     }
@@ -90,23 +84,18 @@ export function DisponibilidadeClient({
 
   const handleAddPeriod = async (e: React.FormEvent) => {
     e.preventDefault();
+    fb.clearTree(NEW_PERIOD_SCOPE);
     if (!newFromDate || !newToDate) {
-      setMessage({
-        type: 'erro',
-        text: 'Selecione a data de início e a data de término.',
-      });
+      if (!newFromDate) fb.error(scopes.field('inicio', NEW_PERIOD_SCOPE), 'Selecione a data de início e a data de término.');
+      else fb.error(scopes.field('fim', NEW_PERIOD_SCOPE), 'Selecione a data de início e a data de término.');
       return;
     }
 
     if (new Date(`${newFromDate}T00:00:00Z`).getTime() > new Date(`${newToDate}T23:59:59Z`).getTime()) {
-      setMessage({
-        type: 'erro',
-        text: 'A data de término deve ser posterior ou igual à data de início.',
-      });
+      fb.error(scopes.field('fim', NEW_PERIOD_SCOPE), 'A data de término deve ser posterior ou igual à data de início.');
       return;
     }
 
-    setMessage(null);
     setAddingPeriod(true);
 
     try {
@@ -121,10 +110,7 @@ export function DisponibilidadeClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Não foi possível adicionar o período de indisponibilidade.',
-        });
+        fb.error(NEW_PERIOD_SCOPE, data.error || 'Não foi possível adicionar o período de indisponibilidade.');
         return;
       }
 
@@ -135,15 +121,9 @@ export function DisponibilidadeClient({
       );
       setNewFromDate('');
       setNewToDate('');
-      setMessage({
-        type: 'sucesso',
-        text: 'Período de indisponibilidade registrado com sucesso.',
-      });
+      fb.success(NEW_PERIOD_SCOPE, 'Período de indisponibilidade registrado com sucesso.');
     } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de conexão ao cadastrar período.',
-      });
+      fb.error(NEW_PERIOD_SCOPE, 'Erro de conexão ao cadastrar período.');
     } finally {
       setAddingPeriod(false);
     }
@@ -157,7 +137,7 @@ export function DisponibilidadeClient({
     });
     if (!ok) return;
 
-    setMessage(null);
+    fb.clear(scopes.item(`periodo-${id}`));
     setRemovingPeriodId(id);
 
     try {
@@ -169,23 +149,14 @@ export function DisponibilidadeClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({
-          type: 'erro',
-          text: data.error || 'Não foi possível remover o período.',
-        });
+        fb.error(scopes.item(`periodo-${id}`), data.error || 'Não foi possível remover o período.');
         return;
       }
 
       setUnavailablePeriods((prev) => prev.filter((p) => p.id !== id));
-      setMessage({
-        type: 'sucesso',
-        text: 'Período removido com sucesso.',
-      });
+      fb.success(PERIODS_SCOPE, 'Período removido com sucesso.');
     } catch {
-      setMessage({
-        type: 'erro',
-        text: 'Erro de conexão ao remover período.',
-      });
+      fb.error(scopes.item(`periodo-${id}`), 'Erro de conexão ao remover período.');
     } finally {
       setRemovingPeriodId(null);
     }
@@ -193,7 +164,6 @@ export function DisponibilidadeClient({
 
   return (
     <div className="space-y-6">
-      {message && <AlertBanner type={message.type} message={message.text} />}
       {confirmDialog}
 
       {/* Seção 1: Dias da Semana Preferidos */}
@@ -224,6 +194,8 @@ export function DisponibilidadeClient({
             );
           })}
         </div>
+
+        <ScopedFeedback feedback={fb} scope={WEEKDAYS_SCOPE} />
 
         <div className="flex flex-col justify-between gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">
           <p className="meta-text">
@@ -284,10 +256,15 @@ export function DisponibilidadeClient({
                 id="period-from"
                 type="date"
                 value={newFromDate}
-                onChange={(e) => setNewFromDate(e.target.value)}
+                onChange={(e) => {
+                  setNewFromDate(e.target.value);
+                  fb.clearTree(NEW_PERIOD_SCOPE);
+                }}
+                {...fb.fieldProps('inicio', NEW_PERIOD_SCOPE)}
                 required
                 className="input"
               />
+              <FieldError feedback={fb} name="inicio" parent={NEW_PERIOD_SCOPE} />
             </div>
 
             <div>
@@ -301,12 +278,19 @@ export function DisponibilidadeClient({
                 id="period-to"
                 type="date"
                 value={newToDate}
-                onChange={(e) => setNewToDate(e.target.value)}
+                onChange={(e) => {
+                  setNewToDate(e.target.value);
+                  fb.clearTree(NEW_PERIOD_SCOPE);
+                }}
+                {...fb.fieldProps('fim', NEW_PERIOD_SCOPE)}
                 required
                 className="input"
               />
+              <FieldError feedback={fb} name="fim" parent={NEW_PERIOD_SCOPE} />
             </div>
           </div>
+
+          <ScopedFeedback feedback={fb} scope={NEW_PERIOD_SCOPE} />
 
           <div className="flex justify-end pt-1">
             <button
@@ -324,6 +308,8 @@ export function DisponibilidadeClient({
           <h3 className="text-sm font-medium text-ink-muted">
             Períodos cadastrados ({unavailablePeriods.length})
           </h3>
+
+          <ScopedFeedback feedback={fb} scope={PERIODS_SCOPE} />
 
           {unavailablePeriods.length === 0 ? (
             <div className="rounded-surface border border-dashed border-line p-6 text-center">
@@ -350,10 +336,8 @@ export function DisponibilidadeClient({
                 const isRemoving = removingPeriodId === period.id;
 
                 return (
-                  <div
-                    key={period.id}
-                    className="flex items-center justify-between gap-3 p-4"
-                  >
+                  <div key={period.id}>
+                  <div className="flex items-center justify-between gap-3 p-4">
                     <div className="flex items-center gap-3">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-danger" aria-hidden="true" />
                       <div>
@@ -374,6 +358,8 @@ export function DisponibilidadeClient({
                     >
                       {isRemoving ? 'Removendo...' : 'Remover'}
                     </button>
+                  </div>
+                  <ScopedFeedback feedback={fb} scope={scopes.item(`periodo-${period.id}`)} className="px-4 pb-4" />
                   </div>
                 );
               })}

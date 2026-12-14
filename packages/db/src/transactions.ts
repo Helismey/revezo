@@ -37,6 +37,7 @@ import {
   encryptEmergencyContact,
   encryptOptionalString,
   can,
+  canManageUserByHierarchy,
   type UserContext,
   MAX_IMPORT_ROWS,
 } from '@revezo/domain';
@@ -310,56 +311,85 @@ export interface ConfirmAssignmentParams {
   ip?: string;
 }
 
+class AssignmentConfirmForbiddenError extends Error {
+  constructor(
+    public readonly ownerUserId: string,
+    public readonly churchId?: string | null,
+  ) {
+    super('Operação negada: você só pode confirmar escalas atribuídas a você.');
+    this.name = 'AssignmentConfirmForbiddenError';
+  }
+}
+
 export async function confirmAssignmentWithAudit(params: ConfirmAssignmentParams) {
   const { assignmentId, actorId, ip } = params;
   if (!actorId) {
     throw new Error('actorId é obrigatório para confirmar uma escala.');
   }
 
-  return await prisma.$transaction(async (tx) => {
-    const existing = await tx.assignment.findUnique({
-      where: { id: assignmentId },
-    });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.assignment.findUnique({
+        where: { id: assignmentId },
+        include: { slot: { select: { department: { select: { churchId: true } } } } },
+      });
 
-    if (!existing) {
-      throw new Error('Escala não encontrada.');
-    }
+      if (!existing) {
+        throw new Error('Escala não encontrada.');
+      }
 
-    if (existing.userId !== actorId) {
+      if (existing.userId !== actorId) {
+        throw new AssignmentConfirmForbiddenError(existing.userId, existing.slot.department.churchId);
+      }
+
+      // Transição condicional (S12): só PENDING/CONFIRMED podem ser confirmadas. Não ressuscita
+      // DECLINED/SUBSTITUTED nem pula PENDING_APPROVAL (a escala preliminar ainda não foi aprovada).
+      const changed = await tx.assignment.updateMany({
+        where: { id: assignmentId, userId: actorId, status: { in: ['PENDING', 'CONFIRMED'] } },
+        data: { status: 'CONFIRMED' },
+      });
+      if (changed.count !== 1) {
+        const current = await tx.assignment.findUnique({
+          where: { id: assignmentId },
+          select: { status: true },
+        });
+        throw new Error(confirmationBlockedMessage(current?.status ?? 'INEXISTENTE'));
+      }
+      const updated = await tx.assignment.findUniqueOrThrow({ where: { id: assignmentId } });
+
       await tx.auditLog.create({
         data: {
+          actorId,
+          action: 'ASSIGNMENT_CONFIRMED',
+          targetType: 'Assignment',
+          targetId: assignmentId,
+          result: 'SUCCESS',
+          ip,
+        },
+      });
+
+      return updated;
+    });
+  } catch (err) {
+    if (err instanceof AssignmentConfirmForbiddenError) {
+      // Fora da transação: o rollback descartaria o registro de auditoria da negação.
+      try {
+        await recordAudit(prisma, {
+          churchId: err.churchId,
           actorId,
           action: 'ASSIGNMENT_CONFIRM_DENIED',
           targetType: 'Assignment',
           targetId: assignmentId,
           result: 'DENIED',
           ip,
-          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: existing.userId },
-        },
-      });
-      throw new Error('Operação negada: você só pode confirmar escalas atribuídas a você.');
+          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: err.ownerUserId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de negação de confirmação:', auditErr);
+      }
     }
-
-    const updated = await tx.assignment.update({
-      where: { id: assignmentId },
-      data: {
-        status: 'CONFIRMED',
-      },
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorId,
-        action: 'ASSIGNMENT_CONFIRMED',
-        targetType: 'Assignment',
-        targetId: assignmentId,
-        result: 'SUCCESS',
-        ip,
-      },
-    });
-
-    return updated;
-  });
+    throw err;
+  }
 }
 
 export interface UpdateUserProfileParams {
@@ -622,6 +652,15 @@ export interface CreateConfirmationTokenParams {
   churchName?: string;
 }
 
+const CONFIRMABLE_STATUSES: string[] = ['PENDING', 'CONFIRMED'];
+
+function confirmationBlockedMessage(status: string): string {
+  if (status === 'PENDING_APPROVAL') {
+    return 'Esta escala ainda aguarda aprovação e não pode receber confirmação por link.';
+  }
+  return `Esta escala não pode mais ser confirmada por link (status atual: ${status}).`;
+}
+
 export interface ConfirmationTokenResult {
   rawToken: string;
   tokenHash: string;
@@ -662,6 +701,12 @@ export async function createConfirmationTokenWithAudit(
 
   if (assignment.user.status !== 'ACTIVE') {
     throw new Error(`Voluntário não está ativo (status atual: ${assignment.user.status}).`);
+  }
+
+  // Só escalas em estado confirmável recebem link (S12): PENDING_APPROVAL contornaria a aprovação
+  // e DECLINED/SUBSTITUTED seriam ressuscitadas.
+  if (!CONFIRMABLE_STATUSES.includes(assignment.status)) {
+    throw new Error(confirmationBlockedMessage(assignment.status));
   }
 
   // 2. Calcula expiração com base no início da escala e limite máximo
@@ -742,7 +787,7 @@ export async function createConfirmationTokenWithAudit(
 
 export interface VerifyConfirmationTokenResult {
   valid: boolean;
-  error?: 'TOKEN_NOT_FOUND' | 'ALREADY_USED' | 'EXPIRED' | 'ASSIGNMENT_NOT_FOUND';
+  error?: 'TOKEN_NOT_FOUND' | 'ALREADY_USED' | 'EXPIRED' | 'ASSIGNMENT_NOT_FOUND' | 'ASSIGNMENT_NOT_AVAILABLE';
   message?: string;
   data?: {
     token: string;
@@ -819,6 +864,14 @@ export async function verifyConfirmationToken(rawToken: string): Promise<VerifyC
     };
   }
 
+  if (!CONFIRMABLE_STATUSES.includes(assignment.status)) {
+    return {
+      valid: false,
+      error: 'ASSIGNMENT_NOT_AVAILABLE',
+      message: 'Este link não está mais disponível para esta escala.',
+    };
+  }
+
   return {
     valid: true,
     data: {
@@ -849,6 +902,44 @@ export async function consumeConfirmationTokenWithAudit(params: ConsumeConfirmat
   const { rawToken, action, reason, ip } = params;
   const tokenHash = hashActionToken(rawToken);
 
+  try {
+    return await consumeConfirmationTokenInTx({ tokenHash, action, reason, ip });
+  } catch (err) {
+    if (err instanceof ConfirmationTokenInactiveUserError) {
+      // Fora da transação: o rollback descartaria o registro de auditoria da negação.
+      try {
+        await recordAudit(prisma, {
+          actorId: err.userId,
+          action: 'CONFIRMATION_TOKEN_CONSUME_FAILED',
+          result: 'DENIED',
+          ip,
+          meta: { reason: 'USUARIO_NAO_ATIVO', actionTokenId: err.actionTokenId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de token de usuário não ativo:', auditErr);
+      }
+    }
+    throw err;
+  }
+}
+
+class ConfirmationTokenInactiveUserError extends Error {
+  constructor(
+    public readonly userId: string,
+    public readonly actionTokenId: string,
+  ) {
+    super('Este link de confirmação não está mais disponível.');
+    this.name = 'ConfirmationTokenInactiveUserError';
+  }
+}
+
+async function consumeConfirmationTokenInTx(params: {
+  tokenHash: string;
+  action: 'CONFIRM' | 'DECLINE';
+  reason?: string;
+  ip?: string;
+}) {
+  const { tokenHash, action, reason, ip } = params;
   return await prisma.$transaction(async (tx) => {
     const actionToken = await tx.actionToken.findUnique({
       where: { tokenHash },
@@ -891,25 +982,48 @@ export async function consumeConfirmationTokenWithAudit(params: ConsumeConfirmat
       throw new Error('Este link de confirmação expirou.');
     }
 
-    // Marca o token como consumido
-    await tx.actionToken.update({
-      where: { id: actionToken.id },
-      data: {
-        usedAt: new Date(),
-      },
+    // Usuário inativo, pendente ou rejeitado não age por link (fail closed). Não consome o token.
+    if (actionToken.user.status !== 'ACTIVE') {
+      throw new ConfirmationTokenInactiveUserError(actionToken.userId, actionToken.id);
+    }
+
+    // Consumo atômico (S12): UPDATE condicional em usedAt IS NULL e não expirado. Se outra
+    // requisição consumiu o token entre a leitura e a escrita, count = 0 e nada é alterado.
+    const claimed = await tx.actionToken.updateMany({
+      where: { id: actionToken.id, usedAt: null, expiresAt: { gt: new Date() } },
+      data: { usedAt: new Date() },
     });
+    if (claimed.count !== 1) {
+      throw new Error('Este link de confirmação já foi utilizado.');
+    }
+
+    // Estado da escala (S12): só PENDING/CONFIRMED aceitam ação por link. Falhar aqui reverte
+    // a transação inteira, inclusive o consumo do token acima.
+    const current = await tx.assignment.findUnique({
+      where: { id: actionToken.refId },
+      select: { status: true },
+    });
+    if (!current || !CONFIRMABLE_STATUSES.includes(current.status)) {
+      throw new Error(confirmationBlockedMessage(current?.status ?? 'INEXISTENTE'));
+    }
 
     const resolvedReason =
       action === 'DECLINE' ? reason || 'Imprevisto informado pelo voluntário via link' : null;
 
-    // Atualiza o assignment
+    // Atualiza o assignment de forma condicional ao estado lido
     const targetStatus = action === 'CONFIRM' ? 'CONFIRMED' : 'DECLINED';
-    const updatedAssignment = await tx.assignment.update({
-      where: { id: actionToken.refId },
+    const changed = await tx.assignment.updateMany({
+      where: { id: actionToken.refId, status: { in: ['PENDING', 'CONFIRMED'] } },
       data: {
         status: targetStatus,
         declinedReason: resolvedReason,
       },
+    });
+    if (changed.count !== 1) {
+      throw new Error(confirmationBlockedMessage('alterada'));
+    }
+    const updatedAssignment = await tx.assignment.findUniqueOrThrow({
+      where: { id: actionToken.refId },
       include: {
         slot: {
           include: {
@@ -1682,14 +1796,26 @@ export interface RemoveDepartmentMemberParams {
   departmentId: string;
   userId: string;
   actorId?: string;
+  /** Papel global do ator (obrigatório): só PASTOR/ELDER/ADMIN_MASTER removem um gestor. */
+  actorRole: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
   ip?: string;
 }
 
 export async function removeDepartmentMemberInternal(
   tx: Prisma.TransactionClient,
-  params: { departmentId: string; userId: string; actorId?: string; ip?: string }
+  params: {
+    departmentId: string;
+    userId: string;
+    actorId?: string;
+    actorRole: 'ADMIN_MASTER' | 'PASTOR' | 'ELDER' | 'USER';
+    ip?: string;
+  }
 ) {
-  const { departmentId, userId, actorId, ip } = params;
+  const { departmentId, userId, actorId, actorRole, ip } = params;
+  // Falha fechado: sem o papel do ator não há como aplicar a regra de hierarquia (chamadores JS/any).
+  if (!actorRole) {
+    throw new Error('actorRole é obrigatório para remover um membro de departamento.');
+  }
 
   const member = await tx.departmentMember.findUnique({
     where: {
@@ -1703,6 +1829,11 @@ export async function removeDepartmentMemberInternal(
 
   if (!member) {
     return { success: false, reprocessedCount: 0, substitutedCount: 0, openedSlotsCount: 0 };
+  }
+
+  // Defesa em profundidade: remover um gestor exige nível Ancião ou superior (as rotas já checam manager:assign).
+  if (member.role === 'MANAGER' && actorRole !== 'ADMIN_MASTER' && actorRole !== 'PASTOR' && actorRole !== 'ELDER') {
+    throw new Error('Operação negada: somente Ancião, Pastor ou Administrador podem remover um gestor de departamento.');
   }
 
   // 1. Remove funções associadas
@@ -2318,7 +2449,55 @@ export async function getCalendarFeedEventsByToken(rawToken: string) {
 export async function declineWithAutoSubstitution(params: {
   assignmentId: string;
   reason?: string;
-  actorId?: string;
+  /** Obrigatório: identifica quem executa a ação e permite a checagem anti-IDOR. */
+  actorId: string;
+  ip?: string;
+  forceAutoSubstitute?: boolean;
+}) {
+  const { assignmentId, reason, actorId, ip, forceAutoSubstitute } = params;
+  // Falha fechado: sem ator identificado não há como validar o dono da escala.
+  if (typeof actorId !== 'string' || !actorId.trim()) {
+    throw new Error('actorId é obrigatório para desmarcar uma escala.');
+  }
+
+  try {
+    return await declineWithAutoSubstitutionInTx({ assignmentId, reason, actorId, ip, forceAutoSubstitute });
+  } catch (err) {
+    if (err instanceof AssignmentDeclineForbiddenError) {
+      // Fora da transação (o rollback descartaria o registro de auditoria).
+      try {
+        await recordAudit(prisma, {
+          churchId: err.churchId,
+          actorId,
+          action: 'ASSIGNMENT_DECLINE_DENIED',
+          targetType: 'Assignment',
+          targetId: assignmentId,
+          result: 'DENIED',
+          ip,
+          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: err.ownerUserId },
+        });
+      } catch (auditErr) {
+        console.error('Falha ao registrar auditoria de negação de desmarcação:', auditErr);
+      }
+    }
+    throw err;
+  }
+}
+
+class AssignmentDeclineForbiddenError extends Error {
+  constructor(
+    public readonly ownerUserId: string,
+    public readonly churchId?: string | null,
+  ) {
+    super('Operação negada: você só pode desmarcar escalas atribuídas a você.');
+    this.name = 'AssignmentDeclineForbiddenError';
+  }
+}
+
+async function declineWithAutoSubstitutionInTx(params: {
+  assignmentId: string;
+  reason?: string;
+  actorId: string;
   ip?: string;
   forceAutoSubstitute?: boolean;
 }) {
@@ -2344,20 +2523,8 @@ export async function declineWithAutoSubstitution(params: {
       throw new Error('Escala não encontrada.');
     }
 
-    if (actorId && assignment.userId !== actorId) {
-      await tx.auditLog.create({
-        data: {
-          actorId,
-          churchId: assignment.slot.department.churchId || undefined,
-          action: 'ASSIGNMENT_DECLINE_DENIED',
-          targetType: 'Assignment',
-          targetId: assignmentId,
-          result: 'DENIED',
-          ip,
-          meta: { reason: 'IDOR_ATTEMPT', ownerUserId: assignment.userId },
-        },
-      });
-      throw new Error('Operação negada: você só pode desmarcar escalas atribuídas a você.');
+    if (assignment.userId !== actorId) {
+      throw new AssignmentDeclineForbiddenError(assignment.userId, assignment.slot.department.churchId);
     }
 
     // 1.1. Substituição ativa? Lê a flag antes de qualquer escrita para poder travar na ordem certa.
@@ -2373,29 +2540,30 @@ export async function declineWithAutoSubstitution(params: {
     // Assignment: ordem "advisory locks, depois linhas" igual à dos demais fluxos (ADR-025).
     if (isAutoSubActive) {
       await lockSubstituteCandidates(tx, assignment.slot, assignment.userId);
-
-      // Revalida sob o lock: uma desmarcação concorrente da mesma escala já pode ter criado substituto.
-      const fresh = await tx.assignment.findUnique({
-        where: { id: assignmentId },
-        select: { status: true },
-      });
-      if (fresh && (fresh.status === 'DECLINED' || fresh.status === 'SUBSTITUTED')) {
-        throw new Error('Esta escala já foi desmarcada.');
-      }
     }
 
-    // 2. Atualiza a escala original para DECLINED
-    const declinedAssignment = await tx.assignment.update({
-      where: { id: assignmentId },
+    // 2. Atualiza a escala original para DECLINED de forma condicional (independente da flag
+    // auto_substitution): se outra requisição já desmarcou/substituiu, count = 0 e nada é
+    // alterado, evitando sobrescrever o estado e disparar substituição em duplicidade.
+    const declineChanged = await tx.assignment.updateMany({
+      where: {
+        id: assignmentId,
+        userId: actorId,
+        status: { notIn: ['DECLINED', 'SUBSTITUTED'] },
+      },
       data: {
         status: 'DECLINED',
         declinedReason: reason || null,
       },
     });
+    if (declineChanged.count !== 1) {
+      throw new Error('Esta escala já foi desmarcada.');
+    }
+    const declinedAssignment = await tx.assignment.findUniqueOrThrow({ where: { id: assignmentId } });
 
     await tx.auditLog.create({
       data: {
-        actorId: actorId || assignment.userId,
+        actorId,
         action: 'ASSIGNMENT_DECLINED',
         targetType: 'Assignment',
         targetId: assignmentId,
@@ -2423,7 +2591,7 @@ export async function declineWithAutoSubstitution(params: {
       originalAssignmentId: assignment.id,
       originalUserId: assignment.userId,
       declinedReason: reason || null,
-      actorId: actorId || 'SYSTEM_AUTO_SUB',
+      actorId,
       ip,
     });
 
@@ -2998,11 +3166,14 @@ export async function cancelSwapRequestWithAudit(params: {
  */
 export async function getDepartmentParticipationReport(params: {
   departmentId?: string;
+  /** Escopo obrigatório do gestor: restringe a estes departamentos (interseção com departmentId). */
+  departmentIds?: string[];
   from?: Date | string;
   to?: Date | string;
   churchId?: string;
 }) {
-  const { departmentId, from, to, churchId } = params;
+  const { departmentId, departmentIds, from, to, churchId } = params;
+  const scopedDeptWhere = departmentIds ? { in: departmentIds } : undefined;
 
   const fromDate = from ? new Date(from) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // 90 dias padrão
   const toDate = to ? new Date(to) : new Date();
@@ -3011,6 +3182,7 @@ export async function getDepartmentParticipationReport(params: {
   const departments = await prisma.department.findMany({
     where: {
       ...(departmentId ? { id: departmentId } : {}),
+      ...(scopedDeptWhere ? (departmentId ? { AND: [{ id: scopedDeptWhere }] } : { id: scopedDeptWhere }) : {}),
       ...(churchId ? { churchId } : {}),
     },
     // Apenas id e nome são usados no retorno; evita carregar funções e membros (com usuários).
@@ -3029,6 +3201,11 @@ export async function getDepartmentParticipationReport(params: {
           lte: toDate,
         },
         ...(departmentId ? { departmentId } : {}),
+        ...(scopedDeptWhere
+          ? departmentId
+            ? { AND: [{ departmentId: scopedDeptWhere }] }
+            : { departmentId: scopedDeptWhere }
+          : {}),
         ...(churchId ? { department: { churchId } } : {}),
       },
     },
@@ -3387,10 +3564,22 @@ export async function applyAutoScheduleWithLock(params: {
         },
       });
 
-      if (candidateUser) {
+      // Fail closed: voluntário inexistente, inativo, de outra congregação ou sem vínculo com o
+      // departamento do slot nunca é escalado pelo lote (o cliente pode enviar userIds arbitrários).
+      if (!candidateUser) continue;
+      {
         if (candidateUser.status !== 'ACTIVE') {
           continue;
         }
+        const slotChurchId = slot.department.churchId;
+        if (slotChurchId && candidateUser.churchId !== slotChurchId) {
+          continue;
+        }
+        const membership = await tx.departmentMember.findUnique({
+          where: { userId_departmentId: { userId: item.userId, departmentId: slot.departmentId } },
+          select: { id: true },
+        });
+        if (!membership) continue;
         const unavailablePeriods = (candidateUser.availabilities || [])
           .filter((av) => av.kind === 'UNAVAILABLE_PERIOD' && av.from && av.to)
           .map((av) => ({ from: av.from!, to: av.to! }));
@@ -3659,6 +3848,8 @@ export interface BatchImportResult {
   updated: number;
   skipped: number;
   errors: string[];
+  /** Interno: e-mails dos usuários criados (para convite). A rota remove antes de responder. */
+  createdEmails?: string[];
 }
 
 export async function batchImportMembersWithAudit(
@@ -3713,6 +3904,7 @@ export async function batchImportMembersWithAudit(
       let updated = 0;
       let skipped = 0;
       const errors: string[] = [];
+      const createdEmails: string[] = [];
 
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -3779,6 +3971,7 @@ export async function batchImportMembersWithAudit(
             });
             existingUserMap.set(normalizedEmail, newUser);
             created++;
+            createdEmails.push(normalizedEmail);
             targetUserId = newUser.id;
           }
 
@@ -3856,6 +4049,7 @@ export async function batchImportMembersWithAudit(
         updated,
         skipped,
         errors,
+        createdEmails,
       };
     },
     { timeout: 30000 }
@@ -3927,6 +4121,12 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
       if (actorChurchId && targetUser.churchId && targetUser.churchId !== actorChurchId) {
         throw new Error('Acesso negado: voluntário pertence a outra congregação');
       }
+    }
+
+    // Hierarquia sobre o alvo (defesa em profundidade; a rota também valida): nível igual ou
+    // superior só é alterável por ADMIN_MASTER/Pastor conforme a Regra 11.
+    if (!canManageUserByHierarchy(actorRole, targetUser.globalRole, actorId === userId)) {
+      throw new Error('Acesso negado: você não pode alterar uma conta de nível igual ou superior ao seu');
     }
 
     // Validação de E-mail se alterado
@@ -4010,6 +4210,7 @@ export async function adminUpdateMemberWithAudit(params: AdminUpdateMemberParams
             departmentId: update.departmentId,
             userId,
             actorId,
+            actorRole,
             ip,
           });
           reprocessedAssignmentsCount += removalResult.reprocessedCount;

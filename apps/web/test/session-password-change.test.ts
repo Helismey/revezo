@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
 
 const { findUnique } = vi.hoisted(() => ({ findUnique: vi.fn() }));
 let sessionCookieValue: string | undefined;
@@ -36,7 +36,14 @@ const baseUser = {
   email: 'maria@example.com',
 };
 
-describe('sessão web invalidada após troca/reset de senha (SEC-07)', () => {
+// Causa da instabilidade: o primeiro import dinâmico de auth-service (grafo com Prisma/Argon) custa
+// alguns segundos sob carga e estourava o testTimeout padrão de 5 s dentro do 1º teste. O aquecimento
+// abaixo paga esse custo uma vez, fora do orçamento do teste (os imports seguintes usam o cache de transformação).
+describe('sessão web invalidada após troca/reset de senha (SEC-07)', { timeout: 30_000 }, () => {
+  beforeAll(async () => {
+    await loadAuth();
+  }, 120_000);
+
   beforeEach(() => {
     findUnique.mockReset();
     sessionCookieValue = undefined;
@@ -45,14 +52,14 @@ describe('sessão web invalidada após troca/reset de senha (SEC-07)', () => {
   it('mantém a sessão enquanto a senha não mudou', async () => {
     const auth = await loadAuth();
     await auth.createSession({ ...baseUser, passwordHash: 'hash-antigo' });
-    findUnique.mockResolvedValue({ passwordHash: 'hash-antigo' });
+    findUnique.mockResolvedValue({ passwordHash: 'hash-antigo', status: 'ACTIVE' });
     expect((await auth.getSession())?.userId).toBe('u-1');
   });
 
   it('derruba a sessão emitida antes da troca de senha', async () => {
     const auth = await loadAuth();
     await auth.createSession({ ...baseUser, passwordHash: 'hash-antigo' });
-    findUnique.mockResolvedValue({ passwordHash: 'hash-novo' });
+    findUnique.mockResolvedValue({ passwordHash: 'hash-novo', status: 'ACTIVE' });
     expect(await auth.getSession()).toBeNull();
   });
 

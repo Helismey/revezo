@@ -1,8 +1,12 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertBanner } from '@/components/AlertBanner';
+import { ScopedFeedback, FieldError, scopes, useScopedFeedback } from '@/components/feedback';
+import { ScrollTabs } from '@/components/ScrollTabs';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import { CalendarMonthView, CalendarEventItem } from '@/components/CalendarMonthView';
 import {
   ListBullets,
@@ -17,7 +21,8 @@ import {
   Trash,
   ShieldCheck,
 } from '@/components/Icons';
-import { generateRecurrenceDates, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
+import { ESCALAS_ABA_MONTAGEM_URL, escalasDoProgramaUrl } from '@/lib/escalas-url';
+import { generateRecurrenceDates, getLocalDateString, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
 
 export interface DepartmentOption {
   id: string;
@@ -42,12 +47,16 @@ export interface ProgramListItem {
   slotsCount: number;
   createdByRole?: string | null;
   isCreatedBySuperior?: boolean;
+  /** Calculado no servidor (can('assignment:create') por departamento): mostra "Montar escala". */
+  canBuildSchedule?: boolean;
 }
 
 interface ProgramasClientProps {
   programs: ProgramListItem[];
   departments: DepartmentOption[];
   canManage: boolean;
+  /** Pode montar escala em algum programa (admin, pastor, ancião ou gestor de departamento). */
+  canBuildSchedule?: boolean;
   activeChurchId?: string;
   churchName?: string;
 }
@@ -62,7 +71,14 @@ const WEEKDAY_OPTIONS = [
   { day: 6, label: 'Sábado' },
 ];
 
-export function ProgramasClient({ programs, departments, canManage, activeChurchId, churchName }: ProgramasClientProps) {
+export function ProgramasClient({
+  programs,
+  departments,
+  canManage,
+  canBuildSchedule = false,
+  activeChurchId,
+  churchName,
+}: ProgramasClientProps) {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -71,8 +87,18 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
   const [cloningProgramId, setCloningProgramId] = useState<string | null>(null);
   const [cloneDate, setCloneDate] = useState('');
-  const [message, setMessage] = useState<{ type: 'sucesso' | 'erro'; text: string } | null>(null);
+  const fb = useScopedFeedback();
+  const createDialogRef = useDialogBehavior(showCreateModal, () => closeCreateModal());
+  const SINGLE_SCOPE = scopes.modal('programa-unico');
+  const RECURRENT_SCOPE = scopes.modal('programa-recorrente');
+
+  const closeCreateModal = () => {
+    fb.clearPrefix('modal:programa');
+    setShowCreateModal(false);
+  };
   const [loading, setLoading] = useState(false);
+  // Atalho para montar a escala logo depois de criar/clonar (só quando o usuário pode montar escala).
+  const [montarEscalaHref, setMontarEscalaHref] = useState<string | null>(null);
 
   // Estado do formulário de programa único
   const [title, setTitle] = useState('');
@@ -225,13 +251,14 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
   const handleCreateProgram = async (e: React.FormEvent) => {
     e.preventDefault();
+    fb.clear(SINGLE_SCOPE);
+    setMontarEscalaHref(null);
     if (selectedDeptIds.length === 0) {
-      setMessage({ type: 'erro', text: 'Selecione pelo menos um departamento para o programa.' });
+      fb.error(SINGLE_SCOPE, 'Selecione pelo menos um departamento para o programa.');
       return;
     }
 
     setLoading(true);
-    setMessage(null);
 
     try {
       const formattedSlots = slots.map((s) => {
@@ -258,17 +285,17 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao criar programa');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível criar o programa.');
       }
 
-      setMessage({ type: 'sucesso', text: 'Programa criado com sucesso.' });
-      setShowCreateModal(false);
+      closeCreateModal();
+      fb.success(scopes.page, 'Programa criado com sucesso.');
+      setMontarEscalaHref(json.programId ? escalasDoProgramaUrl(json.programId) : null);
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha na requisição';
-      setMessage({ type: 'erro', text: msg });
+      fb.error(SINGLE_SCOPE, messageFromError(err, 'Erro de conexão ao criar o programa. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -276,18 +303,19 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
 
   const handleCreateRecurrentPrograms = async (e: React.FormEvent) => {
     e.preventDefault();
+    fb.clear(RECURRENT_SCOPE);
+    setMontarEscalaHref(null);
     if (recurrentDeptIds.length === 0) {
-      setMessage({ type: 'erro', text: 'Selecione pelo menos um departamento envolvido na recorrência.' });
+      fb.error(RECURRENT_SCOPE, 'Selecione pelo menos um departamento envolvido na recorrência.');
       return;
     }
 
     if (recurrencePreviewDates.length === 0) {
-      setMessage({ type: 'erro', text: 'Nenhuma data válida encontrada no período para a recorrência configurada.' });
+      fb.error(RECURRENT_SCOPE, 'Nenhuma data válida encontrada no período para a recorrência configurada.');
       return;
     }
 
     setLoading(true);
-    setMessage(null);
 
     try {
       const res = await fetch('/api/programas/recorrentes', {
@@ -314,33 +342,33 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao criar programas em lote');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível criar os programas recorrentes.');
       }
 
-      setMessage({
-        type: 'sucesso',
-        text: json.message || `${json.count} programas recorrentes criados com sucesso.`,
-      });
-      setShowCreateModal(false);
+      closeCreateModal();
+      fb.success(scopes.page, json.message || `${json.count} programas recorrentes criados com sucesso.`);
+      // A API não devolve os IDs; /escalas abre na Montagem, no próximo programa futuro.
+      setMontarEscalaHref(ESCALAS_ABA_MONTAGEM_URL);
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao processar recorrência';
-      setMessage({ type: 'erro', text: msg });
+      fb.error(RECURRENT_SCOPE, messageFromError(err, 'Erro de conexão ao criar os programas recorrentes. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
   };
 
   const handleCloneProgram = async (programId: string) => {
+    const itemScope = scopes.item(programId);
+    fb.clearTree(itemScope);
+    setMontarEscalaHref(null);
     if (!cloneDate) {
-      setMessage({ type: 'erro', text: 'Informe a data de destino para clonar o programa.' });
+      fb.error(scopes.field('data-clone', itemScope), 'Informe a data de destino para clonar o programa.');
       return;
     }
 
     setLoading(true);
-    setMessage(null);
 
     try {
       const res = await fetch('/api/programas/clonar', {
@@ -352,18 +380,20 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao clonar programa');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível clonar o programa.');
       }
 
-      setMessage({ type: 'sucesso', text: 'Programa clonado com sucesso para a nova data.' });
+      fb.success(scopes.page, 'Programa clonado com sucesso para a nova data.');
+      setMontarEscalaHref(json.programId ? escalasDoProgramaUrl(json.programId) : null);
       setCloningProgramId(null);
       setCloneDate('');
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao clonar programa';
-      setMessage({ type: 'erro', text: msg });
+      fb.error(itemScope, messageFromError(err, 'Erro de conexão ao clonar o programa. Verifique sua internet e tente de novo.'), {
+        retry: () => void handleCloneProgram(programId),
+      });
     } finally {
       setLoading(false);
     }
@@ -405,9 +435,12 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
             <button
               type="button"
               onClick={() => {
+                fb.clearPrefix('modal:programa');
                 setShowCreateModal(true);
-                setDate(new Date().toISOString().split('T')[0]!);
-                setRecurrentStartDate(new Date().toISOString().split('T')[0]!);
+                // "Hoje" no fuso de São Paulo (toISOString usaria UTC e viraria o dia às 21h)
+                const hoje = getLocalDateString(new Date(), 'America/Sao_Paulo');
+                setDate(hoje);
+                setRecurrentStartDate(hoje);
               }}
               className="btn btn-primary btn-sm"
             >
@@ -417,7 +450,14 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         </div>
       </div>
 
-      {message && <AlertBanner type={message.type} message={message.text} />}
+      <ScopedFeedback feedback={fb} scope={scopes.page} />
+      {canBuildSchedule && montarEscalaHref && fb.get(scopes.page)?.type === 'sucesso' && (
+        <div>
+          <Link href={montarEscalaHref} className="btn btn-primary btn-sm">
+            Montar escala
+          </Link>
+        </div>
+      )}
 
       {/* Conteúdo Principal: Modo Calendário ou Modo Lista */}
       {viewMode === 'calendar' ? (
@@ -430,6 +470,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
           onAddEventClick={(dateStr) => {
             setDate(dateStr);
             setRecurrentStartDate(dateStr);
+            fb.clearPrefix('modal:programa');
             setShowCreateModal(true);
           }}
           emptyStateMessage="Nenhum culto ou compromisso programado para este dia."
@@ -500,8 +541,16 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                       </span>
                     ))}
                   </div>
+                  <ScopedFeedback feedback={fb} scope={scopes.item(prog.id)} className="mt-2" />
+                  <FieldError feedback={fb} name="data-clone" parent={scopes.item(prog.id)} />
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                {prog.canBuildSchedule && (
+                  <Link href={escalasDoProgramaUrl(prog.id)} className="btn btn-primary btn-sm">
+                    Montar escala
+                  </Link>
+                )}
                 {canManage && (
                   <div className="flex items-center space-x-2">
                     {isCloningThis ? (
@@ -509,7 +558,11 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                         <input
                           type="date"
                           value={cloneDate}
-                          onChange={(e) => setCloneDate(e.target.value)}
+                          onChange={(e) => {
+                            setCloneDate(e.target.value);
+                            fb.clearTree(scopes.item(prog.id));
+                          }}
+                          {...fb.fieldProps('data-clone', scopes.item(prog.id))}
                           className="btn btn-secondary btn-sm"
                         />
                         <button
@@ -522,7 +575,10 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCloningProgramId(null)}
+                          onClick={() => {
+                            fb.clearTree(scopes.item(prog.id));
+                            setCloningProgramId(null);
+                          }}
                           className="btn btn-ghost btn-sm"
                         >
                           Cancelar
@@ -542,6 +598,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                     )}
                   </div>
                 )}
+                </div>
               </div>
             );
           })}
@@ -553,6 +610,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
         <div
           role="dialog"
           aria-modal="true"
+          ref={createDialogRef}
           aria-label="Novo Compromisso ou Programa"
           className="scrim"
         >
@@ -561,7 +619,7 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
               <h2 className="section-title">Novo Compromisso / Programa</h2>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={closeCreateModal}
                 className="text-ink-muted hover:text-ink p-2 min-h-touch min-w-touch flex items-center justify-center rounded-control transition-colors"
                 aria-label="Fechar modal"
               >
@@ -570,24 +628,30 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
             </div>
 
             {/* Abas do Modal: Programa Único vs Recorrente em Massa */}
-            <div className="flex border-b border-line mb-5">
+            <ScrollTabs ariaLabel="Tipo de programa">
               <button
                 type="button"
-                onClick={() => setCreateModalTab('single')}
-                className="tab flex-1 justify-center" aria-current={createModalTab === 'single' ? 'page' : undefined}
+                onClick={() => {
+                  fb.clearPrefix('modal:programa');
+                  setCreateModalTab('single');
+                }}
+                role="tab" id="aba-programa-single" aria-selected={createModalTab === 'single'} className="tab flex-1 justify-center"
               >
                 <Calendar size={16} weight={createModalTab === 'single' ? 'fill' : 'regular'} />
                 Programa Único
               </button>
               <button
                 type="button"
-                onClick={() => setCreateModalTab('recurrent')}
-                className="tab flex-1 justify-center" aria-current={createModalTab === 'recurrent' ? 'page' : undefined}
+                onClick={() => {
+                  fb.clearPrefix('modal:programa');
+                  setCreateModalTab('recurrent');
+                }}
+                role="tab" id="aba-programa-recurrent" aria-selected={createModalTab === 'recurrent'} className="tab flex-1 justify-center"
               >
                 <ArrowsClockwise size={16} weight={createModalTab === 'recurrent' ? 'bold' : 'regular'} />
                 Programação em Massa / Recorrência
               </button>
-            </div>
+            </ScrollTabs>
 
             {/* Formulário: Programa Único */}
             {createModalTab === 'single' ? (
@@ -743,10 +807,12 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   </div>
                 </div>
 
+                <ScopedFeedback feedback={fb} scope={SINGLE_SCOPE} />
+
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setShowCreateModal(false)}
+                    onClick={closeCreateModal}
                     className="btn btn-secondary btn-sm"
                   >
                     Cancelar
@@ -1000,10 +1066,12 @@ export function ProgramasClient({ programs, departments, canManage, activeChurch
                   </div>
                 </div>
 
+                <ScopedFeedback feedback={fb} scope={RECURRENT_SCOPE} />
+
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t border-line">
                   <button
                     type="button"
-                    onClick={() => setShowCreateModal(false)}
+                    onClick={closeCreateModal}
                     className="btn btn-secondary btn-sm"
                   >
                     Cancelar

@@ -6,42 +6,8 @@ import { usePathname } from 'next/navigation';
 import { MenuItem, MenuBadgeCounts } from '@revezo/domain';
 import { isCapacitorNative, removeSecureToken } from '@/lib/capacitor-adapter';
 import { clearClientUserCache } from './PwaRegister';
-import {
-  House,
-  CalendarCheck,
-  ListChecks,
-  UsersThree,
-  ListBullets,
-  SquaresFour,
-  UserCheck,
-  Gear,
-  ClipboardText,
-  UserCircle,
-  DotsThree,
-  SignOut,
-  Warning,
-  PaperPlaneTilt,
-  ArrowsLeftRight,
-  ChartBar,
-  type IconProps,
-} from './Icons';
-
-const ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
-  House,
-  CalendarCheck,
-  ListChecks,
-  UsersThree,
-  ListBullets,
-  SquaresFour,
-  UserCheck,
-  Gear,
-  ClipboardText,
-  UserCircle,
-  Warning,
-  PaperPlaneTilt,
-  ArrowsLeftRight,
-  ChartBar,
-};
+import { DotsThree, SignOut, House } from './Icons';
+import { NAV_ICON_MAP as ICON_MAP } from './nav-icons';
 
 interface MobileBottomNavProps {
   primaryItems: MenuItem[];
@@ -88,7 +54,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
   }, [sheetOpen]);
 
   const tabClass = (active: boolean) =>
-    `relative flex h-full min-h-touch flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+    `relative flex h-full min-h-touch min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
       active ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
     }`;
 
@@ -97,7 +63,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
       {/* Barra de navegação inferior (apenas mobile) */}
       <nav
         aria-label="Navegação móvel principal"
-        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface px-2 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 flex h-16 items-center justify-around border-t border-line bg-surface px-1 md:hidden"
       >
         {primaryItems.map((item) => {
           const active = pathname === item.href;
@@ -112,7 +78,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
                   <span className="badge-count tabular-nums absolute -right-3 -top-2">{badge}</span>
                 )}
               </span>
-              <span className="leading-none">{item.label}</span>
+              <span className="max-w-full break-words leading-tight">{item.label}</span>
             </Link>
           );
         })}
@@ -132,7 +98,7 @@ export function MobileBottomNav({ primaryItems, moreItems, badgeCounts, onLogout
               <span className="badge-count tabular-nums absolute -right-3 -top-2">{moreBadgeSum}</span>
             )}
           </span>
-          <span className="leading-none">Mais</span>
+          <span className="leading-tight">Mais</span>
         </button>
       </nav>
 

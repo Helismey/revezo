@@ -36,27 +36,8 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     placement: 'primary',
     priority: 20,
     group: 'meu-espaco',
+    // Escalas não confirmadas + trocas recebidas aguardando resposta (a aba Trocas é de Minha escala).
     badge: 'unconfirmed',
-  },
-  {
-    id: 'trocas',
-    label: 'Trocas de escala',
-    icon: 'ArrowsLeftRight',
-    href: '/trocas',
-    requires: 'assignment:view:own',
-    placement: 'more',
-    priority: 22,
-    group: 'meu-espaco',
-  },
-  {
-    id: 'disponibilidade',
-    label: 'Disponibilidade',
-    icon: 'CalendarCheck',
-    href: '/disponibilidade',
-    requires: 'availability:manage:own',
-    placement: 'more',
-    priority: 25,
-    group: 'meu-espaco',
   },
   {
     id: 'meu-perfil',
@@ -72,7 +53,7 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
   // Gestão
   {
     id: 'escalas',
-    label: 'Escalas',
+    label: 'Montar escalas',
     icon: 'ListChecks',
     href: '/escalas',
     requires: 'assignment:create',
@@ -87,7 +68,7 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     icon: 'ListBullets',
     href: '/programas',
     requires: 'program:view',
-    placement: 'more',
+    placement: 'primary',
     priority: 40,
     group: 'gestao',
   },
@@ -97,7 +78,7 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     icon: 'UsersThree',
     href: '/membros',
     requires: 'profile:view:other',
-    placement: 'primary',
+    placement: 'more',
     priority: 35,
     group: 'gestao',
   },
@@ -107,21 +88,10 @@ export const ALL_MENU_ITEMS: MenuItem[] = [
     icon: 'UserCheck',
     href: '/aprovacoes',
     requires: 'registration:approve',
-    placement: 'more',
-    priority: 50,
+    placement: 'primary',
+    priority: 33,
     group: 'gestao',
     badge: 'pending-approvals',
-  },
-  {
-    id: 'slots-abertos',
-    label: 'Vagas abertas',
-    icon: 'Warning',
-    href: '/slots-abertos',
-    requires: 'assignment:create',
-    placement: 'more',
-    priority: 32,
-    group: 'gestao',
-    badge: 'open-slots',
   },
   {
     id: 'departamentos',
@@ -224,6 +194,40 @@ export function getAuthorizedMenuItems(user: UserContext | null | undefined): Me
   });
 }
 
+const GROUP_ORDER: MenuGroup[] = ['meu-espaco', 'gestao', 'administracao'];
+
+function byGroupThenPriority(a: MenuItem, b: MenuItem): number {
+  return GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || a.priority - b.priority;
+}
+
+/**
+ * Ordem da barra principal do desktop: primeiro os itens `primary` (grupo, depois prioridade),
+ * depois os `more`. O componente corta a lista conforme a largura e manda o excedente para "Mais",
+ * então o que vier primeiro é o que fica visível. Não altera permissões: só ordena o que já foi autorizado.
+ */
+export function orderDesktopMenuItems(items: MenuItem[]): MenuItem[] {
+  const primary = items.filter((i) => i.placement === 'primary').sort(byGroupThenPriority);
+  const more = items.filter((i) => i.placement !== 'primary').sort(byGroupThenPriority);
+  return [...primary, ...more];
+}
+
+/**
+ * Ids da barra inferior do celular, na ordem em que aparecem (4 itens; o quinto lugar é o botão "Mais").
+ * Liderança (admin, pastor, ancião): Início, Montar escalas, Aprovações, Minha escala.
+ * Gestor: Início, Minha escala, Montar escalas, Aprovações.
+ * Voluntário: Início, Minha escala, Programação.
+ */
+function mobilePrimaryIds(user: UserContext | null | undefined): string[] {
+  const role = user?.globalRole;
+  if (role === 'ADMIN_MASTER' || role === 'PASTOR' || role === 'ELDER') {
+    return ['inicio', 'escalas', 'aprovacoes', 'minha-escala'];
+  }
+  if (user?.departmentMemberships.some((m) => m.role === 'MANAGER')) {
+    return ['inicio', 'minha-escala', 'escalas', 'aprovacoes'];
+  }
+  return ['inicio', 'minha-escala', 'programas'];
+}
+
 /**
  * Separa os itens em barra inferior (celular) e lista do menu "Mais".
  */
@@ -236,23 +240,13 @@ export function getMobileNavigation(user: UserContext | null | undefined): {
     return { bottomBar: [], moreSheet: [] };
   }
 
-  // Ordena por prioridade
-  const sorted = [...authorized].sort((a, b) => a.priority - b.priority);
+  const primaryIds = mobilePrimaryIds(user);
 
-  // Perfil específico de barra inferior
-  let primaryIds: string[] = [];
-  if (user?.globalRole === 'ADMIN_MASTER' || user?.globalRole === 'PASTOR') {
-    primaryIds = ['inicio', 'escalas', 'membros'];
-  } else if (user?.globalRole === 'ELDER') {
-    primaryIds = ['inicio', 'escalas', 'programas'];
-  } else if (user?.departmentMemberships.some((m) => m.role === 'MANAGER')) {
-    primaryIds = ['inicio', 'minha-escala', 'escalas'];
-  } else {
-    primaryIds = ['inicio', 'minha-escala', 'programas'];
-  }
-
-  const bottomBar = sorted.filter((item) => primaryIds.includes(item.id));
-  const moreSheet = sorted.filter((item) => !primaryIds.includes(item.id));
+  // A barra segue a ordem do perfil (não a prioridade); itens não autorizados simplesmente não aparecem.
+  const bottomBar = primaryIds
+    .map((id) => authorized.find((item) => item.id === id))
+    .filter((item): item is MenuItem => item !== undefined);
+  const moreSheet = authorized.filter((item) => !primaryIds.includes(item.id)).sort(byGroupThenPriority);
 
   return { bottomBar, moreSheet };
 }

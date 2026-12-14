@@ -5,6 +5,8 @@ import { getSession, getCurrentUserContext } from '@/lib/auth-service';
 import { can } from '@revezo/domain';
 import { notifyRegistrationRejected } from '@/services/notifications/swap-and-sub-notifications';
 
+class NotPendingError extends Error {}
+
 export async function POST(request: Request) {
   try {
     const session = await getSession();
@@ -32,6 +34,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Usuário não encontrado' }, { status: 404 });
     }
 
+    // Sem congregação definida o escopo por igreja não pode ser verificado: só o administrador geral decide.
+    if (!targetUser.churchId && userContext.globalRole !== 'ADMIN_MASTER') {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem permissão para rejeitar cadastros desta congregação ou departamento' },
+        { status: 403 }
+      );
+    }
+
     const managedDeptIds = userContext.departmentMemberships
       .filter((m) => m.role === 'MANAGER')
       .map((m) => m.departmentId);
@@ -49,11 +59,22 @@ export async function POST(request: Request) {
       );
     }
 
+    // Só cadastros pendentes podem ser rejeitados: impede rejeitar/desativar usuários ativos (S9).
+    if (targetUser.status !== 'PENDING') {
+      return NextResponse.json(
+        { success: false, error: 'Este cadastro não está pendente de aprovação' },
+        { status: 409 }
+      );
+    }
+
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: parsed.data.userId },
+      const rejected = await tx.user.updateMany({
+        where: { id: parsed.data.userId, status: 'PENDING' },
         data: { status: 'REJECTED' },
       });
+      if (rejected.count !== 1) {
+        throw new NotPendingError();
+      }
 
       await tx.auditLog.create({
         data: {
@@ -79,6 +100,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
+    if (err instanceof NotPendingError) {
+      return NextResponse.json(
+        { success: false, error: 'Este cadastro não está pendente de aprovação' },
+        { status: 409 }
+      );
+    }
     console.error('Erro ao rejeitar cadastro:', err);
     return NextResponse.json(
       { success: false, error: 'Ocorreu um erro ao rejeitar o cadastro.' },

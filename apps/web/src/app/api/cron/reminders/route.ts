@@ -15,6 +15,8 @@ import {
   ExistingNotificationLog,
 } from '@revezo/domain';
 import { notificationDispatcher } from '@/services/notifications/dispatcher';
+import { getBaseUrl } from '@/services/notifications/event-notifications';
+import { STATUS_ESCALA_ATIVA, vagasFaltantes } from '@/lib/vagas-abertas';
 
 export const maxDuration = 60;
 
@@ -29,8 +31,9 @@ export const maxDuration = 60;
 
 /**
  * Vaga aberta = slot futuro, dentro da janela de alerta, com menos escalas ativas (PENDING ou
- * CONFIRMED) que `requiredCount`. Não é idêntica ao painel de vagas abertas, que também considera
- * aberto o slot com escala recusada (DECLINED); aqui PENDING_APPROVAL não conta como ativa.
+ * CONFIRMED) que `requiredCount`; escalas ativas e "faltam N" vêm de `@/lib/vagas-abertas`, o
+ * critério único da web. Alerta só quando falta gente: o painel de vagas também lista a parte já
+ * completa que teve desmarcação (DECLINED), mas não há ninguém a avisar nesse caso.
  * Avisa só gestores ativos do departamento, da mesma igreja do departamento. Regras puras em
  * `@revezo/domain`.
  */
@@ -47,12 +50,12 @@ async function processOpenSlotAlerts(baseUrl: string, now: Date) {
         program: true,
         department: true,
         function: true,
-        assignments: { where: { status: { in: ['PENDING', 'CONFIRMED'] } }, select: { id: true } },
+        assignments: { where: { status: { in: [...STATUS_ESCALA_ATIVA] } }, select: { id: true } },
       },
     });
 
     const candidates: OpenSlotCandidate[] = slots
-      .filter((s) => s.assignments.length < s.requiredCount)
+      .filter((s) => vagasFaltantes(s.requiredCount, s.assignments.length) > 0)
       .map((s) => ({
         slotId: s.id,
         startsAt: s.startsAt,
@@ -117,7 +120,7 @@ async function processOpenSlotAlerts(baseUrl: string, now: Date) {
           startsAt: alert.slot.startsAt,
           endsAt: alert.slot.endsAt,
           missingCount: alert.missingCount,
-          openSlotsUrl: `${baseUrl}/slots-abertos`,
+          openSlotsUrl: `${baseUrl}/escalas?aba=vagas`,
         });
         const res = await notificationDispatcher.dispatch({
           recipient: {
@@ -158,8 +161,9 @@ async function handleReminders(request: Request) {
 
     if (process.env.NODE_ENV === 'production') {
       if (!cronSecret) {
+        console.error('[cron/reminders] segredo do agendador ausente em produção.');
         return NextResponse.json(
-          { success: false, error: 'CRON_SECRET não configurado no servidor em produção.' },
+          { success: false, error: 'Rotina não configurada no servidor.' },
           { status: 500 }
         );
       }
@@ -181,9 +185,9 @@ async function handleReminders(request: Request) {
       }
     }
 
-    const host = request.headers.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
+    // URL base vem da configuração (APP_URL), nunca do header Host: ele é controlável por quem chama
+    // e entraria nos links de confirmação enviados aos voluntários (host header injection).
+    const baseUrl = getBaseUrl();
 
     const now = new Date();
     // Janela de até 9 dias à frente para cobrir D-7 com folga
@@ -326,11 +330,12 @@ async function handleReminders(request: Request) {
         });
       } catch (err: unknown) {
         failureCount++;
+        console.error('Erro ao processar envio de lembrete:', err instanceof Error ? err.message : err);
         results.push({
           assignmentId: item.assignment.id,
           kind: item.kind,
           success: false,
-          error: err instanceof Error ? err.message : 'Erro ao processar envio',
+          error: 'Erro ao processar envio',
         });
       }
     }
@@ -350,7 +355,7 @@ async function handleReminders(request: Request) {
   } catch (err: unknown) {
     console.error('Erro na rota de cron de lembretes:', err);
     return NextResponse.json(
-      { success: false, error: err instanceof Error ? err.message : 'Erro interno ao disparar lembretes' },
+      { success: false, error: 'Erro interno ao disparar lembretes' },
       { status: 500 }
     );
   }

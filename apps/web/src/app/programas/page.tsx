@@ -4,6 +4,7 @@ import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib
 import { redirect } from 'next/navigation';
 import { ProgramasClient, ProgramListItem, DepartmentOption } from './ProgramasClient';
 import { can, ROLE_HIERARCHY_LEVEL } from '@revezo/domain';
+import { ordenarProgramasProximosPrimeiro } from '@/lib/ordenacao-agenda';
 
 export default async function ProgramasPage() {
   const session = await getSession();
@@ -20,6 +21,15 @@ export default async function ProgramasPage() {
   const canManage = can(userContext, 'program:create', {
     churchId: activeChurchId,
   });
+
+  // Quem pode montar escala: admin, pastor e ancião na igreja ativa; gestor só nos departamentos que gerencia.
+  const canBuildScheduleAnywhere =
+    can(userContext, 'assignment:create', { churchId: activeChurchId }) ||
+    (userContext?.departmentMemberships ?? []).some(
+      (m) =>
+        m.role === 'MANAGER' &&
+        can(userContext, 'assignment:create', { departmentId: m.departmentId, churchId: activeChurchId }),
+    );
 
   // Filtro por congregação ativa
   const churchFilter = activeChurchId
@@ -39,6 +49,11 @@ export default async function ProgramasPage() {
         _count: {
           select: { slots: true },
         },
+        // Departamentos com partes no programa: decidem quem pode montar a escala (por departamento).
+        slots: {
+          distinct: ['departmentId'],
+          select: { departmentId: true },
+        },
       },
       orderBy: {
         date: 'asc',
@@ -57,7 +72,8 @@ export default async function ProgramasPage() {
 
   const userHierarchy = userContext ? ROLE_HIERARCHY_LEVEL[userContext.globalRole] : 1;
 
-  const serializedPrograms: ProgramListItem[] = programs.map((p) => {
+  // Próximos compromissos primeiro; os já realizados vêm depois (mais recente antes).
+  const serializedPrograms: ProgramListItem[] = ordenarProgramasProximosPrimeiro(programs).map((p) => {
     const creatorHierarchy = p.createdByRole ? ROLE_HIERARCHY_LEVEL[p.createdByRole] : 1;
     const isCreatedBySuperior = creatorHierarchy > userHierarchy;
 
@@ -70,6 +86,15 @@ export default async function ProgramasPage() {
         name: d.department.name,
       })),
       slotsCount: p._count.slots,
+      canBuildSchedule:
+        p._count.slots > 0 &&
+        // /escalas só lista programas da igreja ativa (programas sem igreja não aparecem lá)
+        (!activeChurchId || p.churchId === activeChurchId) &&
+        (can(userContext, 'assignment:create', { churchId: activeChurchId }) ||
+          can(userContext, 'assignment:create', {
+            departmentIds: p.slots.map((s) => s.departmentId),
+            churchId: activeChurchId,
+          })),
       createdByRole: p.createdByRole,
       isCreatedBySuperior,
     };
@@ -86,6 +111,7 @@ export default async function ProgramasPage() {
       programs={serializedPrograms}
       departments={departmentOptions}
       canManage={canManage}
+      canBuildSchedule={canBuildScheduleAnywhere}
       activeChurchId={activeChurchId}
       churchName={churchContext.church?.name}
     />
