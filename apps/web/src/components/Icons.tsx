@@ -17,6 +17,7 @@ export { ClipboardText, ClipboardText as ClipboardTextIcon } from '@phosphor-ico
 export { UserCircle, UserCircle as UserCircleIcon } from '@phosphor-icons/react/dist/ssr/UserCircle';
 export { SignOut, SignOut as SignOutIcon } from '@phosphor-icons/react/dist/ssr/SignOut';
 export { DotsThree, DotsThree as DotsThreeIcon } from '@phosphor-icons/react/dist/ssr/DotsThree';
+export { CaretDown } from '@phosphor-icons/react/dist/ssr/CaretDown';
 export { CheckCircle } from '@phosphor-icons/react/dist/ssr/CheckCircle';
 export { CircleNotch } from '@phosphor-icons/react/dist/ssr/CircleNotch';
 export { Clock } from '@phosphor-icons/react/dist/ssr/Clock';

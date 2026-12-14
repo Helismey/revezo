@@ -22,14 +22,29 @@ test.describe('Layout da navegação', () => {
     }
   });
 
-  test('liderança vê Minha escala e Aprovações na barra principal (não só em Mais) em 1280 px', async ({ page }, info) => {
+  test('liderança vê os temas na barra e cada tema abre o submenu com seus itens em 1280 px', async ({ page }, info) => {
     test.skip(info.project.name.includes('Mobile'), 'barra superior só existe no desktop');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/escalas', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Navegação principal' });
-    await expect(nav.getByRole('link', { name: 'Minha escala' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Montar escalas/ })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Aprovações/ })).toBeVisible();
+    // A barra mostra o nome dos temas; os itens só aparecem ao abrir.
+    const escalas = nav.getByRole('button', { name: /^Escalas/ });
+    await expect(nav.getByRole('button', { name: /^Meu espaço/ })).toBeVisible();
+    await expect(escalas).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Aprovações/ })).toHaveCount(0);
+    await escalas.click();
+    await expect(escalas).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('menuitem', { name: /Programação/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Montar escalas/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Aprovações/ })).toBeVisible();
+    // Esc fecha o submenu.
+    await page.keyboard.press('Escape');
+    await expect(escalas).toHaveAttribute('aria-expanded', 'false');
+    // Com um submenu aberto, passar o mouse em outro tema troca de submenu (como no Windows).
+    await escalas.click();
+    await nav.getByRole('button', { name: /^Pessoas/ }).hover();
+    await expect(page.getByRole('menuitem', { name: /Equipe e voluntários/ })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Montar escalas/ })).toHaveCount(0);
   });
 
   test('barra inferior da liderança no celular: 4 itens + Mais dentro de 360 px', async ({ page }, info) => {

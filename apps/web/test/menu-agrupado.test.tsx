@@ -74,30 +74,61 @@ describe('Menu agrupado por tema', () => {
     expect(titulos).toEqual(['Meu espaço', 'Pessoas']);
   });
 
-  it('desktop: o painel "Mais" agrupa o excedente por tema e a barra principal continua plana', () => {
-    // Largura de 1280px: cabem 5 itens na barra; o resto vai para "Mais".
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1280);
+  it('desktop: a barra mostra os temas e o clique abre o submenu com os itens do tema', () => {
     render(
       <Navbar
         churchName="Igreja"
         userName="Admin"
         userRole="ADMIN_MASTER"
         items={getAuthorizedMenuItems(admin)}
+        badgeCounts={{ pendingApprovals: 2, openSlots: 1 }}
+        onLogout={logout}
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    const temas = within(nav).getAllByRole('button').map((b) => b.textContent?.replace(/\d+$/, ''));
+    expect(temas).toEqual(['Meu espaço', 'Escalas', 'Pessoas', 'Relatórios', 'Administração']);
+    // Fechado: nenhum item aparece.
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+
+    const escalas = within(nav).getByRole('button', { name: /^Escalas/ });
+    // O badge do tema soma os badges dos itens (Montar escalas 1 + Aprovações 2).
+    expect(escalas.textContent).toContain('3');
+    fireEvent.click(escalas);
+    expect(escalas.getAttribute('aria-expanded')).toBe('true');
+    const menu = screen.getByRole('menu', { name: 'Escalas' });
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent?.replace(/\d+$/, ''))).toEqual([
+      'Programação',
+      'Montar escalas',
+      'Aprovações',
+    ]);
+
+    // Outro tema aberto: o submenu anterior fecha.
+    fireEvent.click(within(nav).getByRole('button', { name: /^Relatórios/ }));
+    expect(screen.queryByRole('menu', { name: 'Escalas' })).toBeNull();
+    expect(
+      within(screen.getByRole('menu', { name: 'Relatórios' })).getAllByRole('menuitem').map((i) => i.textContent),
+    ).toEqual(['Histórico e relatórios', 'Registro de auditoria']);
+
+    // Esc fecha.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+  });
+
+  it('desktop: tema com um único item vira link direto (voluntário em Escalas)', () => {
+    render(
+      <Navbar
+        churchName="Igreja"
+        userName="Ana"
+        userRole="USER"
+        items={getAuthorizedMenuItems(voluntario)}
         badgeCounts={{}}
         onLogout={logout}
       />,
     );
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
-    // Itens principais continuam como links diretos (1 clique), sem submenu.
-    expect(within(nav).getByRole('link', { name: /^minha escala/i })).toBeTruthy();
-    expect(within(nav).getByRole('link', { name: /^montar escalas/i })).toBeTruthy();
-
-    fireEvent.click(within(nav).getByRole('button', { name: /^mais/i }));
-    const painel = screen.getByRole('menu', { name: /mais opções de navegação/i });
-    const grupos = within(painel).getAllByRole('group').map((g) => g.getAttribute('aria-label'));
-    expect(grupos.length).toBeGreaterThan(0);
-    expect(new Set(grupos).size).toBe(grupos.length);
-    expect(within(painel).getByRole('menuitem', { name: 'Registro de auditoria' })).toBeTruthy();
-    expect(within(painel).getByRole('menuitem', { name: 'Equipe e voluntários' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'Programação' })).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'Departamentos' })).toBeTruthy();
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Meu espaço']);
   });
 });

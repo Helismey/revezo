@@ -3,10 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MenuItem, MenuBadgeCounts, groupMenuItems, orderDesktopMenuItems } from '@revezo/domain';
+import { MenuItem, MenuBadgeCounts, MenuGroupSection, groupMenuItems } from '@revezo/domain';
 import { isCapacitorNative, removeSecureToken } from '@/lib/capacitor-adapter';
 import { clearClientUserCache } from './PwaRegister';
-import { DotsThree, SignOut, House } from './Icons';
+import { CaretDown, SignOut, House } from './Icons';
 import { NAV_ICON_MAP as ICON_MAP } from './nav-icons';
 
 import { ChurchSelector } from './ChurchSelector';
@@ -37,16 +37,6 @@ function formatRole(role: string) {
     default:
       return 'Voluntário';
   }
-}
-
-/**
- * Quantidade de abas visíveis na barra conforme a largura do contêiner da barra (não da janela:
- * o contêiner tem no máximo `max-w-page`, 1280px); o excedente vai para o menu Mais.
- */
-function visibleCountForWidth(width: number): number {
-  if (width >= 1280) return 5;
-  if (width >= 1024) return 4;
-  return 2;
 }
 
 /**
@@ -99,20 +89,10 @@ export function Navbar({
   onLogout,
 }: NavbarProps) {
   const pathname = usePathname();
-  const [visibleCount, setVisibleCount] = useState(3);
-  const barRef = useRef<HTMLDivElement>(null);
-  const moreMenu = useFloatingMenu();
+  const navRef = useRef<HTMLElement>(null);
   const accountMenu = useFloatingMenu();
-
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const update = () => setVisibleCount(visibleCountForWidth(bar.clientWidth));
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(bar);
-    return () => observer.disconnect();
-  }, []);
+  // Só um submenu de tema aberto por vez (como a barra de menus do Windows).
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   const getBadgeValue = (badgeKind?: string): number | undefined => {
     if (badgeKind === 'pending-approvals') return badgeCounts.pendingApprovals;
@@ -121,13 +101,37 @@ export function Navbar({
     return undefined;
   };
 
-  // Itens principais primeiro (Início, Minha escala, Montar escalas, Aprovações para a liderança):
-  // o que cabe na largura fica na barra e o excedente vai para "Mais".
-  const orderedItems = orderDesktopMenuItems(items);
-  const visibleItems = orderedItems.slice(0, visibleCount);
-  const overflowItems = orderedItems.slice(visibleCount);
-  const overflowBadgeSum = overflowItems.reduce((acc, item) => acc + (getBadgeValue(item.badge) ?? 0), 0);
-  const overflowActive = overflowItems.some((item) => item.href === pathname);
+  // A barra mostra os temas (Meu espaço, Escalas, Pessoas...). Tema com um único item visível
+  // vira link direto; os demais abrem um submenu ao clicar.
+  const sections = groupMenuItems(items);
+
+  // Navegar fecha o submenu.
+  useEffect(() => {
+    setOpenGroup(null);
+  }, [pathname]);
+
+  // Esc fecha e devolve o foco ao tema; clique fora fecha.
+  useEffect(() => {
+    if (openGroup === null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        navRef.current?.querySelector<HTMLElement>('button[aria-expanded="true"]')?.focus();
+        setOpenGroup(null);
+      }
+    };
+    const onPointerDown = (event: MouseEvent | TouchEvent) => {
+      if (navRef.current && !navRef.current.contains(event.target as Node)) setOpenGroup(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [openGroup]);
 
   const initial = userName.trim().charAt(0).toUpperCase() || '?';
 
@@ -144,78 +148,46 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div ref={barRef} className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center rounded-control" title="Revezo — Início">
           <Logo type="icon" variant="light" className="h-8 w-auto" />
         </Link>
 
-        {/* Abas de navegação (desktop) */}
-        <nav aria-label="Navegação principal" className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-4 md:flex lg:gap-6">
-          {visibleItems.map((item) => (
-            <NavTab
-              key={item.id}
-              item={item}
-              active={pathname === item.href}
-              badgeCount={getBadgeValue(item.badge)}
-            />
-          ))}
-
-          {overflowItems.length > 0 && (
-            <div ref={moreMenu.rootRef} className="relative flex items-stretch">
-              <button
-                ref={moreMenu.triggerRef}
-                type="button"
-                className="tab"
-                aria-expanded={moreMenu.open}
-                aria-haspopup="menu"
-                aria-controls="menu-mais"
-                aria-current={overflowActive ? 'page' : undefined}
-                onClick={() => {
+        {/* Temas de navegação (desktop): o nome do tema abre o submenu com seus itens */}
+        <nav
+          ref={navRef}
+          aria-label="Navegação principal"
+          className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-2 md:flex lg:gap-6"
+        >
+          {sections.map((section) => {
+            if (section.items.length === 1) {
+              const item = section.items[0];
+              return (
+                <NavTab
+                  key={section.group}
+                  item={item}
+                  active={pathname === item.href}
+                  badgeCount={getBadgeValue(item.badge)}
+                />
+              );
+            }
+            return (
+              <GroupMenu
+                key={section.group}
+                section={section}
+                open={openGroup === section.group}
+                anyOpen={openGroup !== null}
+                pathname={pathname}
+                getBadgeValue={getBadgeValue}
+                onToggle={() => {
                   accountMenu.close();
-                  moreMenu.setOpen((v) => !v);
+                  setOpenGroup((current) => (current === section.group ? null : section.group));
                 }}
-              >
-                <DotsThree size={20} weight="bold" className="h-5 w-5" aria-hidden="true" />
-                <span>Mais</span>
-                {overflowBadgeSum > 0 && <span className="badge-count tabular-nums">{overflowBadgeSum}</span>}
-              </button>
-
-              {moreMenu.open && (
-                <div id="menu-mais" role="menu" aria-label="Mais opções de navegação" className="menu-panel absolute left-1/2 top-full z-50 mt-2 w-64 -translate-x-1/2 p-2">
-                  {groupMenuItems(overflowItems).map((section, index) => (
-                    <div key={section.group} role="group" aria-label={section.label} className={index > 0 ? 'mt-1 border-t border-line pt-1' : undefined}>
-                      <p className="meta-text px-3 pb-1 pt-2 font-semibold uppercase tracking-wide" aria-hidden="true">
-                        {section.label}
-                      </p>
-                      {section.items.map((item) => {
-                        const active = pathname === item.href;
-                        const badge = getBadgeValue(item.badge);
-                        const Icon = ICON_MAP[item.icon] ?? House;
-                        return (
-                          <Link
-                            key={item.id}
-                            href={item.href}
-                            role="menuitem"
-                            aria-current={active ? 'page' : undefined}
-                            onClick={moreMenu.close}
-                            className={`flex min-h-[44px] items-center justify-between gap-3 rounded-control px-3 py-2 text-sm transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
-                              active ? 'font-semibold text-ink' : 'font-medium text-body'
-                            }`}
-                          >
-                            <span className="flex items-center gap-3">
-                              <Icon size={20} weight={active ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
-                              {item.label}
-                            </span>
-                            {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                onHover={() => setOpenGroup(section.group)}
+                onNavigate={() => setOpenGroup(null)}
+              />
+            );
+          })}
         </nav>
 
         {/* Congregação e conta */}
@@ -236,7 +208,7 @@ export function Navbar({
               aria-haspopup="menu"
               aria-controls="menu-conta"
               onClick={() => {
-                moreMenu.close();
+                setOpenGroup(null);
                 accountMenu.setOpen((v) => !v);
               }}
             >
@@ -268,6 +240,118 @@ export function Navbar({
         </div>
       </div>
     </header>
+  );
+}
+
+/**
+ * Tema da barra com submenu. Clique abre/fecha; com outro tema aberto, passar o mouse troca de submenu
+ * (comportamento da barra de menus do Windows). Setas navegam pelos itens, Esc fecha.
+ */
+function GroupMenu({
+  section,
+  open,
+  anyOpen,
+  pathname,
+  getBadgeValue,
+  onToggle,
+  onHover,
+  onNavigate,
+}: {
+  section: MenuGroupSection;
+  open: boolean;
+  anyOpen: boolean;
+  pathname: string;
+  getBadgeValue: (kind?: string) => number | undefined;
+  onToggle: () => void;
+  onHover: () => void;
+  onNavigate: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const focusFirstOnOpen = useRef(false);
+  const panelId = `menu-tema-${section.group}`;
+  const active = section.items.some((item) => item.href === pathname);
+  const badgeSum = section.items.reduce((acc, item) => acc + (getBadgeValue(item.badge) ?? 0), 0);
+
+  useEffect(() => {
+    if (open && focusFirstOnOpen.current) {
+      panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
+    focusFirstOnOpen.current = false;
+  }, [open]);
+
+  const moveFocus = (event: React.KeyboardEvent, delta: number | 'first' | 'last') => {
+    const entries = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    if (entries.length === 0) return;
+    event.preventDefault();
+    const current = entries.indexOf(document.activeElement as HTMLElement);
+    const next =
+      delta === 'first' ? 0 : delta === 'last' ? entries.length - 1 : (current + delta + entries.length) % entries.length;
+    entries[next]?.focus();
+  };
+
+  return (
+    <div className="relative flex items-stretch" onMouseEnter={anyOpen && !open ? onHover : undefined}>
+      <button
+        type="button"
+        className="tab whitespace-nowrap"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-controls={open ? panelId : undefined}
+        aria-current={active ? 'true' : undefined}
+        onClick={onToggle}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' && !open) {
+            event.preventDefault();
+            focusFirstOnOpen.current = true;
+            onToggle();
+          }
+        }}
+      >
+        <span>{section.label}</span>
+        <CaretDown size={14} weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+        {badgeSum > 0 && <span className="badge-count tabular-nums">{badgeSum}</span>}
+      </button>
+
+      {open && (
+        <div
+          ref={panelRef}
+          id={panelId}
+          role="menu"
+          aria-label={section.label}
+          className="menu-panel absolute left-0 top-full z-50 mt-2 w-64 p-2"
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown') moveFocus(event, 1);
+            else if (event.key === 'ArrowUp') moveFocus(event, -1);
+            else if (event.key === 'Home') moveFocus(event, 'first');
+            else if (event.key === 'End') moveFocus(event, 'last');
+          }}
+        >
+          {section.items.map((item) => {
+            const itemActive = pathname === item.href;
+            const badge = getBadgeValue(item.badge);
+            const Icon = ICON_MAP[item.icon] ?? House;
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                role="menuitem"
+                aria-current={itemActive ? 'page' : undefined}
+                onClick={onNavigate}
+                className={`flex min-h-[44px] items-center justify-between gap-3 rounded-control px-3 py-2 text-sm transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${
+                  itemActive ? 'font-semibold text-ink' : 'font-medium text-body'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <Icon size={20} weight={itemActive ? 'fill' : 'regular'} className="h-5 w-5" aria-hidden="true" />
+                  {item.label}
+                </span>
+                {badge !== undefined && badge > 0 && <span className="badge-count tabular-nums">{badge}</span>}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

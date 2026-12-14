@@ -108,7 +108,8 @@ export const FLUXOS = {
     perfil: 'Voluntário',
     nome: 'Pedir troca',
     estimativaHoje: '~5',
-    cliques: 3,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 4,
     // Minha escala e Pedir troca mudam a URL (a segunda leva a ?aba=trocas&escala=ID): 2 navegações.
     navegacoes: 2,
     metaAtingida: true,
@@ -125,7 +126,8 @@ export const FLUXOS = {
     perfil: 'Pastor',
     nome: 'Gerar escala automática',
     estimativaHoje: '4',
-    cliques: 3,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 4,
     navegacoes: 1,
     metaAtingida: true,
   },
@@ -133,7 +135,8 @@ export const FLUXOS = {
     perfil: 'Pastor',
     nome: 'Ver a própria escala',
     estimativaHoje: '2',
-    cliques: 1,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 2,
     navegacoes: 1,
     metaAtingida: true,
   },
@@ -141,7 +144,8 @@ export const FLUXOS = {
     perfil: 'Ancião',
     nome: 'Gerar escala automática',
     estimativaHoje: '4',
-    cliques: 3,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 4,
     navegacoes: 1,
     metaAtingida: true,
   },
@@ -149,7 +153,8 @@ export const FLUXOS = {
     perfil: 'Ancião',
     nome: 'Ver a própria escala',
     estimativaHoje: '2',
-    cliques: 1,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 2,
     navegacoes: 1,
     metaAtingida: true,
   },
@@ -157,7 +162,8 @@ export const FLUXOS = {
     perfil: 'Admin',
     nome: 'Abrir Auditoria',
     estimativaHoje: '2',
-    cliques: 2,
+    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
+    cliques: 3,
     navegacoes: 1,
     metaAtingida: true,
   },
@@ -169,15 +175,18 @@ const exigirMeta = process.env.CLIQUES_EXIGIR_META === '1';
 const banco = bancoPermitido();
 const ARQUIVO_MEDIDAS = path.resolve(process.cwd(), 'test-results', 'cliques-medidos.json');
 
-/** Navega pelo menu principal como o usuário (usa "Mais" quando o item estourou a barra). */
-async function irParaMenu(page: Page, nome: RegExp) {
+/**
+ * Navega pelo menu principal como o usuário: tema com um único item é link direto; nos demais,
+ * clica no nome do tema e depois no item do submenu.
+ */
+async function irParaMenu(page: Page, nome: RegExp, tema: string) {
   const nav = page.getByRole('navigation', { name: 'Navegação principal' });
   const link = nav.getByRole('link', { name: nome }).first();
   if (await link.isVisible()) {
     await link.click();
     return;
   }
-  await nav.getByRole('button', { name: /^mais/i }).click();
+  await nav.getByRole('button', { name: new RegExp(`^${tema}`, 'i') }).click();
   await page.getByRole('menuitem', { name: nome }).first().click();
 }
 
@@ -362,7 +371,7 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'voluntarioPedirTroca', async () => {
-      await irParaMenu(page, /^minha escala/i);
+      await irParaMenu(page, /^minha escala/i, 'Meu espaço');
       // "Pedir Troca" abre a aba Trocas com o formulário já aberto e a escala escolhida (?escala=ID).
       await page.getByRole('link', { name: /pedir troca/i }).first().click();
       await expect(page.locator('#swap-assignment')).toBeVisible();
@@ -400,7 +409,7 @@ test.describe('Cliques por fluxo (medição)', () => {
       await iniciarEm(page, '/');
 
       await medirEVerificar(page, idGerar, async () => {
-        await irParaMenu(page, /^montar escalas/i);
+        await irParaMenu(page, /^montar escalas/i, 'Escalas');
         await expect(page.getByRole('tab', { name: /^montagem/i })).toHaveAttribute('aria-selected', 'true');
         await expect(page.locator('#program-select')).toHaveValue(programa.id);
         await page.getByRole('button', { name: /gerar escala automática/i }).click();
@@ -416,7 +425,7 @@ test.describe('Cliques por fluxo (medição)', () => {
       await iniciarEm(page, '/');
 
       await medirEVerificar(page, idVer, async () => {
-        await irParaMenu(page, /^minha escala/i);
+        await irParaMenu(page, /^minha escala/i, 'Meu espaço');
         await expect(page.getByRole('heading', { name: /minha escala/i })).toBeVisible();
         await expect(page.getByText(programa.title).first()).toBeVisible();
       });
@@ -428,7 +437,7 @@ test.describe('Cliques por fluxo (medição)', () => {
     await iniciarEm(page, '/');
 
     await medirEVerificar(page, 'adminAbrirAuditoria', async () => {
-      await irParaMenu(page, /^registro de auditoria/i);
+      await irParaMenu(page, /^registro de auditoria/i, 'Relatórios');
       await expect(page.getByRole('heading', { name: /trilha de auditoria/i })).toBeVisible();
     });
   });

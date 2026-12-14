@@ -1,6 +1,6 @@
 # Proposta de menus por tema
 
-> Status: **implementada** (grupos por tema, rótulos novos e "Mais" agrupado no desktop e no celular). Decisão de implementação: a barra principal do desktop continua plana, com os itens principais como link direto (1 clique); os temas aparecem como títulos no painel "Mais" e na folha do celular. Submenus por grupo no desktop **não** foram implementados porque acrescentariam +1 clique a fluxos medidos em `docs/cliques.md` (por exemplo Minha escala e Montar escalas); ficam como decisão pendente na seção 7. A barra inferior do gestor com Aprovações foi mantida (extensão da decisão 2-A).
+> Status: **implementada**. Desktop: a barra mostra o nome dos temas e o clique abre o submenu (tema com um único item visível é link direto; troca de submenu ao passar o mouse com um aberto; Esc e setas). Celular: barra inferior por perfil e folha "Mais" agrupada por tema. A barra inferior do gestor com Aprovações foi mantida (extensão da decisão 2-A). Custo medido: +1 clique nos fluxos que partem do menu (ver `docs/cliques.md`).
 > Premissas: estrutura após U1, U2, U3a e U3b (13 itens, ver `docs/analise-fluxos.md`) e decisão 2-A (liderança com "Minha escala" na barra inferior).
 > Fonte atual dos menus: `packages/domain/src/navigation/menu.ts:18-188` (13 itens depois de U1, U2, U3a e U3b; eram 16; grupos `meu-espaco`, `gestao`, `administracao`).
 
@@ -68,7 +68,7 @@ Observação a confirmar: hoje `church:settings:update` e `church:create` aparec
 
 ## 5. Navegação
 
-- **Desktop (implementado):** a barra superior segue plana e mostra, como link direto, os itens principais que cabem na largura; o excedente vai para "Mais", agrupado pelos títulos dos temas. Proposta original (não implementada): a barra mostrar os grupos, com submenu nos que têm vários itens e badge somado.
+- **Desktop (implementado):** a barra superior mostra os grupos. Grupo com um único item visível vira link direto (por exemplo, voluntário em "Pessoas"). Grupo com vários itens abre um submenu ao clicar. O badge do grupo é a soma dos badges dos itens.
 - **Barra inferior (celular):**
   - Admin, pastor e ancião: Início, Escalas (Montar escalas), Aprovações (badge), Minha escala. "Membros" passa para "Mais" (decisão 2-A).
   - Gestor: proposta de Início, Minha escala, Montar escalas e Aprovações. É extensão da decisão 2-A, a confirmar.
@@ -83,9 +83,9 @@ Observação a confirmar: hoje `church:settings:update` e `church:create` aparec
 4. Testes: matriz de menu por perfil (voluntário, gestor, ancião, pastor, admin), grupos vazios ocultos, redirects das rotas antigas com query preservada, e atualização de `hierarchy-and-roles.test.ts`, `menu-and-theme.test.ts` e `e2e/layout-navegacao.spec.ts`.
 5. Etapa reversível: apenas apresentação; sem mudança de permissão, API ou schema.
 
-## 7. Decisões que dependem de você (implementado com as propostas acima como padrão)
+## 7. Decisões
 
-1. Aprova o máximo de 5 itens por grupo e os cinco grupos acima?
-2. Os rótulos ("Montar escalas", "Programação", "Equipe e voluntários", "Registro de auditoria", "Canais de envio") estão na linguagem certa para a igreja?
-3. A barra inferior do gestor com Aprovações (extensão da decisão 2-A) vale?
-4. Submenus por grupo no desktop: implementada a barra plana com "Mais" agrupado, para não perder cliques. Se preferir submenus, o custo medido é +1 clique em Minha escala, Montar escalas e Aprovações; é uma mudança só de apresentação em `Navbar.tsx`.
+1. Cinco grupos, máximo de 5 itens: aprovado e implementado.
+2. Rótulos: implementados como na proposta.
+3. Barra inferior do gestor com Aprovações: mantida.
+4. Submenus no desktop: aprovados pelo responsável ("como os menus do Windows") e implementados.

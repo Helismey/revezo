@@ -33,13 +33,13 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Gestor | Aprovar escala preliminar | de `/`: Mais, Aprovações, aba Escalas Aguardando Aprovação, Aprovar | 4 / 1 | 2 / 1 | card Aprovações Pendentes (abre na primeira aba com pendência), Aprovar | atingida | 2 / 1 (card Aprovações Pendentes, Aprovar; só havia escalas pendentes) |
 | Voluntário | Confirmar presença | de `/`: Confirmar presença | 1 / 0 | 1 / 0 | igual | atingida | 1 / 0 |
 | Voluntário | Desmarcar escala | de `/`: Desmarcar da escala (sem confirmação hoje) | 1 / 0 | 2 / 0 | Desmarcar, Confirmar desmarcação (confirmação inline no cartão da tela inicial, motivo opcional; o teto sobe de propósito) | atingida | 2 / 0 (antes 1, sem confirmação) |
-| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 2 | Minha escala, Pedir troca (abre a aba Trocas com o formulário já aberto e a escala escolhida, `?aba=trocas&escala=ID`), Enviar | atingida | **3 / 2** (U3a; sem indicar substituto, que passa a ser opcional: indicar um colega custa +1 clique no select) |
+| Voluntário | Pedir troca | de `/`: Minha escala, Pedir Troca (link para `/trocas`), + Pedir Troca de Escala, escolher substituto, Enviar Solicitação | 5 / 2 | 3 / 2 | Minha escala, Pedir troca (abre a aba Trocas com o formulário já aberto e a escala escolhida, `?aba=trocas&escala=ID`), Enviar | meta da U3a atingida; **+1 pelo menu por tema** | **4 / 2** (3 / 2 antes do menu por tema; o tema Meu espaço precisa ser aberto; sem indicar substituto, que é opcional: indicar um colega custa +1 clique no select) |
 | Voluntário | Registrar indisponibilidade | de `/`: Disponibilidade, (datas digitadas), Adicionar período | 2 / 1 (estimativa ~3) | 2 / 1 | atalho "Informe sua indisponibilidade" na tela inicial abre a aba Disponibilidade de Minha escala; Adicionar período | atingida | 2 / 1 (pelo atalho; pelo menu seriam 3: Minha escala, aba Disponibilidade, Adicionar) |
-| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
-| Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual (Minha escala na barra principal da liderança) | atingida | 1 / 1 |
+| Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | meta da U1 atingida; **+1 pelo menu por tema** | **4 / 1** (3 / 1 antes do menu por tema; abrir o tema Escalas, Montar escalas, Gerar, Aplicar) |
+| Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **2 / 1** (1 / 1 antes: abrir o tema Meu espaço e escolher Minha escala) |
 | Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
-| Admin | Abrir Auditoria | de `/`: Mais, Auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 |
+| Admin | Abrir Auditoria | de `/`: Relatórios, Registro de auditoria | 2 / 1 | 2 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **3 / 1** (2 / 1 antes: abrir o tema Relatórios e escolher Registro de auditoria) |
 
 ### Resultado da U3a (Trocas como aba de Minha escala)
 
@@ -127,3 +127,7 @@ Fluxo com `metaAtingida: false` na tabela `FLUXOS` é medido e marcado como falh
 ### Smoke
 
 `pnpm test:e2e:smoke` (`playwright test e2e/smoke.spec.ts`) segue válido e documentado no `package.json`; não depende de banco (páginas públicas) e usa o mesmo servidor `pnpm dev` na porta 3000.
+
+## Menu por tema (desktop)
+
+A barra superior do desktop passou a mostrar o nome dos temas (Meu espaço, Escalas, Pessoas, Relatórios, Administração); o clique abre o submenu, como a barra de menus do Windows. Tema com um único item visível continua link direto. **Decisão do responsável**: o custo é +1 clique nos fluxos que partem do menu (Pedir troca, Gerar escala automática, Ver a própria escala e Abrir Auditoria); os fluxos que começam por cartões da tela inicial (aprovações, vagas, confirmar, desmarcar, indisponibilidade) não mudam. A tabela acima já traz os valores novos; `e2e/cliques.spec.ts` exige esses números. O celular mantém a barra inferior com "Mais" agrupado por tema.
