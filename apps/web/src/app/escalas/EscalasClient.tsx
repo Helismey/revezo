@@ -531,17 +531,21 @@ export function EscalasClient({
                               preferredDays
                             );
 
+                            // O servidor recusa tanto o período indisponível quanto o dia fora das
+                            // preferências (assignSlot), então as duas opções ficam desabilitadas.
+                            const isBlocked = isUnavailable || isOutsidePreferences;
+
                             let tag = '';
                             if (isUnavailable) {
                               tag = ' [Indisponível no período]';
+                            } else if (isOutsidePreferences) {
+                              tag = ' [Fora dos dias preferidos: não pode ser escalado neste dia]';
                             } else if (vol.isOverloaded) {
                               tag = ` [Sobrecarga: ${vol.consecutiveWeekendsCount ? `${vol.consecutiveWeekendsCount} fds seguidos` : 'recente'}]`;
-                            } else if (isOutsidePreferences) {
-                              tag = ' [Fora dos dias preferidos]';
                             }
 
                             return (
-                              <option key={vol.id} value={vol.id} disabled={isUnavailable}>
+                              <option key={vol.id} value={vol.id} disabled={isBlocked}>
                                 {vol.name}
                                 {tag}
                               </option>
