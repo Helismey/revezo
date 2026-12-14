@@ -36,7 +36,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
   if (!canSwitch || availableChurches.length <= 1) {
     return (
       <div className="flex min-w-0 items-center gap-2">
-        <span className="block max-w-[140px] truncate text-sm font-medium leading-tight text-ink sm:max-w-[160px] lg:max-w-[200px] sm:text-base">
+        <span className="block max-w-[140px] truncate text-sm font-medium leading-tight text-ink sm:max-w-[160px] md:max-w-[96px] lg:max-w-[200px] sm:text-base">
           {currentChurch?.name || 'Revezo'}
         </span>
       </div>
@@ -82,7 +82,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
           onChange={handleSelectChange}
           disabled={switching}
           aria-label="Selecionar congregação ativa"
-          className="min-h-[44px] max-w-[160px] cursor-pointer appearance-none truncate rounded-control border border-field-border bg-surface py-2 pl-3 pr-8 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 sm:max-w-[240px]"
+          className="min-h-[44px] max-w-[160px] cursor-pointer appearance-none truncate rounded-control border border-field-border bg-surface py-2 pl-3 pr-8 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50 sm:max-w-[240px] md:max-w-[120px] lg:max-w-[240px]"
         >
           {availableChurches.map((church) => (
             <option key={church.id} value={church.id}>

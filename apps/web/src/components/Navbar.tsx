@@ -148,7 +148,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface">
-      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-page items-center gap-2 px-4 sm:px-6 lg:gap-4 md:h-20 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center rounded-control" title="Revezo — Início">
           <Logo type="icon" variant="light" className="h-8 w-auto" />
         </Link>
@@ -157,7 +157,7 @@ export function Navbar({
         <nav
           ref={navRef}
           aria-label="Navegação principal"
-          className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-2 md:flex lg:gap-6"
+          className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-1 md:flex lg:gap-4 xl:gap-6"
         >
           {sections.map((section) => {
             if (section.items.length === 1) {
@@ -293,11 +293,11 @@ function GroupMenu({
     <div className="relative flex items-stretch" onMouseEnter={anyOpen && !open ? onHover : undefined}>
       <button
         type="button"
-        className="tab whitespace-nowrap"
+        className={`tab whitespace-nowrap max-lg:text-[13px] ${open || active ? 'border-ink text-ink' : ''}`}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? panelId : undefined}
-        aria-current={active ? 'true' : undefined}
+        data-tema-ativo={active ? 'true' : undefined}
         onClick={onToggle}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && !open) {
@@ -308,7 +308,7 @@ function GroupMenu({
         }}
       >
         <span>{section.label}</span>
-        <CaretDown size={14} weight="bold" className="h-3.5 w-3.5" aria-hidden="true" />
+        <CaretDown size={14} weight="bold" className="hidden h-3.5 w-3.5 lg:block" aria-hidden="true" />
         {badgeSum > 0 && <span className="badge-count tabular-nums">{badgeSum}</span>}
       </button>
 
