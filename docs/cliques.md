@@ -39,7 +39,7 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **2 / 1** (1 / 1 antes: abrir o tema Meu espaço e escolher Minha escala) |
 | Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
 | Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **2 / 1** (1 / 1 antes do menu por tema) |
-| Admin | Abrir Auditoria | de `/`: Relatórios, Registro de auditoria | 2 / 1 | 2 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **3 / 1** (2 / 1 antes: abrir o tema Relatórios e escolher Registro de auditoria) |
+| Admin | Abrir Auditoria | de `/`: Relatórios, Registro de auditoria | 2 / 1 | 2 / 1 | igual | atingida | 2 / 1 (Relatórios, Registro de auditoria: igual ao caminho antigo Mais, Auditoria) |
 
 ### Resultado da U3a (Trocas como aba de Minha escala)
 
@@ -130,4 +130,4 @@ Fluxo com `metaAtingida: false` na tabela `FLUXOS` é medido e marcado como falh
 
 ## Menu por tema (desktop)
 
-A barra superior do desktop passou a mostrar o nome dos temas (Meu espaço, Escalas, Pessoas, Relatórios, Administração); o clique abre o submenu, como a barra de menus do Windows. Tema com um único item visível continua link direto. **Decisão do responsável**: o custo é +1 clique nos fluxos que partem do menu (Pedir troca, Gerar escala automática, Ver a própria escala e Abrir Auditoria); os fluxos que começam por cartões da tela inicial (aprovações, vagas, confirmar, desmarcar, indisponibilidade) não mudam. A tabela acima já traz os valores novos; `e2e/cliques.spec.ts` exige esses números. O celular mantém a barra inferior com "Mais" agrupado por tema.
+A barra superior do desktop passou a mostrar o nome dos temas (Meu espaço, Escalas, Pessoas, Relatórios, Administração); o clique abre o submenu, como a barra de menus do Windows. Tema com um único item visível continua link direto. **Decisão do responsável**: o custo é +1 clique nos fluxos que partem do menu (Pedir troca, Gerar escala automática e Ver a própria escala; Abrir Auditoria segue em 2); os fluxos que começam por cartões da tela inicial (aprovações, vagas, confirmar, desmarcar, indisponibilidade) não mudam. A tabela acima já traz os valores novos; `e2e/cliques.spec.ts` exige esses números. O celular mantém a barra inferior com "Mais" agrupado por tema.

@@ -100,7 +100,12 @@ export async function limparFixtures() {
 
   // Cadastro pendente criado por criarCadastroPendente(): se o teste que o aprova falhou ou foi
   // interrompido, ele ficaria PENDING e contaminaria a fila de aprovações dos testes seguintes.
-  await prisma.user.deleteMany({ where: { email: 'pendente.cliques@igreja.local' } }).catch(() => undefined);
+  // A aprovação cria vínculo com departamento (FK): remove o vínculo antes do usuário.
+  const pendente = await prisma.user.findUnique({ where: { email: 'pendente.cliques@igreja.local' } });
+  if (pendente) {
+    await prisma.departmentMember.deleteMany({ where: { userId: pendente.id } });
+    await prisma.user.deleteMany({ where: { id: pendente.id } }).catch(() => undefined);
+  }
 
   // Indisponibilidades criadas pelos testes
   const voluntario = await prisma.user.findUnique({ where: { email: CONTAS.voluntario } });

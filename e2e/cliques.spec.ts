@@ -162,8 +162,8 @@ export const FLUXOS = {
     perfil: 'Admin',
     nome: 'Abrir Auditoria',
     estimativaHoje: '2',
-    // menu por tema: +1 clique para abrir o tema (decisão do responsável).
-    cliques: 3,
+    // Relatórios, Registro de auditoria: o mesmo custo de antes (Mais, Auditoria).
+    cliques: 2,
     navegacoes: 1,
     metaAtingida: true,
   },
