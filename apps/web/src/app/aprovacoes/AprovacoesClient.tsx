@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Modal } from '@/components/Modal';
 import { ScrollTabs } from '@/components/ScrollTabs';
 import { InlineConfirm } from '@/components/InlineConfirm';
@@ -141,10 +141,17 @@ export function AprovacoesClient({
   const [, startTransition] = useTransition();
   const [tab, setTab] = useState<ApprovalTabId>(serverTab);
 
-  // URL (voltar/avançar) manda na aba; o clique atualiza o estado local na hora.
+  // A URL (voltar/avançar, link com ?aba=) manda na aba; o clique atualiza o estado local na hora.
+  // `router.refresh()` reexecuta a página na MESMA URL: sem `?aba=` o servidor reescolhe a aba pelas
+  // contagens (tudo zerado cai em Cadastros) e isso não pode tirar a pessoa da aba onde ela agiu, nem
+  // apagar a mensagem de sucesso. Por isso só sincroniza quando a URL pede uma aba ou quando o `?aba=` mudou.
+  const abaNaUrl = useSearchParams().get('aba');
+  const abaNaUrlAnterior = useRef(abaNaUrl);
   useEffect(() => {
-    setTab(serverTab);
-  }, [serverTab]);
+    const urlMudou = abaNaUrlAnterior.current !== abaNaUrl;
+    abaNaUrlAnterior.current = abaNaUrl;
+    if (abaNaUrl || urlMudou) setTab(serverTab);
+  }, [abaNaUrl, serverTab]);
 
   // Itens já tratados (resposta otimista). Sobrevivem a `router.refresh()` sem perder filtros e rascunhos.
   const [removedUsers, setRemovedUsers] = useState<Set<string>>(new Set());

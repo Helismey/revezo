@@ -6,9 +6,11 @@ import { stubBrowserApis, stubFetch } from './helpers';
 
 const push = vi.fn();
 const refresh = vi.fn();
+// `?aba=` da URL simulada (mutável por teste).
+let abaNaUrl: string | null = null;
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh, push, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(abaNaUrl ? { aba: abaNaUrl } : {}),
 }));
 
 import {
@@ -23,6 +25,7 @@ beforeEach(() => {
   stubBrowserApis();
   push.mockClear();
   refresh.mockClear();
+  abaNaUrl = null;
 });
 afterEach(() => {
   cleanup();
@@ -116,8 +119,38 @@ describe('AprovacoesClient: abas e contadores', () => {
       <AprovacoesClient {...baseProps} activeTab="cadastros" pendingUsers={[]} />,
     );
     expect(screen.getByRole('tab', { name: /cadastros/i }).getAttribute('aria-selected')).toBe('true');
+    // Voltar/avançar: a URL passa a trazer ?aba=trocas e o servidor devolve a aba pedida.
+    abaNaUrl = 'trocas';
     rerender(<AprovacoesClient {...baseProps} activeTab="trocas" pendingSwaps={[]} />);
     expect(screen.getByRole('tab', { name: /trocas/i }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('refresh na mesma URL (sem ?aba=) não tira a pessoa da aba onde ela agiu nem apaga a mensagem', async () => {
+    stubFetch([{ url: '/api/escalas/aprovar', method: 'POST', json: { success: true, message: 'x' } }]);
+    const { rerender } = render(
+      <AprovacoesClient {...baseProps} activeTab="escalas" pendingSchedules={[escala('e1', 'Maria')]} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^aprovar$/i }));
+    await screen.findByText(/escala de .* aprovada/i);
+    // router.refresh(): o servidor reexecuta sem ?aba=, tudo zerou e a aba padrão passa a ser Cadastros.
+    rerender(
+      <AprovacoesClient
+        {...baseProps}
+        counts={{ cadastros: 0, escalas: 0, trocas: 0 }}
+        activeTab="cadastros"
+        pendingUsers={[]}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: /escalas/i }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText(/escala de .* aprovada/i)).toBeTruthy();
+  });
+
+  it('voltar para /aprovacoes sem ?aba= (a URL mudou) volta a seguir a aba do servidor', () => {
+    abaNaUrl = 'trocas';
+    const { rerender } = render(<AprovacoesClient {...baseProps} activeTab="trocas" pendingSwaps={[]} />);
+    abaNaUrl = null;
+    rerender(<AprovacoesClient {...baseProps} activeTab="cadastros" pendingUsers={[]} />);
+    expect(screen.getByRole('tab', { name: /cadastros/i }).getAttribute('aria-selected')).toBe('true');
   });
 });
 
