@@ -49,19 +49,16 @@ describe('removeDepartmentMemberInternal: remoção de gestor e actorRole', () =
     expect(tx.departmentMember.delete).toHaveBeenCalledTimes(1);
   });
 
-  // LACUNA DE PRODUÇÃO (falha fechado ausente): `actorRole` é opcional e a guarda compara
-  // `actorRole === 'USER'`, então omitir o papel PULA a checagem e um gestor é removido sem verificação.
-  // O teste descreve o comportamento seguro (negar quando o papel não é informado) e fica como `it.fails`
-  // para a suíte seguir verde; ao corrigir a transação (negar quando actorRole não for ADMIN_MASTER,
-  // PASTOR ou ELDER), troque `it.fails` por `it` (o Vitest avisa porque o teste passará inesperadamente).
-  it.fails('actorRole OMITIDO não pode remover um gestor (falha fechado)', async () => {
+  // M7: `actorRole` é obrigatório (falha fechado). Omitir o papel nunca remove ninguém, gestor ou não.
+  it('actorRole OMITIDO não pode remover um gestor (falha fechado)', async () => {
     const tx = fakeTx('MANAGER');
-    await expect(run(tx, {})).rejects.toThrow(/Operação negada/);
+    await expect(run(tx, {})).rejects.toThrow(/actorRole é obrigatório/);
     expect(tx.departmentMember.delete).not.toHaveBeenCalled();
   });
 
-  it('actorRole omitido ainda remove um membro comum (sem regressão do caminho de membro)', async () => {
+  it('actorRole OMITIDO também não remove um membro comum', async () => {
     const tx = fakeTx('MEMBER');
-    await expect(run(tx, {})).resolves.toBeDefined();
+    await expect(run(tx, {})).rejects.toThrow(/actorRole é obrigatório/);
+    expect(tx.departmentMember.delete).not.toHaveBeenCalled();
   });
 });
