@@ -38,7 +38,7 @@ Alvos vêm do objeto `FLUXOS` em `e2e/cliques.spec.ts` (fonte única). "Nav" = n
 | Pastor | Gerar escala automática | de `/`: Mais, Escalas, escolher programa, Gerar Escala Automática, Aplicar | 5 / 1 (estimativa 4) | 3 / 1 | Escalas já no próximo programa, Gerar, Aplicar | meta da U1 atingida; **+1 pelo menu por tema** | **4 / 1** (3 / 1 antes do menu por tema; abrir o tema Escalas, Montar escalas, Gerar, Aplicar) |
 | Pastor | Ver a própria escala | de `/`: Minha escala | 1 / 1 (estimativa 2) | 1 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **2 / 1** (1 / 1 antes: abrir o tema Meu espaço e escolher Minha escala) |
 | Ancião | Gerar escala automática | idem Pastor | 5 / 1 | 3 / 1 | idem | atingida | **3 / 1** (após o ajuste da aba inicial; ver "Resultado da U1") |
-| Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | atingida | 1 / 1 |
+| Ancião | Ver a própria escala | idem Pastor | 1 / 1 | 1 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **2 / 1** (1 / 1 antes do menu por tema) |
 | Admin | Abrir Auditoria | de `/`: Relatórios, Registro de auditoria | 2 / 1 | 2 / 1 | igual | meta anterior atingida; **+1 pelo menu por tema** | **3 / 1** (2 / 1 antes: abrir o tema Relatórios e escolher Registro de auditoria) |
 
 ### Resultado da U3a (Trocas como aba de Minha escala)
