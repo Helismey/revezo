@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { confirmAssignmentWithAudit, declineWithAutoSubstitution } from '@revezo/db';
 import { getSession } from '@/lib/auth-service';
+import { runAfterResponse } from '@/services/notifications/event-notifications';
 import {
   notifyAutoSubstitution,
   notifyManagerOpenSlot,
@@ -26,13 +27,33 @@ function revalidateAssignmentViews() {
   }
 }
 
-function readString(formData: FormData, key: string): string | undefined {
+const MAX_REASON_LENGTH = 200;
+
+/** Lê texto do formulário; recorta ao limite (padrão 200) para o motivo não virar vetor de abuso. */
+function readString(formData: FormData, key: string, maxLength = MAX_REASON_LENGTH): string | undefined {
   const value = formData.get(key);
-  return typeof value === 'string' && value.trim() ? value : undefined;
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, maxLength) : undefined;
 }
 
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : 'Não foi possível concluir a ação.';
+const GENERIC_ERROR = 'Não foi possível concluir a ação. Tente novamente.';
+
+/**
+ * Traduz o erro para uma mensagem pt-BR segura. Nunca devolve `err.message` cru (pode conter
+ * detalhe técnico de banco/Prisma); só mensagens de domínio conhecidas viram texto específico.
+ */
+function friendlyActionError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : '';
+  if (/negada/i.test(raw)) return 'Você não tem permissão para alterar esta escala.';
+  if (/já foi desmarcada/i.test(raw)) return 'Esta escala já foi desmarcada.';
+  if (/não encontrada/i.test(raw)) return 'Escala não encontrada.';
+  return GENERIC_ERROR;
+}
+
+/** Só para log interno (nunca vai para a resposta). */
+function logMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 async function runConfirm(formData: FormData): Promise<AssignmentActionResult> {
@@ -46,8 +67,8 @@ async function runConfirm(formData: FormData): Promise<AssignmentActionResult> {
     await confirmAssignmentWithAudit({ assignmentId, actorId: session.userId });
     return { ok: true };
   } catch (err) {
-    console.error('Falha ao confirmar escala:', errorMessage(err));
-    return { ok: false, error: errorMessage(err) };
+    console.error('Falha ao confirmar escala:', logMessage(err));
+    return { ok: false, error: friendlyActionError(err) };
   }
 }
 
@@ -66,25 +87,30 @@ async function runDecline(formData: FormData): Promise<AssignmentActionResult> {
       actorId: session.userId,
     });
 
-    // Notificações não podem derrubar nem atrasar a resposta: falhas só são registradas.
+    // Notificações rodam depois da resposta (runAfterResponse): não atrasam nem derrubam a ação.
     if (result.autoSubstituted && result.newAssignment) {
-      notifyAutoSubstitution({
-        substituteAssignmentId: result.newAssignment.id,
-        originalAssignmentId: assignmentId,
-        reason,
-        actorId: session.userId,
-      }).catch((err) => console.error('Erro ao notificar substituto:', err));
+      const substituteAssignmentId = result.newAssignment.id;
+      runAfterResponse('substituição automática', () =>
+        notifyAutoSubstitution({
+          substituteAssignmentId,
+          originalAssignmentId: assignmentId,
+          reason,
+          actorId: session.userId,
+        })
+      );
     } else {
-      notifyManagerOpenSlot({
-        assignmentId,
-        reason,
-        diagnosis: result.diagnosis,
-      }).catch((err) => console.error('Erro ao notificar gestor sobre vaga aberta:', err));
+      runAfterResponse('vaga aberta', () =>
+        notifyManagerOpenSlot({
+          assignmentId,
+          reason,
+          diagnosis: result.diagnosis,
+        })
+      );
     }
     return { ok: true };
   } catch (err) {
-    console.error('Falha ao desmarcar escala:', errorMessage(err));
-    return { ok: false, error: errorMessage(err) };
+    console.error('Falha ao desmarcar escala:', logMessage(err));
+    return { ok: false, error: friendlyActionError(err) };
   }
 }
 

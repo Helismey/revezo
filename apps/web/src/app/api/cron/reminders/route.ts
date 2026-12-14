@@ -15,6 +15,7 @@ import {
   ExistingNotificationLog,
 } from '@revezo/domain';
 import { notificationDispatcher } from '@/services/notifications/dispatcher';
+import { getBaseUrl } from '@/services/notifications/event-notifications';
 
 export const maxDuration = 60;
 
@@ -158,8 +159,9 @@ async function handleReminders(request: Request) {
 
     if (process.env.NODE_ENV === 'production') {
       if (!cronSecret) {
+        console.error('[cron/reminders] segredo do agendador ausente em produção.');
         return NextResponse.json(
-          { success: false, error: 'CRON_SECRET não configurado no servidor em produção.' },
+          { success: false, error: 'Rotina não configurada no servidor.' },
           { status: 500 }
         );
       }
@@ -181,9 +183,9 @@ async function handleReminders(request: Request) {
       }
     }
 
-    const host = request.headers.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
+    // URL base vem da configuração (APP_URL), nunca do header Host: ele é controlável por quem chama
+    // e entraria nos links de confirmação enviados aos voluntários (host header injection).
+    const baseUrl = getBaseUrl();
 
     const now = new Date();
     // Janela de até 9 dias à frente para cobrir D-7 com folga
@@ -326,11 +328,12 @@ async function handleReminders(request: Request) {
         });
       } catch (err: unknown) {
         failureCount++;
+        console.error('Erro ao processar envio de lembrete:', err instanceof Error ? err.message : err);
         results.push({
           assignmentId: item.assignment.id,
           kind: item.kind,
           success: false,
-          error: err instanceof Error ? err.message : 'Erro ao processar envio',
+          error: 'Erro ao processar envio',
         });
       }
     }
@@ -350,7 +353,7 @@ async function handleReminders(request: Request) {
   } catch (err: unknown) {
     console.error('Erro na rota de cron de lembretes:', err);
     return NextResponse.json(
-      { success: false, error: err instanceof Error ? err.message : 'Erro interno ao disparar lembretes' },
+      { success: false, error: 'Erro interno ao disparar lembretes' },
       { status: 500 }
     );
   }

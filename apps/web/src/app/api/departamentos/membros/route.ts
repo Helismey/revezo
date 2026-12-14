@@ -13,6 +13,7 @@ import {
 import { runAfterResponse } from '@/services/notifications/event-notifications';
 import { notifyDepartmentUnlinkOutcome } from '@/services/notifications/unlink-notifications';
 import { getSession, getCurrentUserContext } from '@/lib/auth-service';
+import { functionsBelongToDepartment, MSG_FUNCOES_FORA_DO_DEPARTAMENTO } from '@/lib/function-scope';
 import { can, canChangeDepartmentRole, canRemoveDepartmentMember } from '@revezo/domain';
 
 const MSG_REMOVER_GESTOR =
@@ -92,6 +93,10 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!(await functionsBelongToDepartment(parsed.data.departmentId, parsed.data.functionIds))) {
+      return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
+    }
+
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
 
     const member = await addDepartmentMemberWithAudit({
@@ -166,6 +171,10 @@ export async function PUT(request: Request) {
       })
     ) {
       return NextResponse.json({ success: false, error: MSG_NOMEAR_GESTOR }, { status: 403 });
+    }
+
+    if (!(await functionsBelongToDepartment(parsed.data.departmentId, parsed.data.functionIds))) {
+      return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
     }
 
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';

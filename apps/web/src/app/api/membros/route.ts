@@ -2,8 +2,16 @@ import { NextResponse } from 'next/server';
 import { adminCreateMemberSchema, adminUpdateMemberSchema } from '@revezo/contracts';
 import { createMemberWithAudit, adminUpdateMemberWithAudit, prisma } from '@revezo/db';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
-import { can, canChangeDepartmentRole, canManageUserByHierarchy, canRemoveDepartmentMember } from '@revezo/domain';
+import {
+  can,
+  canChangeDepartmentRole,
+  canEditManagerAccountFields,
+  canManageUserByHierarchy,
+  canRemoveDepartmentMember,
+} from '@revezo/domain';
 import { runAfterResponse, notifyMemberInvite } from '@/services/notifications/event-notifications';
+import { functionsBelongToDepartment, MSG_FUNCOES_FORA_DO_DEPARTAMENTO } from '@/lib/function-scope';
+import { notifyDepartmentUnlinkOutcome } from '@/services/notifications/unlink-notifications';
 
 export async function POST(request: Request) {
   try {
@@ -39,6 +47,10 @@ export async function POST(request: Request) {
         { success: false, error: 'Você não tem permissão para cadastrar voluntários neste departamento/congregação' },
         { status: 403 }
       );
+    }
+
+    if (departmentId && !(await functionsBelongToDepartment(departmentId, parsed.data.functionIds))) {
+      return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
     }
 
     const clientIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';
@@ -106,6 +118,24 @@ export async function PUT(request: Request) {
     if (!canManageUserByHierarchy(userContext.globalRole, targetUser.globalRole, targetUser.id === userContext.id)) {
       return NextResponse.json(
         { success: false, error: 'Você não tem permissão para alterar uma conta de nível igual ou superior ao seu' },
+        { status: 403 }
+      );
+    }
+
+    // Gestor (USER) não altera e-mail, status nem papel global de outro gestor de departamento.
+    const touchesSensitiveFields =
+      (parsed.data.email !== undefined && parsed.data.email.trim().toLowerCase() !== targetUser.email.toLowerCase()) ||
+      (parsed.data.status !== undefined && parsed.data.status !== targetUser.status) ||
+      (globalRole !== undefined && globalRole !== targetUser.globalRole);
+    if (
+      touchesSensitiveFields &&
+      !canEditManagerAccountFields(userContext.globalRole, {
+        targetIsDepartmentManager: targetUser.memberships.some((m) => m.role === 'MANAGER'),
+        isSelf: targetUser.id === userContext.id,
+      })
+    ) {
+      return NextResponse.json(
+        { success: false, error: 'Somente Ancião, Pastor ou Administrador podem alterar e-mail, situação ou cargo de um gestor' },
         { status: 403 }
       );
     }
@@ -187,6 +217,10 @@ export async function PUT(request: Request) {
           continue;
         }
 
+        if (!(await functionsBelongToDepartment(dept.id, update.functionIds))) {
+          return NextResponse.json({ success: false, error: MSG_FUNCOES_FORA_DO_DEPARTAMENTO }, { status: 400 });
+        }
+
         const action = update.action === 'ADD' ? 'department:member:add' : 'department:member:update';
         if (!can(userContext, action, { departmentId: dept.id, churchId: dept.churchId || undefined })) {
           return NextResponse.json(
@@ -240,6 +274,20 @@ export async function PUT(request: Request) {
       departmentUpdates: parsed.data.departmentUpdates,
       ip: clientIp,
     });
+
+    // Desvinculação por este caminho também avisa quem ficou sem escala (mesmo aviso de /api/departamentos/membros)
+    if (result.reprocessedAssignmentsCount > 0) {
+      const removedFrom = (parsed.data.departmentUpdates ?? [])
+        .filter(
+          (u) => u.action === 'REMOVE' && targetUser.memberships.some((m) => m.departmentId === u.departmentId)
+        )
+        .map((u) => u.departmentId);
+      for (const departmentId of new Set(removedFrom)) {
+        runAfterResponse('desvinculação de membro', () =>
+          notifyDepartmentUnlinkOutcome({ userId, departmentId, actorId: session.userId })
+        );
+      }
+    }
 
     return NextResponse.json({
       success: true,

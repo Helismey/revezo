@@ -31,7 +31,8 @@ export async function runRemindersNowAction(): Promise<RunRemindersResult> {
 
   const cronSecret = process.env.CRON_SECRET?.trim();
   if (!cronSecret) {
-    return { success: false, error: 'CRON_SECRET não configurado no servidor.' };
+    console.error('[canais] segredo do agendador não configurado no servidor.');
+    return { success: false, error: 'A rotina de lembretes não está configurada no servidor. Contate o administrador técnico.' };
   }
 
   let host = 'localhost:3000';

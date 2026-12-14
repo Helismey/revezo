@@ -6,6 +6,14 @@ vi.mock('@revezo/db', () => ({
   declineWithAutoSubstitution: vi.fn(),
 }));
 vi.mock('../src/lib/auth-service', () => ({ getSession: vi.fn() }));
+const afterTasks = vi.hoisted(() => ({ labels: [] as string[], deferred: [] as Array<() => Promise<unknown>> }));
+vi.mock('../src/services/notifications/event-notifications', () => ({
+  // Captura a tarefa: prova que o envio só roda depois da resposta (não dentro da action)
+  runAfterResponse: (label: string, task: () => Promise<unknown>) => {
+    afterTasks.labels.push(label);
+    afterTasks.deferred.push(task);
+  },
+}));
 vi.mock('../src/services/notifications/swap-and-sub-notifications', () => ({
   notifyAutoSubstitution: vi.fn().mockResolvedValue(undefined),
   notifyManagerOpenSlot: vi.fn().mockResolvedValue(undefined),
@@ -36,6 +44,8 @@ const revalidated = () => vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
 describe('server actions de escala do voluntário (módulo único)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    afterTasks.labels.length = 0;
+    afterTasks.deferred.length = 0;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(authService.getSession).mockResolvedValue({ userId: 'u-sessao', name: 'Ana' } as never);
   });
@@ -79,6 +89,7 @@ describe('server actions de escala do voluntário (módulo único)', () => {
     } as never);
 
     await declineAssignmentAction(form({ assignmentId: 'a1', reason: 'Viagem' }));
+    await Promise.all(afterTasks.deferred.map((t) => t()));
 
     expect(declineWithAutoSubstitution).toHaveBeenCalledWith({
       assignmentId: 'a1',
@@ -101,6 +112,7 @@ describe('server actions de escala do voluntário (módulo único)', () => {
     } as never);
 
     await declineAssignmentAction(form({ assignmentId: 'a1', reason: 'Doença' }));
+    await Promise.all(afterTasks.deferred.map((t) => t()));
 
     expect(notifyManagerOpenSlot).toHaveBeenCalledWith({
       assignmentId: 'a1',
@@ -119,6 +131,53 @@ describe('server actions de escala do voluntário (módulo único)', () => {
     vi.mocked(notifyManagerOpenSlot).mockRejectedValue(new Error('smtp fora'));
 
     await expect(declineAssignmentAction(form({ assignmentId: 'a1' }))).resolves.toBeUndefined();
+  });
+
+  it('notificação roda via runAfterResponse: não é chamada dentro da action, só quando a tarefa agendada executa', async () => {
+    vi.mocked(declineWithAutoSubstitution).mockResolvedValue({
+      autoSubstituted: true,
+      newAssignment: { id: 'novo' },
+    } as never);
+
+    await declineAssignmentAction(form({ assignmentId: 'a1' }));
+
+    expect(afterTasks.labels).toEqual(['substituição automática']);
+    expect(notifyAutoSubstitution).not.toHaveBeenCalled();
+    await afterTasks.deferred[0]();
+    expect(notifyAutoSubstitution).toHaveBeenCalledTimes(1);
+  });
+
+  it('motivo é limitado a 200 caracteres antes de ir ao banco', async () => {
+    vi.mocked(declineWithAutoSubstitution).mockResolvedValue({ autoSubstituted: false, newAssignment: null } as never);
+
+    await declineAssignmentAction(form({ assignmentId: 'a1', reason: 'x'.repeat(5000) }));
+
+    const arg = vi.mocked(declineWithAutoSubstitution).mock.calls[0][0] as { reason: string };
+    expect(arg.reason).toHaveLength(200);
+  });
+
+  it('erro técnico (ex.: Prisma) nunca vai cru ao usuário: devolve mensagem genérica em pt-BR e loga o real', async () => {
+    const tecnico = 'Invalid `prisma.assignment.update()` invocation: connection pool timeout';
+    vi.mocked(confirmAssignmentWithAudit).mockRejectedValue(new Error(tecnico));
+    vi.mocked(declineWithAutoSubstitution).mockRejectedValue(new Error(tecnico));
+
+    const r1 = await confirmAssignmentWithResult(form({ assignmentId: 'a1' }));
+    const r2 = await declineAssignmentWithResult(form({ assignmentId: 'a1' }));
+
+    for (const r of [r1, r2]) {
+      expect(r).toEqual({ ok: false, error: 'Não foi possível concluir a ação. Tente novamente.' });
+    }
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), tecnico);
+  });
+
+  it('negativa do banco vira mensagem pt-BR própria (sem repassar o texto original)', async () => {
+    vi.mocked(confirmAssignmentWithAudit).mockRejectedValue(
+      new Error('Operação negada: você só pode confirmar escalas atribuídas a você.')
+    );
+    await expect(confirmAssignmentWithResult(form({ assignmentId: 'a1' }))).resolves.toEqual({
+      ok: false,
+      error: 'Você não tem permissão para alterar esta escala.',
+    });
   });
 
   it('ignora assignmentId ausente ou que não seja texto', async () => {

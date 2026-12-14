@@ -1,5 +1,15 @@
 import { ReminderKind } from './reminder-calculator.js';
 
+/** Escapa texto dinâmico (nomes, motivos, títulos) antes de entrar em HTML de e-mail. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export interface RenderTemplateOptions {
   volunteerName: string;
   programTitle: string;
@@ -81,7 +91,7 @@ export function wrapEmailHtmlLayout(options: EmailLayoutOptions): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>${options.title}</title>
+  <title>${escapeHtml(options.title)}</title>
   <!--[if mso]>
   <noscript>
     <xml>
@@ -136,7 +146,7 @@ export function wrapEmailHtmlLayout(options: EmailLayoutOptions): string {
   </style>
 </head>
 <body style="margin: 0; padding: 24px 0; background-color: #F8FAFC;">
-  <span class="preview-text">${preview}</span>
+  <span class="preview-text">${escapeHtml(preview)}</span>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F8FAFC;">
     <tr>
       <td align="center" style="padding: 12px;">
@@ -148,7 +158,7 @@ export function wrapEmailHtmlLayout(options: EmailLayoutOptions): string {
                 <tr>
                   <td>
                     <span style="display: inline-block; font-size: 20px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">
-                      ${churchTitle}
+                      ${escapeHtml(churchTitle)}
                     </span>
                     <span style="display: block; font-size: 12px; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px;">
                       Sistema de Escalas Ministeriais
@@ -168,7 +178,7 @@ export function wrapEmailHtmlLayout(options: EmailLayoutOptions): string {
           <tr>
             <td style="background-color: #F8FAFC; border-top: 1px solid #E2E8F0; padding: 24px 28px; font-size: 12px; line-height: 1.6; color: #64748B;">
               <p style="margin: 0 0 10px 0;">
-                Esta notificação foi enviada pelo <strong>${churchTitle}</strong> através do sistema Revezo.
+                Esta notificação foi enviada pelo <strong>${escapeHtml(churchTitle)}</strong> através do sistema Revezo.
               </p>
               <p style="margin: 0 0 10px 0;">
                 <strong>Privacidade &amp; LGPD:</strong> Em conformidade com a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados), seus dados cadastrais são tratados exclusivamente para viabilizar e organizar as escalas voluntárias e atividades ministeriais da igreja.
@@ -177,7 +187,7 @@ export function wrapEmailHtmlLayout(options: EmailLayoutOptions): string {
                 Para atualizar seus dados, gerenciar preferências de comunicação ou exercer seus direitos de titular, acesse o painel 'Minha Escala' no aplicativo ou procure a secretaria/liderança da congregação.
               </p>
               <p style="margin: 12px 0 0 0; font-size: 11px; color: #94A3B8; border-top: 1px solid #E2E8F0; padding-top: 12px;">
-                &copy; ${new Date().getFullYear()} ${churchTitle} &bull; Revezo
+                &copy; ${new Date().getFullYear()} ${escapeHtml(churchTitle)} &bull; Revezo
               </p>
             </td>
           </tr>
@@ -215,11 +225,11 @@ export function renderReminderMessage(options: RenderTemplateOptions): RenderedM
     ].join('\n');
 
     const contentHtml = `
-      <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${firstName}!</h2>
-      <p style="margin: 0 0 12px 0;">Lembrando que amanhã você está escalado(a) no <strong>${options.departmentName}</strong>${roleName}.</p>
+      <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${escapeHtml(firstName)}!</h2>
+      <p style="margin: 0 0 12px 0;">Lembrando que amanhã você está escalado(a) no <strong>${escapeHtml(options.departmentName)}</strong>${escapeHtml(roleName)}.</p>
       <div style="background-color: #F1F5F9; border-left: 4px solid #059669; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
         <p style="margin: 4px 0;"><strong>Horário:</strong> ${timeStr}</p>
-        <p style="margin: 4px 0;"><strong>Culto:</strong> ${options.programTitle}</p>
+        <p style="margin: 4px 0;"><strong>Culto:</strong> ${escapeHtml(options.programTitle)}</p>
         <p style="margin: 4px 0; color: #059669; font-weight: bold;">✓ Sua presença já está confirmada.</p>
       </div>
       <p style="margin: 16px 0 12px 0;">Se tiver algum imprevisto de última hora, avise o gestor pelo link abaixo:</p>
@@ -272,12 +282,12 @@ export function renderReminderMessage(options: RenderTemplateOptions): RenderedM
   ].join('\n');
 
   const contentHtml = `
-    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${firstName}!</h2>
-    <p style="margin: 0 0 12px 0;">Você está escalado(a) para servir na equipe de <strong>${options.departmentName}</strong>${roleName}.</p>
+    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${escapeHtml(firstName)}!</h2>
+    <p style="margin: 0 0 12px 0;">Você está escalado(a) para servir na equipe de <strong>${escapeHtml(options.departmentName)}</strong>${escapeHtml(roleName)}.</p>
     <div style="background-color: #F1F5F9; border-left: 4px solid #0F4C5C; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
       <p style="margin: 4px 0;"><strong>Data:</strong> ${dateStr}</p>
       <p style="margin: 4px 0;"><strong>Horário:</strong> ${timeStr}</p>
-      <p style="margin: 4px 0;"><strong>Culto:</strong> ${options.programTitle}</p>
+      <p style="margin: 4px 0;"><strong>Culto:</strong> ${escapeHtml(options.programTitle)}</p>
     </div>
     <p style="margin: 16px 0 12px 0;">Por favor, confirme se poderá comparecer:</p>
     <p style="margin: 20px 0;">
@@ -344,12 +354,12 @@ export function renderSubstitutionNoticeMessage(options: RenderSubstitutionNotic
   ].join('\n');
 
   const contentHtml = `
-    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${firstName}!</h2>
-    <p style="margin: 0 0 12px 0;">Houve um imprevisto na equipe e você foi escalado(a) automaticamente para servir em <strong>${options.departmentName}</strong>${roleName}.</p>
+    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${escapeHtml(firstName)}!</h2>
+    <p style="margin: 0 0 12px 0;">Houve um imprevisto na equipe e você foi escalado(a) automaticamente para servir em <strong>${escapeHtml(options.departmentName)}</strong>${escapeHtml(roleName)}.</p>
     <div style="background-color: #F1F5F9; border-left: 4px solid #0F4C5C; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
       <p style="margin: 4px 0;"><strong>Data:</strong> ${dateStr}</p>
       <p style="margin: 4px 0;"><strong>Horário:</strong> ${timeStr}</p>
-      <p style="margin: 4px 0;"><strong>Culto:</strong> ${options.programTitle}</p>
+      <p style="margin: 4px 0;"><strong>Culto:</strong> ${escapeHtml(options.programTitle)}</p>
     </div>
     <p style="margin: 16px 0 12px 0;">Por favor, confirme se você poderá assumir essa vaga:</p>
     <p style="margin: 20px 0;">
@@ -413,13 +423,13 @@ export function renderSwapRequestNoticeMessage(options: RenderSwapRequestNoticeO
   ].filter(Boolean).join('\n');
 
   const contentHtml = `
-    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${targetFirstName}!</h2>
-    <p style="margin: 0 0 12px 0;"><strong>${options.requesterName}</strong> solicitou uma troca de escala com você em <strong>${options.departmentName}</strong>${roleName}.</p>
+    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${escapeHtml(targetFirstName)}!</h2>
+    <p style="margin: 0 0 12px 0;"><strong>${escapeHtml(options.requesterName)}</strong> solicitou uma troca de escala com você em <strong>${escapeHtml(options.departmentName)}</strong>${escapeHtml(roleName)}.</p>
     <div style="background-color: #F1F5F9; border-left: 4px solid #0F4C5C; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
       <p style="margin: 4px 0;"><strong>Data:</strong> ${dateStr}</p>
       <p style="margin: 4px 0;"><strong>Horário:</strong> ${timeStr}</p>
-      <p style="margin: 4px 0;"><strong>Culto:</strong> ${options.programTitle}</p>
-      ${options.reason ? `<p style="margin: 4px 0; color: #475569;"><strong>Motivo:</strong> ${options.reason}</p>` : ''}
+      <p style="margin: 4px 0;"><strong>Culto:</strong> ${escapeHtml(options.programTitle)}</p>
+      ${options.reason ? `<p style="margin: 4px 0; color: #475569;"><strong>Motivo:</strong> ${escapeHtml(options.reason)}</p>` : ''}
     </div>
     <p style="margin: 16px 0 12px 0;">Acesse o painel para responder ao pedido:</p>
     <p style="margin: 20px 0;">
@@ -480,12 +490,12 @@ export function renderSwapApprovedNoticeMessage(options: RenderSwapApprovedOptio
   ].join('\n');
 
   const contentHtml = `
-    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${firstName}!</h2>
-    <p style="margin: 0 0 12px 0;">A troca de escala entre você e <strong>${options.partnerName}</strong> em <strong>${options.departmentName}</strong>${roleName} foi <strong style="color: #059669;">aprovada</strong> pela liderança.</p>
+    <h2 style="color: #0F4C5C; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Olá, ${escapeHtml(firstName)}!</h2>
+    <p style="margin: 0 0 12px 0;">A troca de escala entre você e <strong>${escapeHtml(options.partnerName)}</strong> em <strong>${escapeHtml(options.departmentName)}</strong>${escapeHtml(roleName)} foi <strong style="color: #059669;">aprovada</strong> pela liderança.</p>
     <div style="background-color: #F1F5F9; border-left: 4px solid #059669; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
       <p style="margin: 4px 0;"><strong>Data:</strong> ${dateStr}</p>
       <p style="margin: 4px 0;"><strong>Horário:</strong> ${timeStr}</p>
-      <p style="margin: 4px 0;"><strong>Culto:</strong> ${options.programTitle}</p>
+      <p style="margin: 4px 0;"><strong>Culto:</strong> ${escapeHtml(options.programTitle)}</p>
     </div>
     <p style="margin: 20px 0;">
       <a href="${options.scheduleUrl}" class="btn" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: #FFFFFF; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">
@@ -536,8 +546,8 @@ export function renderRegistrationApprovedMessage(options: RenderRegistrationApp
 
   const contentHtml = `
     <h2 style="color: #059669; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Cadastro Aprovado!</h2>
-    <p style="margin: 0 0 12px 0;">Olá, <strong>${firstName}</strong>!</p>
-    <p style="margin: 0 0 12px 0;">Seu cadastro na congregação <strong>${options.churchName}</strong> foi aprovado com sucesso para atuar no ministério de <strong>${options.departmentName}</strong>.</p>
+    <p style="margin: 0 0 12px 0;">Olá, <strong>${escapeHtml(firstName)}</strong>!</p>
+    <p style="margin: 0 0 12px 0;">Seu cadastro na congregação <strong>${escapeHtml(options.churchName)}</strong> foi aprovado com sucesso para atuar no ministério de <strong>${escapeHtml(options.departmentName)}</strong>.</p>
     <p style="margin: 16px 0 12px 0;">Acesse o portal para conferir suas escalas e registrar suas disponibilidades:</p>
     <p style="margin: 20px 0;">
       <a href="${options.loginUrl}" class="btn" style="display: inline-block; padding: 12px 24px; background-color: #059669; color: #FFFFFF; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">
@@ -592,9 +602,9 @@ export function renderRegistrationRejectedMessage(options: RenderRegistrationRej
 
   const contentHtml = `
     <h2 style="color: #334155; font-size: 20px; margin-top: 0; margin-bottom: 16px;">Solicitação de Cadastro</h2>
-    <p style="margin: 0 0 12px 0;">Olá, <strong>${firstName}</strong>.</p>
-    <p style="margin: 0 0 12px 0;">Sua solicitação de cadastro na congregação <strong>${options.churchName}</strong> não pôde ser aprovada neste momento.</p>
-    ${options.reason ? `<div style="background-color: #F1F5F9; border-left: 4px solid #94A3B8; padding: 14px 18px; border-radius: 6px; margin: 16px 0;"><p style="margin: 0; color: #475569;"><strong>Motivo informado:</strong> ${options.reason}</p></div>` : ''}
+    <p style="margin: 0 0 12px 0;">Olá, <strong>${escapeHtml(firstName)}</strong>.</p>
+    <p style="margin: 0 0 12px 0;">Sua solicitação de cadastro na congregação <strong>${escapeHtml(options.churchName)}</strong> não pôde ser aprovada neste momento.</p>
+    ${options.reason ? `<div style="background-color: #F1F5F9; border-left: 4px solid #94A3B8; padding: 14px 18px; border-radius: 6px; margin: 16px 0;"><p style="margin: 0; color: #475569;"><strong>Motivo informado:</strong> ${escapeHtml(options.reason)}</p></div>` : ''}
     <p style="font-size: 14px; color: #475569; margin-top: 16px;">
       Para mais esclarecimentos ou orientações, por favor procure diretamente a secretaria ou a liderança pastoral da congregação.
     </p>
