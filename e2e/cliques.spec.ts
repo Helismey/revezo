@@ -11,6 +11,7 @@ import {
   entrarComo,
   afastarProgramasDoSeed,
   limparFixtures,
+  isolarFilaDeAprovacoes,
   type Conta,
 } from './helpers/cliques-fixtures.js';
 
@@ -312,6 +313,9 @@ test.describe('Cliques por fluxo (medição)', () => {
   test('Gestor: aprovar escala preliminar', async ({ page, context }) => {
     const programa = await criarPrograma({ partes: 1 });
     await atribuir('voluntario', programa.slots[0].id, 'PENDING_APPROVAL');
+    // Pré-condição do fluxo: só há escalas pendentes. Cadastro/troca residual (de rodada anterior ou de
+    // outro spec no mesmo banco) faria a Central abrir noutra aba; o teste não depende mais do acaso.
+    await isolarFilaDeAprovacoes();
     await como(context, 'gestor');
     await iniciarEm(page, '/');
 
