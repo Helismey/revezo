@@ -19,7 +19,7 @@ import {
   ShieldCheck,
 } from '@/components/Icons';
 import { ESCALAS_ABA_MONTAGEM_URL, escalasDoProgramaUrl } from '@/lib/escalas-url';
-import { generateRecurrenceDates, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
+import { generateRecurrenceDates, getLocalDateString, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
 
 export interface DepartmentOption {
   id: string;
@@ -434,8 +434,10 @@ export function ProgramasClient({
               onClick={() => {
                 fb.clearPrefix('modal:programa');
                 setShowCreateModal(true);
-                setDate(new Date().toISOString().split('T')[0]!);
-                setRecurrentStartDate(new Date().toISOString().split('T')[0]!);
+                // "Hoje" no fuso de São Paulo (toISOString usaria UTC e viraria o dia às 21h)
+                const hoje = getLocalDateString(new Date(), 'America/Sao_Paulo');
+                setDate(hoje);
+                setRecurrentStartDate(hoje);
               }}
               className="btn btn-primary btn-sm"
             >

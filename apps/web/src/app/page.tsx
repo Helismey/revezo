@@ -174,6 +174,7 @@ export default async function DashboardPage() {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                   <span aria-hidden="true">•</span>
@@ -181,11 +182,13 @@ export default async function DashboardPage() {
                     {new Date(nextAssignment.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(nextAssignment.slot.endsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>
@@ -239,11 +242,13 @@ export default async function DashboardPage() {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(asg.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>

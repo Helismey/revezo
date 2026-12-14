@@ -4,6 +4,7 @@ import { detectVolunteerOverload } from '@revezo/domain';
 import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib/auth-service';
 import { countReceivedSwaps } from '@/lib/trocas-recebidas';
 import { countNaoConfirmadasFuturas } from '@/lib/minha-escala-pendencias';
+import { ordenarEscalasProximasPrimeiro } from '@/lib/ordenacao-agenda';
 import { redirect } from 'next/navigation';
 
 import { CalendarSubscriptionButton } from '@/components/CalendarSubscriptionButton';
@@ -126,7 +127,7 @@ export default async function MinhaEscalaPage({
   }
 
   // Não exibe atribuições em PENDING_APPROVAL para o voluntário até a aprovação do líder de departamento
-  const assignments = await prisma.assignment.findMany({
+  const assignmentsDoBanco = await prisma.assignment.findMany({
     where: {
       userId: session.userId,
       status: { not: 'PENDING_APPROVAL' },
@@ -146,6 +147,9 @@ export default async function MinhaEscalaPage({
       },
     },
   });
+
+  // Próximas primeiro (da mais próxima à mais distante); as já realizadas vêm depois.
+  const assignments = ordenarEscalasProximasPrimeiro(assignmentsDoBanco);
 
   const overloadAlert = detectVolunteerOverload(
     assignments.map((a) => ({
