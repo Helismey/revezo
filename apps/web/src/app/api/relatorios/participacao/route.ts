@@ -25,6 +25,14 @@ export async function GET(request: Request) {
       );
     }
 
+    // Fail closed: sem congregação ativa, só o admin global enxerga (nunca "todas as igrejas").
+    if (!isAdmin && !activeChurch) {
+      return NextResponse.json(
+        { success: false, error: 'Você não tem acesso a nenhuma congregação ativa' },
+        { status: 403 }
+      );
+    }
+
     // Se for pastor ou ancião, valida vínculo com a congregação ativa
     if (activeChurch) {
       if (isPastor && !userContext.pastorChurchIds?.includes(activeChurch.id)) {

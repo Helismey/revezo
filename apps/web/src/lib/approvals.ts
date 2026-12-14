@@ -36,6 +36,14 @@ function isChurchLeader(ctx: ApproverContext): boolean {
 }
 
 /**
+ * Sem igreja ativa, só o ADMIN_MASTER tem escopo global. Pastor sem `PastorChurch` (e qualquer outro
+ * perfil) fica sem escopo: cadastros e escalas pendentes são negados (fail closed), nunca "sem filtro".
+ */
+export function lacksChurchScope(ctx: ApproverContext, activeChurchId?: string | null): boolean {
+  return ctx.globalRole !== 'ADMIN_MASTER' && !activeChurchId;
+}
+
+/**
  * Escopo dos pedidos de troca aguardando aprovação (PENDING_MANAGER), ou `null` quando o usuário
  * não aprova nenhuma troca nesse contexto (fail closed: nada é listado nem contado).
  *
@@ -94,7 +102,9 @@ export function buildPendingRegistrationWhere(
   activeChurchId?: string | null,
 ): Prisma.UserWhereInput {
   if (ctx.globalRole === 'ADMIN_MASTER') return { status: 'PENDING' };
-  return activeChurchId ? { status: 'PENDING', churchId: activeChurchId } : { status: 'PENDING' };
+  // Sem igreja ativa: nenhum cadastro (lista vazia), nunca todas as igrejas.
+  if (!activeChurchId) return { status: 'PENDING', id: { in: [] } };
+  return { status: 'PENDING', churchId: activeChurchId };
 }
 
 /**
@@ -105,6 +115,8 @@ export function buildPendingScheduleWhere(
   ctx: ApproverContext,
   activeChurchId?: string | null,
 ): Prisma.AssignmentWhereInput {
+  // Sem igreja ativa (e sem ser admin): nenhuma escala (lista vazia), nunca todas as igrejas.
+  if (lacksChurchScope(ctx, activeChurchId)) return { status: 'PENDING_APPROVAL', id: { in: [] } };
   return {
     status: 'PENDING_APPROVAL',
     slot: {
@@ -121,12 +133,20 @@ export function getApprovalPermissions(
 ): ApprovalPermissions {
   if (!ctx) return { cadastros: false, escalas: false, trocas: false };
   const managed = managedDepartmentIds(ctx);
+  const hasScope = !lacksChurchScope(ctx, activeChurchId);
   return {
-    cadastros: can(ctx, 'registration:approve', {
-      churchId: activeChurchId ?? undefined,
-      departmentIds: managed,
-    }),
-    escalas: isChurchLeader(ctx) || managed.length > 0,
+    cadastros:
+      hasScope &&
+      can(ctx, 'registration:approve', {
+        churchId: activeChurchId ?? undefined,
+        departmentIds: managed,
+      }),
+    escalas:
+      hasScope &&
+      can(ctx, 'schedule:approve', {
+        churchId: activeChurchId ?? undefined,
+        departmentIds: managed,
+      }),
     trocas: buildPendingSwapWhere(ctx, activeChurchId) !== null,
   };
 }

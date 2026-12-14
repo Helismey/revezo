@@ -24,6 +24,11 @@ export default async function HistoricoPage() {
     redirect('/');
   }
 
+  // Fail closed: sem congregação ativa (ex.: pastor sem PastorChurch), só o admin global segue.
+  if (!isAdmin && !activeChurch) {
+    redirect('/');
+  }
+
   // Se for admin, pastor ou ancião, tem acesso a todos os departamentos da congregação ativa
   const canViewAllInChurch = isAdmin || isPastor || isElder;
 
