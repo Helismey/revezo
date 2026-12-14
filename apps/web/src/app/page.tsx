@@ -7,6 +7,8 @@ import { confirmAssignmentWithResult, declineAssignmentWithResult } from './_act
 import { redirect } from 'next/navigation';
 import { CalendarBlank, Warning, ArrowsLeftRight, ChartBar } from '@/components/Icons';
 import { AssignmentCardActions } from '@/components/AssignmentCardActions';
+import { ESCALAS_ABA_MONTAGEM_URL } from '@/lib/escalas-url';
+import { assignmentsParaVagas, contarPartesComVagaAberta } from '@/lib/vagas-abertas';
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -118,14 +120,9 @@ export default async function DashboardPage() {
               ...(managedDeptIds ? { departmentId: { in: managedDeptIds } } : {}),
             },
             select: {
+              startsAt: true,
               requiredCount: true,
-              _count: {
-                select: {
-                  assignments: {
-                    where: { status: { in: ['PENDING', 'CONFIRMED'] } },
-                  },
-                },
-              },
+              assignments: assignmentsParaVagas(),
             },
           })
         : Promise.resolve([]),
@@ -139,7 +136,7 @@ export default async function DashboardPage() {
       pendingSwapsCount = approvalCounts?.trocas ?? 0;
       totalActiveMembers = membersCount;
       upcomingProgramsCount = programsCount;
-      openSlotsCount = futureSlots.filter((s) => s._count.assignments < s.requiredCount).length;
+      openSlotsCount = contarPartesComVagaAberta(futureSlots, now);
     }
   } catch {
     // Tolerante a falha de banco no teste ou desconexão temporária
@@ -177,6 +174,7 @@ export default async function DashboardPage() {
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                   <span aria-hidden="true">•</span>
@@ -184,11 +182,13 @@ export default async function DashboardPage() {
                     {new Date(nextAssignment.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(nextAssignment.slot.endsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>
@@ -242,11 +242,13 @@ export default async function DashboardPage() {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
+                      timeZone: 'America/Sao_Paulo',
                     })}{' '}
                     às{' '}
                     {new Date(asg.slot.startsAt).toLocaleTimeString('pt-BR', {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: 'America/Sao_Paulo',
                     })}
                   </span>
                 </div>
@@ -300,7 +302,7 @@ export default async function DashboardPage() {
               <span className="meta-text mt-2 block">Revisar pedidos de troca →</span>
             </Link>
 
-            <Link href="/escalas" className="card card-hover block p-5">
+            <Link href={ESCALAS_ABA_MONTAGEM_URL} className="card card-hover block p-5">
               <span className="meta-text block">Programas e Cultos</span>
               <span className="mt-1 block text-3xl font-semibold tabular-nums text-ink">
                 {upcomingProgramsCount}

@@ -18,8 +18,8 @@ import {
   Trash,
   ShieldCheck,
 } from '@/components/Icons';
-import { escalasDoProgramaUrl } from '@/lib/escalas-url';
-import { generateRecurrenceDates, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
+import { ESCALAS_ABA_MONTAGEM_URL, escalasDoProgramaUrl } from '@/lib/escalas-url';
+import { generateRecurrenceDates, getLocalDateString, parseSaoPauloDateTimeToUtc } from '@revezo/domain';
 
 export interface DepartmentOption {
   id: string;
@@ -346,8 +346,8 @@ export function ProgramasClient({
 
       closeCreateModal();
       fb.success(scopes.page, json.message || `${json.count} programas recorrentes criados com sucesso.`);
-      // A API não devolve os IDs; /escalas abre no próximo programa futuro.
-      setMontarEscalaHref('/escalas');
+      // A API não devolve os IDs; /escalas abre na Montagem, no próximo programa futuro.
+      setMontarEscalaHref(ESCALAS_ABA_MONTAGEM_URL);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha ao processar recorrência';
@@ -434,8 +434,10 @@ export function ProgramasClient({
               onClick={() => {
                 fb.clearPrefix('modal:programa');
                 setShowCreateModal(true);
-                setDate(new Date().toISOString().split('T')[0]!);
-                setRecurrentStartDate(new Date().toISOString().split('T')[0]!);
+                // "Hoje" no fuso de São Paulo (toISOString usaria UTC e viraria o dia às 21h)
+                const hoje = getLocalDateString(new Date(), 'America/Sao_Paulo');
+                setDate(hoje);
+                setRecurrentStartDate(hoje);
               }}
               className="btn btn-primary btn-sm"
             >

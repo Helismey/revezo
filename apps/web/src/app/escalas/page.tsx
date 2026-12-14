@@ -210,12 +210,11 @@ export default async function EscalasPage({
 
   // Aba inicial: a explícita (`?aba=`) vence; sem nada selecionado, Vagas só com vaga urgente
   // (próximos 7 dias ou com desmarcação); caso contrário, Montagem.
-  const vagasAbertasCount = contarVagasAbertas(serializedPrograms);
-  const vagaUrgente = temVagaUrgente(
-    serializedPrograms.map((p) => ({
-      slots: p.slots.map((s) => ({ ...s, desmarcadas: desmarcadasPorParte.get(s.id) ?? 0 })),
-    })),
-  );
+  const programasComDesmarcadas = serializedPrograms.map((p) => ({
+    slots: p.slots.map((s) => ({ ...s, desmarcadas: desmarcadasPorParte.get(s.id) ?? 0 })),
+  }));
+  const vagasAbertasCount = contarVagasAbertas(programasComDesmarcadas);
+  const vagaUrgente = temVagaUrgente(programasComDesmarcadas);
   const aba = abaInicial({
     aba: parseAba(query.aba),
     programaSelecionado,

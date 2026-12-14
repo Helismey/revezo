@@ -19,6 +19,12 @@ test.describe('Proteção de Rotas e Autenticação (Auth Guards & Login UX)', (
     });
   }
 
+  test('Redirect ao login preserva a query do deep link (aba e filtros)', async ({ page }) => {
+    await page.goto('/minha-escala?aba=trocas&sub=recebidas');
+    await expect(page).toHaveURL(/\/login\?from=%2Fminha-escala%3Faba%3Dtrocas%26sub%3Drecebidas/);
+    await expect(page.getByRole('heading', { name: /entrar no revezo/i })).toBeVisible();
+  });
+
   test('Formulário de login exibe erro amigável em pt-BR diante de credenciais inválidas', async ({ page }) => {
     // Mock da resposta de autenticação para desacoplar da base real
     await page.route('**/api/auth/login', async (route) => {

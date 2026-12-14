@@ -1,22 +1,22 @@
 # Análise de fluxos e unificação de telas
 
-> Status: **Fase 1 e 2 concluídas (análise). Nenhum código foi alterado.** Aguardando decisões do responsável (seção 6).
+> Status (revisado em 13/12/2026): **a análise (Fases 1 e 2) deu origem à implementação.** U1, U2, U3a e U3b estão implementadas, os redirects das rotas antigas existem, as decisões da seção 6 estão registradas na seção 10 e o menu tem 13 itens. Os menus por tema (Fase 3, `docs/proposta-menus.md`) seguem pendentes de aprovação. O texto original da análise foi mantido como registro do estado **antes**: onde ele diz "hoje", leia "antes das unificações". As seções 2.1, 7 e 8 ganharam a nota ou a coluna de situação atual.
 > Branch: `analise/unificacao-telas`. Método: 6 agentes (inventário, fluxos, permissões, regras de negócio, candidatos, verificador crítico). Citações no formato `arquivo:linha`, com caminhos relativos a `apps/web/src/app` salvo indicação. "a confirmar" = lido no código, não observado em execução.
 
 ## 1. Resumo executivo
 
 O sistema tem 16 telas autenticadas e 16 itens de menu. A análise encontrou três unificações viáveis, todas aprovadas **com ressalvas** pelo verificador crítico, e **vários problemas de segurança já existentes** que precisam ser corrigidos antes de reorganizar qualquer tela.
 
-| Processo | Telas hoje | Telas depois | Unificação |
+| Processo | Telas antes | Telas depois (já assim) | Unificação |
 |---|---|---|---|
 | Montar escala + preencher vagas | `/escalas`, `/slots-abertos` | `/escalas` (2 abas) | U1 |
 | Aprovar cadastros, escalas e trocas | `/aprovacoes`, aba de aprovação de `/trocas` | `/aprovacoes` (3 abas) | U2 |
 | Voluntário: escalas, trocas, disponibilidade | `/minha-escala`, `/trocas`, `/disponibilidade` | `/minha-escala` (3 abas) | U3 (dividida em U3a e U3b) |
 | Demais (programas, membros, departamentos, igrejas, configurações, canais, auditoria, histórico, perfil, início) | 10 | 10 | Nenhuma (seção 5.3) |
 
-Telas autenticadas: **16 → 13**. Itens de menu: **16 → 13**. Rotas antigas viram redirects.
+Telas autenticadas: **16 → 13**. Itens de menu: **16 → 13** (situação atual: 13, ver `packages/domain/src/navigation/menu.ts`). Rotas antigas viram redirects (implementado: `/slots-abertos`, `/trocas`, `/disponibilidade`).
 
-Achados mais importantes, independentes das unificações:
+Achados mais importantes, independentes das unificações (a situação atual de cada um está na seção 7):
 1. `/escalas` **não tem guard de página**: qualquer usuário logado, inclusive voluntário, recebe programas, nomes e **todos os voluntários ativos com disponibilidades** por URL direta (`escalas/page.tsx:9-27`, `:30-131`).
 2. `/aprovacoes` anula o filtro de departamento do gestor por duas chaves `slot` no mesmo objeto (`aprovacoes/page.tsx:78-79`).
 3. Não há segregação de função em escalas preliminares nem em trocas: quem gera ou pede pode aprovar (`transactions.ts:3329`, `can.ts:261`, `transactions.ts:2701+`).
@@ -24,7 +24,9 @@ Achados mais importantes, independentes das unificações:
 
 ## 2. Inventário de telas e rotas
 
-### 2.1 Telas autenticadas (guard real da página)
+### 2.1 Telas autenticadas (guard real da página): estado ANTES das unificações
+
+> Situação atual: `/escalas` tem guard de página e duas abas (Montagem e Vagas abertas); `/slots-abertos`, `/trocas` e `/disponibilidade` são redirects de servidor (`slots-abertos/page.tsx`, `trocas/page.tsx`, `disponibilidade/page.tsx`); `/aprovacoes` tem 3 abas (Cadastros, Escalas, Trocas) e `/minha-escala` tem 3 (Escalas, Trocas, Disponibilidade). A tabela abaixo descreve o inventário original.
 
 | Rota | Arquivos | Tipo | Perfis no menu | Guard da página |
 |---|---|---|---|---|
@@ -48,7 +50,7 @@ Achados mais importantes, independentes das unificações:
 Públicas: `/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/offline`, `/confirmar/[token]` (token de uso único).
 
 ### 2.2 Navegação
-- Lista única em `packages/domain/src/navigation/menu.ts:18-188` (16 itens, grupos `meu-espaco`, `gestao`, `administracao`); filtro por perfil em `:199-225`; barra inferior móvel em `:230-257`.
+- Lista única em `packages/domain/src/navigation/menu.ts:18-188` (16 itens no inventário original; 13 hoje, grupos `meu-espaco`, `gestao`, `administracao`); filtro por perfil em `:199-225`; barra inferior móvel em `:230-257`.
 - Componentes: `components/Navbar.tsx`, `MobileBottomNav.tsx`, `ChurchSelector.tsx`. Badges calculados em `layout.tsx:66-131`.
 - Não existe `redirects()` em `next.config.ts`; redirects atuais só em `proxy.ts` (login/sessão) e `redirect()` nas páginas.
 
@@ -211,34 +213,38 @@ Nenhuma proposta foi rejeitada integralmente; U3 foi dividida.
 
 ## 7. Pré-requisitos de segurança (independentes da reorganização)
 
-| # | Achado | Evidência | Gravidade |
-|---|---|---|---|
-| S1 | `/escalas` sem guard: vaza programas, atribuições e voluntários com disponibilidades a qualquer logado | `escalas/page.tsx:9-131` | Alta |
-| S2 | Filtro de departamento do gestor anulado em `/aprovacoes` | `aprovacoes/page.tsx:78-79` (padrão semelhante em `app/page.tsx:144-145`) | Alta |
-| S3 | Relatórios: gestor com 2+ departamentos pode ver tudo (CSV inclui e-mail) | `relatorios/participacao/route.ts:74-77`, `historico-escalas/route.ts:77-79` (a confirmar) | Alta |
-| S4 | `POST /api/programas` não valida o `departmentId` dos slots; gestor pode criar/excluir fora do seu escopo | `programas/route.ts:29,49-62` (a confirmar) | Alta |
-| S5 | Gestor define papel MANAGER via `department:member:add/update`, contornando `manager:assign` | `can.ts:348-355`, `departamentos/membros/route.ts:44,115` (a confirmar se intencional) | Alta |
-| S6 | `PUT /api/membros` sem hierarquia sobre o alvo; `departmentUpdates` sem checar escopo | `membros/route.ts:98-107`, `transactions.ts:3970-4072` (a confirmar com teste) | Alta |
-| S7 | `declineWithAutoSubstitution` só valida dono se `actorId` vier | `transactions.ts:2347` | Média |
-| S8 | `getSession` não revalida `status` no banco (rotas que só usam sessão) | `auth-service.ts:159-246` | Média (a confirmar) |
-| S9 | Aprovar cadastro não exige `PENDING`; reaprovar rebaixa gestor a membro; rejeitar sem checar status | `aprovar/route.ts:50-74`, `rejeitar/route.ts` | Média |
-| S10 | `vincular-anciao` sem validar alvo; reativa conta | `vincular-anciao/route.ts:61-71` | Média |
-| S11 | Troca de igreja do Pastor sem vínculo falha aberta | `auth-service.ts:554` | Média |
-| S12 | Token de confirmação não valida estado da escala (link para `PENDING_APPROVAL` contorna a aprovação) | `transactions.ts:639-741, 848-975` (a confirmar) | Média |
-| S13 | Importar/exportar membros aparecem para pastor/ancião, mas só admin tem permissão (403) | `MembrosClient.tsx:609-630`, `can.ts:135-144` | Baixa |
-| S14 | `/canais` "Executar agora" chama cron sem Bearer (provável 401 em produção) | `CanaisClient.tsx:109-111` | Baixa |
+> Situação em 13/12/2026: os achados são do inventário original. A coluna "Situação" cita o teste que cobre a correção quando existe; "não reverificado" = não conferido nesta revisão (conferir antes de dar como aberto ou fechado).
+
+| # | Achado | Evidência | Gravidade | Situação |
+|---|---|---|---|---|
+| S1 | `/escalas` sem guard: vaza programas, atribuições e voluntários com disponibilidades a qualquer logado | `escalas/page.tsx:9-131` | Alta | Corrigido (guard em `escalas/page.tsx`; `escalas-guard.test.ts`, `escalas-abas-page.test.tsx`) |
+| S2 | Filtro de departamento do gestor anulado em `/aprovacoes` | `aprovacoes/page.tsx:78-79` (padrão semelhante em `app/page.tsx:144-145`) | Alta | Corrigido (`aprovacoes-escopo.test.ts`, `approvals-scope.test.ts`) |
+| S3 | Relatórios: gestor com 2+ departamentos pode ver tudo (CSV inclui e-mail) | `relatorios/participacao/route.ts:74-77`, `historico-escalas/route.ts:77-79` (a confirmar) | Alta | Corrigido (`relatorios-escopo-gestor.test.ts`) |
+| S4 | `POST /api/programas` não valida o `departmentId` dos slots; gestor pode criar/excluir fora do seu escopo | `programas/route.ts:29,49-62` (a confirmar) | Alta | Corrigido (`programas-escopo-departamento.test.ts`) |
+| S5 | Gestor define papel MANAGER via `department:member:add/update`, contornando `manager:assign` | `can.ts:348-355`, `departamentos/membros/route.ts:44,115` (a confirmar se intencional) | Alta | Corrigido (`departamentos-membros-papel-gestor.test.ts`) |
+| S6 | `PUT /api/membros` sem hierarquia sobre o alvo; `departmentUpdates` sem checar escopo | `membros/route.ts:98-107`, `transactions.ts:3970-4072` (a confirmar com teste) | Alta | Corrigido (`membros-put-hierarquia.test.ts`) |
+| S7 | `declineWithAutoSubstitution` só valida dono se `actorId` vier | `transactions.ts:2347` | Média | Corrigido (`actorId` obrigatório; `assignment-actions.test.ts`) |
+| S8 | `getSession` não revalida `status` no banco (rotas que só usam sessão) | `auth-service.ts:159-246` | Média (a confirmar) | Corrigido (`session-status-revalidation.test.ts`) |
+| S9 | Aprovar cadastro não exige `PENDING`; reaprovar rebaixa gestor a membro; rejeitar sem checar status | `aprovar/route.ts:50-74`, `rejeitar/route.ts` | Média | Corrigido (`api/aprovacoes/aprovar/route.ts` exige `PENDING`; `aprovacoes-cadastro-authz.test.ts`) |
+| S10 | `vincular-anciao` sem validar alvo; reativa conta | `vincular-anciao/route.ts:61-71` | Média | Não reverificado |
+| S11 | Troca de igreja do Pastor sem vínculo falha aberta | `auth-service.ts:554` | Média | Corrigido (`switch-church-fail-closed.test.ts`) |
+| S12 | Token de confirmação não valida estado da escala (link para `PENDING_APPROVAL` contorna a aprovação) | `transactions.ts:639-741, 848-975` (a confirmar) | Média | Não reverificado |
+| S13 | Importar/exportar membros aparecem para pastor/ancião, mas só admin tem permissão (403) | `MembrosClient.tsx:609-630`, `can.ts:135-144` | Baixa | Corrigido na interface (botões só com `member:import`, `MembrosClient.tsx:62`) |
+| S14 | `/canais` "Executar agora" chama cron sem Bearer (provável 401 em produção) | `CanaisClient.tsx:109-111` | Baixa | Não reverificado |
 
 ### 7.4 Notificações que a UI promete e o código não envia
 Atribuição manual; aprovação de escala preliminar (mensagem "Notificações liberadas", `escalas/aprovar/route.ts:76`); troca aceita/rejeitada/aberta/cancelada e gestor não avisado de `PENDING_MANAGER`; "avisos" a líderes de programa recorrente são só linhas de auditoria. Recuperação de senha não entrega o link (apenas `console.log` em dev, `forgot-password/route.ts:44-50`) e membros criados manualmente ou por planilha não recebem convite (a confirmar se existe envio externo).
 
 ### 7.5 Regras implícitas relevantes às telas unificadas
-- "Vaga aberta" tem 4 definições diferentes (cron, painel, home, `/escalas`) — unificar só a tela não resolve; a regra deve ser única antes da U1 (a confirmar prioridade).
-- Dia preferido é bloqueio duro no servidor (`transactions.ts:136-158`), mas a tela só avisa.
-- Select de voluntários em `/escalas` ignora a função da parte; trocas considera.
-- Geração automática ignora em silêncio escalas que ficaram inválidas (`transactions.ts:3357-3416`).
-- Documento `docs/tech-debt.md` item 1 (unicidade de Assignment) está desatualizado: a constraint já existe (`schema.prisma:305`).
+- "Vaga aberta" tinha 4 definições diferentes (cron, painel, home, `/escalas`). **Resolvido na camada web:** `apps/web/src/lib/vagas-abertas.ts` é o critério único (o que resta em `transactions.ts` está em `docs/tech-debt.md`).
+- Dia preferido é bloqueio duro no servidor (`transactions.ts:136-158`); a tela só avisava. **Resolvido:** a opção fora do dia preferido vem desabilitada em `/escalas`.
+- Select de voluntários em `/escalas` ignora a função da parte; trocas considera. **Decisão: manter** (registrado em `docs/tech-debt.md`).
+- Geração automática ignora em silêncio escalas que ficaram inválidas (`transactions.ts:3357-3416`). **Parcial:** a rota passou a informar "N não aplicada(s)"; o motivo de cada uma depende de mudar a transação (`docs/tech-debt.md`).
+- `docs/tech-debt.md` item 1 (unicidade de Assignment) estava desatualizado: a constraint já existe (`schema.prisma:305`). **Corrigido:** o item saiu da tabela.
 
 ## 8. Plano de implementação (etapas pequenas e reversíveis)
+
+> Situação em 13/12/2026: etapas 0 a 7 implementadas (U1, U2, U3b e U3a, com redirects e testes); a etapa 4 virou apenas sinalização de autoria (seção 10). Pendente: etapa 8 (menus temáticos), que aguarda aprovação.
 
 Cada etapa = um PR, testes verdes (`pnpm test`, `pnpm typecheck`, `pnpm test:e2e:smoke`), reversível por `git revert`. Sem alterar schema, migrations ou contratos de API.
 
@@ -271,4 +277,4 @@ Em todas as etapas: redirects de página (`redirect()`), não só de menu; teste
 - Notificações ausentes: entram na iniciativa (concluído).
 - Remoção de gestor do departamento: **somente Pastor ou Ancião** (e Admin, por hierarquia). Um gestor não remove outro gestor. Correção no backend e na interface.
 - Rejeição de escala **preliminar** não notifica ninguém; só a escala **definitiva** gera aviso. O comportamento atual está correto.
-- Mudança de status para ACTIVE em `/membros`: sem ação. Somente usuários ativos entram em aprovações e escalas (a confirmar na verificação final que o backend barra usuário não ativo em ambos).
+- Mudança de status para ACTIVE em `/membros`: sem ação. Somente usuários ativos entram em aprovações e escalas. Conferido no código: a geração automática ignora candidato não `ACTIVE` (`applyAutoScheduleWithLock`) e as sugestões de vaga só consideram `status: 'ACTIVE'` (`getOpenSlotsWithSuggestions`). Não conferido nesta revisão: aprovação de escala e de troca com usuário não ativo.

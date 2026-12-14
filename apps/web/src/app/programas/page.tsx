@@ -4,6 +4,7 @@ import { getSession, getCurrentUserContext, getActiveChurchContext } from '@/lib
 import { redirect } from 'next/navigation';
 import { ProgramasClient, ProgramListItem, DepartmentOption } from './ProgramasClient';
 import { can, ROLE_HIERARCHY_LEVEL } from '@revezo/domain';
+import { ordenarProgramasProximosPrimeiro } from '@/lib/ordenacao-agenda';
 
 export default async function ProgramasPage() {
   const session = await getSession();
@@ -71,7 +72,8 @@ export default async function ProgramasPage() {
 
   const userHierarchy = userContext ? ROLE_HIERARCHY_LEVEL[userContext.globalRole] : 1;
 
-  const serializedPrograms: ProgramListItem[] = programs.map((p) => {
+  // Próximos compromissos primeiro; os já realizados vêm depois (mais recente antes).
+  const serializedPrograms: ProgramListItem[] = ordenarProgramasProximosPrimeiro(programs).map((p) => {
     const creatorHierarchy = p.createdByRole ? ROLE_HIERARCHY_LEVEL[p.createdByRole] : 1;
     const isCreatedBySuperior = creatorHierarchy > userHierarchy;
 
