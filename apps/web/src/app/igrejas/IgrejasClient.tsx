@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import { Church, UsersThree, SquaresFour, CalendarBlank, MapPin, Phone, CheckCircle, ArrowsLeftRight, Gear, Cross, X } from '@/components/Icons';
 
 export interface PastorOption {
@@ -78,6 +80,7 @@ export function IgrejasClient({
   const [loading, setLoading] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
   const fb = useScopedFeedback();
+  const churchDialogRef = useDialogBehavior(showModal, () => closeModal());
 
   // Campos do formulário
   const [name, setName] = useState('');
@@ -169,18 +172,18 @@ export function IgrejasClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ churchId }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setActiveChurchId(churchId);
         fb.success(scopes.item(churchId), 'Congregação ativa alterada com sucesso.');
         router.refresh();
       } else {
-        fb.error(scopes.item(churchId), data.error || 'Erro ao alternar congregação', {
+        fb.error(scopes.item(churchId), apiFailure(res, data, 'Erro ao alternar congregação.').message, {
           retry: () => void handleSwitchChurch(churchId),
         });
       }
     } catch {
-      fb.error(scopes.item(churchId), 'Erro de conexão ao alternar congregação', {
+      fb.error(scopes.item(churchId), 'Erro de conexão ao alternar congregação. Verifique sua internet e tente de novo.', {
         retry: () => void handleSwitchChurch(churchId),
       });
     } finally {
@@ -224,9 +227,9 @@ export function IgrejasClient({
           }),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Erro ao atualizar congregação');
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          throw apiFailure(res, data, 'Não foi possível atualizar a congregação.');
         }
 
         setChurches((prev) =>
@@ -249,7 +252,7 @@ export function IgrejasClient({
         );
 
         closeModal();
-        fb.success(scopes.page, `Congregação '${name}' atualizada com sucesso.`);
+        fb.success(scopes.page, `Congregação “${name}” atualizada com sucesso.`);
       } else {
         // Criação
         const res = await fetch('/api/igrejas', {
@@ -266,9 +269,9 @@ export function IgrejasClient({
           }),
         });
 
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          throw new Error(data.error || 'Erro ao cadastrar congregação');
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          throw apiFailure(res, data, 'Não foi possível cadastrar a congregação.');
         }
 
         const newChurchItem: ChurchListItem = {
@@ -293,11 +296,10 @@ export function IgrejasClient({
 
         setChurches((prev) => [...prev, newChurchItem]);
         closeModal();
-        fb.success(scopes.page, `Congregação '${name}' cadastrada com sucesso.`);
+        fb.success(scopes.page, `Congregação “${name}” cadastrada com sucesso.`);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao processar requisição';
-      fb.error(MODAL_SCOPE, msg);
+      fb.error(MODAL_SCOPE, messageFromError(err, 'Erro de conexão. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -487,7 +489,13 @@ export function IgrejasClient({
 
       {/* Modal de Criação / Edição de Congregação */}
       {showModal && (
-        <div className="scrim overflow-y-auto">
+        <div
+          ref={churchDialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingChurch ? 'Editar Congregação' : 'Nova Congregação'}
+          className="scrim overflow-y-auto"
+        >
           <div className="menu-panel max-w-xl w-full p-6 space-y-5 my-8">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>

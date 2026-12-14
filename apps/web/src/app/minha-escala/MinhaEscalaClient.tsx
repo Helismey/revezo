@@ -6,6 +6,7 @@ import { CalendarMonthView, CalendarEventItem } from '@/components/CalendarMonth
 import { ListBullets, Calendar, Check, ArrowsLeftRight, X, Warning } from '@/components/Icons';
 import { ActionSubmitButton } from '@/components/ActionSubmitButton';
 import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
 import { buildDeclineReason, isUrgentDecline } from '@/lib/decline-reason';
 import { buildMinhaEscalaUrl } from './abas';
 
@@ -55,6 +56,13 @@ export function MinhaEscalaClient({
   const [isSubmittingDecline, setIsSubmittingDecline] = useState(false);
   // Feedback por contexto: erro de confirmar fica no cartão; erro de desmarcar fica dentro do modal.
   const fb = useScopedFeedback();
+  const closeDeclineDialog = () => {
+    fb.clearModal(DECLINE_MODAL);
+    setDeclineTarget(null);
+  };
+  const declineDialogRef = useDialogBehavior(declineTarget !== null, () => {
+    if (!isSubmittingDecline) closeDeclineDialog();
+  });
 
   // Atualização otimista imediata de status na listagem e no calendário
   const [optimisticAssignments, applyOptimisticUpdate] = useOptimistic(
@@ -285,10 +293,7 @@ export function MinhaEscalaClient({
         const isUrgent = isUrgentDecline(declineTarget.slot.startsAt);
         const modalScope = scopes.modal(DECLINE_MODAL);
 
-        const closeDeclineModal = () => {
-          fb.clearModal(DECLINE_MODAL);
-          setDeclineTarget(null);
-        };
+        const closeDeclineModal = closeDeclineDialog;
 
         const handleConfirmDecline = async (e: React.FormEvent) => {
           e.preventDefault();
@@ -318,6 +323,7 @@ export function MinhaEscalaClient({
           <div
             role="dialog"
             aria-modal="true"
+            ref={declineDialogRef}
             aria-label="Desmarcar da Escala"
             className="scrim"
           >

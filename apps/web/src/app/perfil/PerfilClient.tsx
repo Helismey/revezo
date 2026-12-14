@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
+import { ScrollTabs } from '@/components/ScrollTabs';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
 import { PushNotificationManager } from '@/components/PushNotificationManager';
 import { Warning } from '@/components/Icons';
 
@@ -139,6 +141,22 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
   // Estado da UI
   const [saving, setSaving] = useState(false);
   const fb = useScopedFeedback();
+  const setupDialogRef = useDialogBehavior(setupModalOpen && setupData !== null, () => {
+    if (enablingMfa) return;
+    setSetupModalOpen(false);
+    setSetupData(null);
+    fb.clearModal('mfa-ativar');
+  });
+  const disableDialogRef = useDialogBehavior(disableModalOpen, () => {
+    if (disablingMfa) return;
+    fb.clearModal('mfa-desativar');
+    setDisableModalOpen(false);
+  });
+  const eraseDialogRef = useDialogBehavior(eraseModalOpen, () => {
+    if (eraseLoading) return;
+    fb.clearModal('excluir-dados');
+    setEraseModalOpen(false);
+  });
   const SETUP_SCOPE = scopes.modal('mfa-ativar');
   const DISABLE_SCOPE = scopes.modal('mfa-desativar');
   const ERASE_SCOPE = scopes.modal('excluir-dados');
@@ -459,32 +477,32 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
           <ScopedFeedback feedback={fb} scope={scopes.page} />
 
           {/* Abas de Navegação */}
-          <div className="flex border-b border-line gap-2 overflow-x-auto pb-px">
+          <ScrollTabs ariaLabel="Seções do perfil">
             <button
               type="button"
               onClick={() => setActiveTab('pessoal')}
-              className="tab whitespace-nowrap" aria-current={activeTab === 'pessoal' ? 'page' : undefined}
+              role="tab" id="aba-perfil-pessoal" aria-selected={activeTab === 'pessoal'} className="tab whitespace-nowrap"
             >
               Dados Pessoais
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('contato')}
-              className="tab whitespace-nowrap" aria-current={activeTab === 'contato' ? 'page' : undefined}
+              role="tab" id="aba-perfil-contato" aria-selected={activeTab === 'contato'} className="tab whitespace-nowrap"
             >
               Contato & Notificações
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('endereco')}
-              className="tab whitespace-nowrap" aria-current={activeTab === 'endereco' ? 'page' : undefined}
+              role="tab" id="aba-perfil-endereco" aria-selected={activeTab === 'endereco'} className="tab whitespace-nowrap"
             >
               Endereço & Emergência
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('seguranca')}
-              className="tab whitespace-nowrap" aria-current={activeTab === 'seguranca' ? 'page' : undefined}
+              role="tab" id="aba-perfil-seguranca" aria-selected={activeTab === 'seguranca'} className="tab whitespace-nowrap"
             >
               <span>Segurança & 2FA</span>
               {initialData.globalRole === 'ADMIN_MASTER' && !mfaEnabled && (
@@ -494,11 +512,11 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
             <button
               type="button"
               onClick={() => setActiveTab('privacidade')}
-              className="tab whitespace-nowrap" aria-current={activeTab === 'privacidade' ? 'page' : undefined}
+              role="tab" id="aba-perfil-privacidade" aria-selected={activeTab === 'privacidade'} className="tab whitespace-nowrap"
             >
               Privacidade & LGPD
             </button>
-          </div>
+          </ScrollTabs>
 
           {/* Formulário Principal */}
           <form onSubmit={handleSave} className="space-y-6">
@@ -1092,6 +1110,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         <div
           role="dialog"
           aria-modal="true"
+          ref={setupDialogRef}
           aria-label="Configurar Autenticação em Duas Etapas"
           className="scrim overflow-y-auto"
         >
@@ -1231,6 +1250,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         <div
           role="dialog"
           aria-modal="true"
+          ref={disableDialogRef}
           aria-label="Desativar verificação em duas etapas"
           className="scrim"
         >
@@ -1292,6 +1312,7 @@ export function PerfilClient({ initialData }: { initialData: MemberProfileData }
         <div
           role="dialog"
           aria-modal="true"
+          ref={eraseDialogRef}
           aria-label="Eliminar Dados da Conta (LGPD)"
           className="scrim"
         >

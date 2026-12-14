@@ -4,6 +4,9 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ScopedFeedback, FieldError, scopes, useScopedFeedback } from '@/components/feedback';
+import { ScrollTabs } from '@/components/ScrollTabs';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import { CalendarMonthView, CalendarEventItem } from '@/components/CalendarMonthView';
 import {
   ListBullets,
@@ -85,6 +88,7 @@ export function ProgramasClient({
   const [cloningProgramId, setCloningProgramId] = useState<string | null>(null);
   const [cloneDate, setCloneDate] = useState('');
   const fb = useScopedFeedback();
+  const createDialogRef = useDialogBehavior(showCreateModal, () => closeCreateModal());
   const SINGLE_SCOPE = scopes.modal('programa-unico');
   const RECURRENT_SCOPE = scopes.modal('programa-recorrente');
 
@@ -281,9 +285,9 @@ export function ProgramasClient({
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao criar programa');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível criar o programa.');
       }
 
       closeCreateModal();
@@ -291,8 +295,7 @@ export function ProgramasClient({
       setMontarEscalaHref(json.programId ? escalasDoProgramaUrl(json.programId) : null);
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha na requisição';
-      fb.error(SINGLE_SCOPE, msg);
+      fb.error(SINGLE_SCOPE, messageFromError(err, 'Erro de conexão ao criar o programa. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -339,9 +342,9 @@ export function ProgramasClient({
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao criar programas em lote');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível criar os programas recorrentes.');
       }
 
       closeCreateModal();
@@ -350,8 +353,7 @@ export function ProgramasClient({
       setMontarEscalaHref('/escalas');
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao processar recorrência';
-      fb.error(RECURRENT_SCOPE, msg);
+      fb.error(RECURRENT_SCOPE, messageFromError(err, 'Erro de conexão ao criar os programas recorrentes. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -378,9 +380,9 @@ export function ProgramasClient({
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Erro ao clonar programa');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw apiFailure(res, json, 'Não foi possível clonar o programa.');
       }
 
       fb.success(scopes.page, 'Programa clonado com sucesso para a nova data.');
@@ -389,8 +391,9 @@ export function ProgramasClient({
       setCloneDate('');
       router.refresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha ao clonar programa';
-      fb.error(itemScope, msg, { retry: () => void handleCloneProgram(programId) });
+      fb.error(itemScope, messageFromError(err, 'Erro de conexão ao clonar o programa. Verifique sua internet e tente de novo.'), {
+        retry: () => void handleCloneProgram(programId),
+      });
     } finally {
       setLoading(false);
     }
@@ -605,6 +608,7 @@ export function ProgramasClient({
         <div
           role="dialog"
           aria-modal="true"
+          ref={createDialogRef}
           aria-label="Novo Compromisso ou Programa"
           className="scrim"
         >
@@ -622,14 +626,14 @@ export function ProgramasClient({
             </div>
 
             {/* Abas do Modal: Programa Único vs Recorrente em Massa */}
-            <div className="flex border-b border-line mb-5">
+            <ScrollTabs ariaLabel="Tipo de programa">
               <button
                 type="button"
                 onClick={() => {
                   fb.clearPrefix('modal:programa');
                   setCreateModalTab('single');
                 }}
-                className="tab flex-1 justify-center" aria-current={createModalTab === 'single' ? 'page' : undefined}
+                role="tab" id="aba-programa-single" aria-selected={createModalTab === 'single'} className="tab flex-1 justify-center"
               >
                 <Calendar size={16} weight={createModalTab === 'single' ? 'fill' : 'regular'} />
                 Programa Único
@@ -640,12 +644,12 @@ export function ProgramasClient({
                   fb.clearPrefix('modal:programa');
                   setCreateModalTab('recurrent');
                 }}
-                className="tab flex-1 justify-center" aria-current={createModalTab === 'recurrent' ? 'page' : undefined}
+                role="tab" id="aba-programa-recurrent" aria-selected={createModalTab === 'recurrent'} className="tab flex-1 justify-center"
               >
                 <ArrowsClockwise size={16} weight={createModalTab === 'recurrent' ? 'bold' : 'regular'} />
                 Programação em Massa / Recorrência
               </button>
-            </div>
+            </ScrollTabs>
 
             {/* Formulário: Programa Único */}
             {createModalTab === 'single' ? (

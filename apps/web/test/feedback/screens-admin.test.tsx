@@ -130,7 +130,7 @@ describe('programas', () => {
     const alert = await screen.findByRole('alert');
     expect(dialog.contains(alert)).toBe(true);
     expect(alert.textContent).toContain('Selecione pelo menos um departamento');
-    fireEvent.click(within(dialog).getByRole('button', { name: /Recorrência/ }));
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Recorrência/ }));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -195,10 +195,10 @@ describe('membros', () => {
     expect(dialog.contains(alert)).toBe(true);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /Cargos e Departamentos/ }));
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Cargos e Departamentos/ }));
     expect(screen.queryByRole('alert')).toBeNull();
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /Dados Pessoais/ }));
+    fireEvent.click(within(dialog).getByRole('tab', { name: /Dados Pessoais/ }));
     fireEvent.submit(dialog.querySelector('form') as HTMLFormElement);
     await screen.findByRole('alert');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
@@ -234,7 +234,7 @@ describe('perfil', () => {
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     expect((await screen.findByRole('alert')).textContent).toContain('Telefone inválido.');
 
-    fireEvent.click(screen.getByRole('button', { name: /Segurança/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Segurança/ }));
     expect(screen.queryByRole('alert')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Configurar autenticação em duas etapas' }));
@@ -242,14 +242,14 @@ describe('perfil', () => {
     expect(alert.textContent).toContain('2FA indisponível.');
     expect(screen.queryByText('Telefone inválido.')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Privacidade/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Privacidade/ }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('erro de exportar fica junto ao botão de exportar e não no topo', async () => {
     stubFetch([{ url: '/api/perfil/exportar', json: {}, status: 500 }]);
     render(<PerfilClient initialData={data} />);
-    fireEvent.click(screen.getByRole('button', { name: /Privacidade/ }));
+    fireEvent.click(screen.getByRole('tab', { name: /Privacidade/ }));
     fireEvent.click(screen.getByRole('button', { name: /Baixar cópia dos meus dados/ }));
     const alert = await screen.findByRole('alert');
     const exportButton = screen.getByRole('button', { name: /Baixar cópia dos meus dados/ });

@@ -1,26 +1,39 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Calendar, X, Copy, Check, CalendarBlank } from '@/components/Icons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Calendar, Copy, Check, CalendarBlank } from '@/components/Icons';
+import { Modal } from '@/components/Modal';
+import { friendlyApiError } from '@/lib/api-error';
+import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+
+const MODAL_ID = 'calendario';
 
 export function CalendarSubscriptionButton() {
   const [modalOpen, setModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [calendarLinks, setCalendarLinks] = useState<{ icsUrl: string; webcalUrl: string } | null>(null);
   const [copiedWebcal, setCopiedWebcal] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const fb = useScopedFeedback();
+  const scope = scopes.modal(MODAL_ID);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleOpenModal = async () => {
-    setModalOpen(true);
-    setError(null);
-    if (calendarLinks) return;
+  useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    },
+    [],
+  );
 
+  const loadLinks = async () => {
+    fb.clear(scope);
     setLoading(true);
     try {
       const res = await fetch('/api/calendario/token', { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.error || 'Não foi possível gerar o link de calendário.');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        fb.error(scope, friendlyApiError(res.status, data?.error, 'Não foi possível gerar o link de calendário.'), {
+          retry: () => void loadLinks(),
+        });
         return;
       }
       setCalendarLinks({
@@ -28,20 +41,39 @@ export function CalendarSubscriptionButton() {
         webcalUrl: data.webcalUrl,
       });
     } catch {
-      setError('Erro de comunicação ao gerar o link de calendário.');
+      fb.error(scope, 'Erro de comunicação ao gerar o link de calendário. Verifique sua internet.', {
+        retry: () => void loadLinks(),
+      });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOpenModal = async () => {
+    setModalOpen(true);
+    fb.clearModal(MODAL_ID);
+    if (calendarLinks) return;
+    await loadLinks();
+  };
+
+  // Ao fechar, o erro e o "Copiado" não podem voltar na próxima abertura.
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    setCopiedWebcal(false);
+    fb.clearModal(MODAL_ID);
+  }, [fb]);
+
   const handleCopyWebcal = async () => {
     if (!calendarLinks) return;
+    fb.clearModal(MODAL_ID);
     try {
       await navigator.clipboard.writeText(calendarLinks.webcalUrl);
       setCopiedWebcal(true);
-      setTimeout(() => setCopiedWebcal(false), 3000);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedWebcal(false), 3000);
     } catch {
-      // Fallback
+      setCopiedWebcal(false);
+      fb.error(scope, 'Não foi possível copiar automaticamente. Selecione o link no campo acima e copie manualmente.');
     }
   };
 
@@ -56,30 +88,12 @@ export function CalendarSubscriptionButton() {
         <span>Sincronizar com Calendário</span>
       </button>
 
-      {modalOpen && (
-        <div className="scrim">
-          <div role="dialog" aria-modal="true" aria-labelledby="calendar-sync-title" className="menu-panel w-full max-w-lg space-y-4 p-6">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2">
-                <Calendar size={20} className="shrink-0 text-ink" />
-                <h3 id="calendar-sync-title" className="section-title text-lg">
-                  Sincronizar Escalas com o Calendário
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="btn-icon"
-                aria-label="Fechar modal"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <Modal isOpen={modalOpen} onClose={closeModal} title="Sincronizar Escalas com o Calendário">
+        <div className="space-y-4">
+            <ScopedFeedback feedback={fb} scope={scope} />
 
             {loading ? (
               <p className="meta-text py-6 text-center">Gerando seu link seguro de assinatura...</p>
-            ) : error ? (
-              <p role="alert" className="field-error py-4 text-center">{error}</p>
             ) : (
               calendarLinks && (
                 <div className="space-y-4">
@@ -143,15 +157,14 @@ export function CalendarSubscriptionButton() {
             <div className="flex justify-end border-t border-line pt-4">
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModal}
                 className="btn btn-secondary btn-sm"
               >
                 Fechar
               </button>
             </div>
-          </div>
         </div>
-      )}
+      </Modal>
     </>
   );
 }
