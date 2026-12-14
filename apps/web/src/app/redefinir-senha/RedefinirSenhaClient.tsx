@@ -84,7 +84,7 @@ export function RedefinirSenhaClient() {
         return;
       }
 
-      setSuccess('Sua senha foi redefinida com sucesso. Redirecionando para o login..');
+      setSuccess('Sua senha foi redefinida com sucesso. Redirecionando para o login...');
       setTimeout(() => {
         router.push('/login');
       }, 2500);

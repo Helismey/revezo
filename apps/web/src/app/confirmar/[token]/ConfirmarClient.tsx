@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
+import { apiFailure, messageFromError } from '@/lib/api-error';
 import Link from 'next/link';
 import { Warning, CheckCircle, HandsPraying, Check } from '@/components/Icons';
 
@@ -76,9 +77,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
         body: JSON.stringify({ action: 'CONFIRM' }),
       });
 
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
-        throw new Error(resData.error || 'Não foi possível confirmar sua presença.');
+      const resData = await res.json().catch(() => null);
+      if (!res.ok || !resData?.success) {
+        throw apiFailure(res, resData, 'Não foi possível confirmar sua presença.');
       }
 
       setData((prev) => (prev ? { ...prev, status: 'CONFIRMED' } : null));
@@ -88,8 +89,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao confirmar presença.';
-      fb.error(CONFIRM_SCOPE, msg);
+      fb.error(CONFIRM_SCOPE, messageFromError(err, 'Erro de conexão ao confirmar sua presença. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }
@@ -115,9 +115,9 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
         }),
       });
 
-      const resData = await res.json();
-      if (!res.ok || !resData.success) {
-        throw new Error(resData.error || 'Não foi possível registrar seu aviso.');
+      const resData = await res.json().catch(() => null);
+      if (!res.ok || !resData?.success) {
+        throw apiFailure(res, resData, 'Não foi possível registrar seu aviso.');
       }
 
       setData((prev) =>
@@ -129,8 +129,7 @@ export default function ConfirmarClient({ initialData, error: initialError, chur
       });
       setShowDeclineForm(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Erro ao processar aviso.';
-      fb.error(DECLINE_SCOPE, msg);
+      fb.error(DECLINE_SCOPE, messageFromError(err, 'Erro de conexão ao enviar seu aviso. Verifique sua internet e tente de novo.'));
     } finally {
       setLoading(false);
     }

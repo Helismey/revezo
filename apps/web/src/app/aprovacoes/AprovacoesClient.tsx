@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Modal } from '@/components/Modal';
 import { ScrollTabs } from '@/components/ScrollTabs';
 import { InlineConfirm } from '@/components/InlineConfirm';
+import { friendlyApiError } from '@/lib/api-error';
 import {
   FieldError,
   ScopedFeedback,
@@ -196,6 +197,13 @@ export function AprovacoesClient({
     return schedules.filter((s) => s.departmentId === deptFilter);
   }, [schedules, deptFilter]);
 
+  // A seleção só vale para o que ainda está na lista atual: itens já aprovados, rejeitados ou
+  // escondidos pelo filtro de departamento não contam nem entram no "Aprovar selecionadas".
+  const visibleSelectedSchedules = useMemo(
+    () => filteredSchedules.filter((s) => selectedScheduleIds.has(s.id)),
+    [filteredSchedules, selectedScheduleIds],
+  );
+
   const eligibleVolunteers = useMemo(() => {
     if (!adjustingAssignment) return [];
     return activeVolunteers.filter((v) => v.departmentIds.includes(adjustingAssignment.departmentId));
@@ -238,10 +246,10 @@ export function AprovacoesClient({
         mark(true);
         try {
           const res = await params.request();
-          const data = await res.json();
-          if (!res.ok || !data.success) {
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data?.success) {
             mark(false);
-            return { ok: false, error: data.error };
+            return { ok: false, error: friendlyApiError(res.status, data?.error, params.fallbackError) };
           }
           params.onSuccess?.();
           router.refresh();
@@ -318,7 +326,7 @@ export function AprovacoesClient({
 
   function toggleAllSchedules() {
     setSelectedScheduleIds(
-      selectedScheduleIds.size === filteredSchedules.length
+      visibleSelectedSchedules.length === filteredSchedules.length
         ? new Set()
         : new Set(filteredSchedules.map((s) => s.id)),
     );
@@ -629,25 +637,22 @@ export function AprovacoesClient({
                 {filteredSchedules.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" onClick={toggleAllSchedules} className="btn btn-secondary btn-sm">
-                      {selectedScheduleIds.size === filteredSchedules.length ? 'Desmarcar Todas' : 'Selecionar Todas'}
+                      {visibleSelectedSchedules.length === filteredSchedules.length ? 'Desmarcar Todas' : 'Selecionar Todas'}
                     </button>
-                    {selectedScheduleIds.size > 0 && (
+                    {visibleSelectedSchedules.length > 0 && (
                       <InlineConfirm
                         variant="primary"
                         triggerClassName="btn btn-primary btn-sm"
                         triggerLabel={
                           <>
                             <Check size={16} weight="bold" />
-                            <span>Aprovar Selecionadas ({selectedScheduleIds.size})</span>
+                            <span>Aprovar Selecionadas ({visibleSelectedSchedules.length})</span>
                           </>
                         }
-                        question={`Aprovar ${selectedScheduleIds.size} escala(s) selecionada(s)?`}
+                        question={`Aprovar ${visibleSelectedSchedules.length} escala(s) selecionada(s)?`}
                         confirmLabel="Confirmar aprovação"
                         onConfirm={() =>
-                          void approveSchedules(
-                            filteredSchedules.filter((s) => selectedScheduleIds.has(s.id)),
-                            scopes.item('escalas-lote'),
-                          )
+                          void approveSchedules(visibleSelectedSchedules, scopes.item('escalas-lote'))
                         }
                       />
                     )}

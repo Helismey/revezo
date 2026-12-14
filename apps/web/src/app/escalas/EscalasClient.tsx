@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
 import {
   Sparkle,
   Lightbulb,
@@ -166,6 +167,8 @@ export function EscalasClient({
       }
     );
   };
+
+  const autoDialogRef = useDialogBehavior(showAutoModal, () => closeAutoModal());
 
   const closeAutoModal = () => {
     setShowAutoModal(false);
@@ -663,6 +666,7 @@ export function EscalasClient({
         <div
           role="dialog"
           aria-modal="true"
+          ref={autoDialogRef}
           aria-label="Prévia da Geração Automática"
           className="scrim"
         >

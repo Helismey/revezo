@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 interface InlineConfirmProps {
   /** Rótulo do botão que abre a confirmação. */
@@ -40,12 +40,37 @@ export function InlineConfirm({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const reasonId = useId();
+  const questionId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  // Foco: ao abrir vai para o motivo (se houver) ou para o botão mais seguro ("Cancelar" na ação
+  // destrutiva); ao cancelar volta para o botão que abriu. Quem usa teclado ou leitor de tela
+  // não fica perdido.
+  useEffect(() => {
+    if (open) {
+      (withReason ? reasonRef.current : variant === 'danger' ? cancelRef.current : confirmRef.current)?.focus();
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open, withReason, variant]);
+
+  const cancel = () => {
+    restoreFocus.current = true;
+    setOpen(false);
+  };
 
   if (!open) {
     return (
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
+        aria-expanded={false}
         onClick={() => setOpen(true)}
         className={triggerClassName}
       >
@@ -55,8 +80,21 @@ export function InlineConfirm({
   }
 
   return (
-    <div role="group" aria-label={question} className="panel-soft w-full space-y-2 p-3 text-sm sm:max-w-sm">
-      <p className="font-medium text-ink">{question}</p>
+    <div
+      role="group"
+      aria-label={question}
+      aria-describedby={questionId}
+      className="panel-soft w-full space-y-2 p-3 text-sm sm:max-w-sm"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          cancel();
+        }
+      }}
+    >
+      <p id={questionId} className="font-medium text-ink">
+        {question}
+      </p>
       {withReason && (
         <div>
           <label htmlFor={reasonId} className="field-label">
@@ -64,6 +102,7 @@ export function InlineConfirm({
           </label>
           <textarea
             id={reasonId}
+            ref={reasonRef}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={reasonMaxLength}
@@ -75,6 +114,7 @@ export function InlineConfirm({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <button
+          ref={confirmRef}
           type="button"
           disabled={disabled}
           onClick={() => {
@@ -85,7 +125,7 @@ export function InlineConfirm({
         >
           {confirmLabel}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="btn btn-secondary btn-sm">
+        <button ref={cancelRef} type="button" onClick={cancel} className="btn btn-secondary btn-sm">
           Cancelar
         </button>
       </div>

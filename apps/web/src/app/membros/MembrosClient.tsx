@@ -3,6 +3,8 @@
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ScopedFeedback, scopes, useClearFeedbackOnChange, useScopedFeedback } from '@/components/feedback';
+import { ScrollTabs } from '@/components/ScrollTabs';
+import { useDialogBehavior } from '@/components/useDialogBehavior';
 import { useConfirm } from '@/components/Modal';
 import { maskPhoneNumber, maskEmail } from '@revezo/domain';
 import {
@@ -229,6 +231,10 @@ export function MembrosClient({
     setAddDeptRole('MEMBER');
     setAddDeptFunctionIds([]);
   };
+
+  const createDialogRef = useDialogBehavior(showCreateModal, () => closeCreateModal());
+  const importDialogRef = useDialogBehavior(showImportModal, () => closeImportModal());
+  const editDialogRef = useDialogBehavior(editingMember !== null, () => closeEditModal());
 
   const closeEditModal = () => {
     fb.clearModal('editar-voluntario');
@@ -878,6 +884,7 @@ export function MembrosClient({
         <div
           role="dialog"
           aria-modal="true"
+          ref={createDialogRef}
           aria-label="Novo Voluntário"
           className="scrim overflow-y-auto"
         >
@@ -1107,6 +1114,7 @@ export function MembrosClient({
         <div
           role="dialog"
           aria-modal="true"
+          ref={importDialogRef}
           aria-label="Importar Voluntários por Planilha"
           className="scrim overflow-y-auto"
         >
@@ -1363,6 +1371,7 @@ export function MembrosClient({
         <div
           role="dialog"
           aria-modal="true"
+          ref={editDialogRef}
           aria-label={`Editar voluntário ${editingMember.name}`}
           className="scrim overflow-y-auto"
         >
@@ -1395,18 +1404,18 @@ export function MembrosClient({
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-line gap-2">
+            <ScrollTabs ariaLabel="Seções do cadastro do voluntário">
               <button
                 type="button"
                 onClick={() => setEditTab('pessoal')}
-                className="tab" aria-current={editTab === 'pessoal' ? 'page' : undefined}
+                role="tab" id="aba-voluntario-pessoal" aria-selected={editTab === 'pessoal'} className="tab"
               >
                 <UserCircle size={16} /> Dados Pessoais & Eclesiásticos
               </button>
               <button
                 type="button"
                 onClick={() => setEditTab('departamentos')}
-                className="tab" aria-current={editTab === 'departamentos' ? 'page' : undefined}
+                role="tab" id="aba-voluntario-departamentos" aria-selected={editTab === 'departamentos'} className="tab"
               >
                 <Church size={16} />
                 <span>Cargos e Departamentos Vinculados</span>
@@ -1414,7 +1423,7 @@ export function MembrosClient({
                   {editingMember.memberships.length}
                 </span>
               </button>
-            </div>
+            </ScrollTabs>
 
             <ScopedFeedback feedback={fb} scope={EDIT_SCOPE} />
 

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Modal } from '@/components/Modal';
 import { ScrollTabs } from '@/components/ScrollTabs';
 import { InlineConfirm } from '@/components/InlineConfirm';
+import { friendlyApiError } from '@/lib/api-error';
 import {
   ScopedFeedback,
   scopes,
@@ -107,20 +108,39 @@ export default function TrocasClient({
   // Ao trocar de aba, a mensagem de uma aba não vaza para a outra.
   useClearFeedbackOnChange(fb, activeTab);
 
+  // `?sub=` muda com o componente já montado (navegação interna): a sub-aba acompanha a URL.
+  const lastInitialTab = useRef(initialTab);
+  useEffect(() => {
+    if (lastInitialTab.current === initialTab) return;
+    lastInitialTab.current = initialTab;
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  // Ações otimistas em andamento e a ordem das consultas: uma lista que chega do servidor
+  // não pode apagar a remoção/cancelamento otimista de outra ação, nem uma resposta antiga
+  // pode sobrescrever uma mais nova.
+  const mutating = useRef(0);
+  const loadSeq = useRef(0);
+
   // Carrega lista de trocas sob demanda (ou apenas se não vier do SSR)
   async function loadSwaps(showSpinner = false) {
     if (showSpinner) setLoading(true);
+    const seq = ++loadSeq.current;
     try {
       const res = await fetch('/api/trocas');
-      const data = await res.json();
-      if (data.success) {
-        setSolicitadas(data.data.solicitadas || []);
-        setRecebidas(data.data.recebidas || []);
+      const data = await res.json().catch(() => null);
+      if (seq !== loadSeq.current) return; // chegou uma consulta mais nova
+      if (data?.success) {
+        // Com ação otimista em andamento, a lista local é a verdade; a ação refaz a consulta ao terminar.
+        if (mutating.current === 0) {
+          setSolicitadas(data.data.solicitadas || []);
+          setRecebidas(data.data.recebidas || []);
+        }
       } else {
-        fb.error(scopes.page, data.error || 'Erro ao carregar trocas');
+        fb.error(scopes.page, friendlyApiError(res.status, data?.error, 'Não foi possível carregar as trocas.'));
       }
     } catch {
-      fb.error(scopes.page, 'Erro de conexão ao carregar trocas');
+      fb.error(scopes.page, 'Erro de conexão ao carregar trocas. Verifique sua internet e tente de novo.');
     } finally {
       setLoading(false);
     }
@@ -158,15 +178,15 @@ export default function TrocasClient({
             reason: swapReason || undefined,
           }),
         });
-        const data = await res.json();
-        return data.success
+        const data = await res.json().catch(() => null);
+        return data?.success
           ? { ok: true, message: 'Solicitação de troca enviada com sucesso.' }
-          : { ok: false, error: data.error || 'Falha ao solicitar troca' };
+          : { ok: false, error: friendlyApiError(res.status, data?.error, 'Falha ao solicitar troca') };
       },
       {
         successScope: scopes.page,
         fallbackError: 'Falha ao solicitar troca',
-        networkError: 'Erro de conexão ao solicitar troca',
+        networkError: 'Erro de conexão ao solicitar troca. Verifique sua internet e tente de novo.',
       },
     );
     setSubmitting(false);
@@ -177,26 +197,37 @@ export default function TrocasClient({
     }
   }
 
-  // Responder a um pedido (Aceitar ou Recusar) com atualização otimista
+  // Responder a um pedido (Aceitar ou Recusar) com atualização otimista.
+  // Na falha, devolve SÓ este pedido à lista (nunca um retrato antigo da lista inteira, que apagaria
+  // o que outra ação ou a consulta ao servidor tenha mudado nesse meio-tempo).
   function handleRespond(swap: SwapItem, action: 'ACCEPT' | 'REJECT') {
     const nome = swap.requester?.name ?? 'colega';
+    const originalIndex = recebidas.findIndex((item) => item.id === swap.id);
+    const restore = () =>
+      setRecebidas((prev) => {
+        if (prev.some((item) => item.id === swap.id)) return prev;
+        const next = [...prev];
+        next.splice(originalIndex < 0 ? 0 : Math.min(originalIndex, next.length), 0, swap);
+        return next;
+      });
     return fb.run(
       scopes.item(`recebida-${swap.id}`),
       async () => {
-        const prevRecebidas = recebidas;
+        mutating.current += 1;
         setRecebidas((prev) => prev.filter((item) => item.id !== swap.id));
+        let succeeded = false;
         try {
           const res = await fetch('/api/trocas/responder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ swapRequestId: swap.id, action }),
           });
-          const data = await res.json();
-          if (!data.success) {
-            setRecebidas(prevRecebidas);
-            return { ok: false, error: data.error || 'Erro ao processar resposta' };
+          const data = await res.json().catch(() => null);
+          if (!data?.success) {
+            restore();
+            return { ok: false, error: friendlyApiError(res.status, data?.error, 'Erro ao processar resposta') };
           }
-          void loadSwaps(false);
+          succeeded = true;
           return {
             ok: true,
             message:
@@ -205,51 +236,63 @@ export default function TrocasClient({
                 : `Proposta de troca de ${nome} recusada.`,
           };
         } catch (err) {
-          setRecebidas(prevRecebidas);
+          restore();
           throw err;
+        } finally {
+          mutating.current -= 1;
+          if (succeeded) void loadSwaps(false);
         }
       },
       {
         successScope: tabScope('recebidas'),
         retryable: true,
         fallbackError: 'Erro ao processar resposta',
-        networkError: 'Erro de conexão ao responder pedido',
+        networkError: 'Erro de conexão ao responder pedido. Verifique sua internet e tente de novo.',
       },
     );
   }
 
-  // Cancelar pedido com atualização otimista
+  // Cancelar pedido com atualização otimista (a falha restaura só o status deste pedido).
   function handleCancel(swap: SwapItem) {
+    const previousStatus = swap.status;
+    const restore = () =>
+      setSolicitadas((prev) =>
+        prev.map((item) => (item.id === swap.id ? { ...item, status: previousStatus } : item)),
+      );
     return fb.run(
       scopes.item(`solicitada-${swap.id}`),
       async () => {
-        const prevSolicitadas = solicitadas;
+        mutating.current += 1;
         setSolicitadas((prev) =>
           prev.map((item) => (item.id === swap.id ? { ...item, status: 'CANCELLED' } : item)),
         );
+        let succeeded = false;
         try {
           const res = await fetch('/api/trocas/cancelar', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ swapRequestId: swap.id }),
           });
-          const data = await res.json();
-          if (!data.success) {
-            setSolicitadas(prevSolicitadas);
-            return { ok: false, error: data.error || 'Erro ao cancelar pedido' };
+          const data = await res.json().catch(() => null);
+          if (!data?.success) {
+            restore();
+            return { ok: false, error: friendlyApiError(res.status, data?.error, 'Erro ao cancelar pedido') };
           }
-          void loadSwaps(false);
+          succeeded = true;
           return { ok: true, message: 'Pedido de troca cancelado.' };
         } catch (err) {
-          setSolicitadas(prevSolicitadas);
+          restore();
           throw err;
+        } finally {
+          mutating.current -= 1;
+          if (succeeded) void loadSwaps(false);
         }
       },
       {
         successScope: tabScope('solicitadas'),
         retryable: true,
         fallbackError: 'Erro ao cancelar pedido',
-        networkError: 'Erro de conexão ao cancelar',
+        networkError: 'Erro de conexão ao cancelar. Verifique sua internet e tente de novo.',
       },
     );
   }
@@ -299,8 +342,10 @@ export default function TrocasClient({
           type="button"
           onClick={() => setActiveTab('recebidas')}
           role="tab"
-            aria-selected={activeTab === 'recebidas'}
-            className="tab whitespace-nowrap"
+          id="aba-trocas-recebidas"
+          aria-selected={activeTab === 'recebidas'}
+          aria-controls="painel-trocas-recebidas"
+          className="tab whitespace-nowrap"
         >
           Pedidos Recebidos
           {recebidas.length > 0 && (
@@ -314,8 +359,10 @@ export default function TrocasClient({
           type="button"
           onClick={() => setActiveTab('solicitadas')}
           role="tab"
-            aria-selected={activeTab === 'solicitadas'}
-            className="tab whitespace-nowrap"
+          id="aba-trocas-solicitadas"
+          aria-selected={activeTab === 'solicitadas'}
+          aria-controls="painel-trocas-solicitadas"
+          className="tab whitespace-nowrap"
         >
           Minhas Solicitações
           {solicitadas.length > 0 && (
@@ -332,7 +379,7 @@ export default function TrocasClient({
         <div className="space-y-4">
           {/* Aba: Pedidos Recebidos */}
           {activeTab === 'recebidas' && (
-            <>
+            <div id="painel-trocas-recebidas" role="tabpanel" aria-labelledby="aba-trocas-recebidas" className="space-y-4">
               <ScopedFeedback feedback={fb} scope={tabScope('recebidas')} />
               {recebidas.length === 0 ? (
                 <div className="card meta-text p-8 text-center">
@@ -397,12 +444,12 @@ export default function TrocasClient({
                   );
                 })
               )}
-            </>
+            </div>
           )}
 
           {/* Aba: Minhas Solicitações */}
           {activeTab === 'solicitadas' && (
-            <>
+            <div id="painel-trocas-solicitadas" role="tabpanel" aria-labelledby="aba-trocas-solicitadas" className="space-y-4">
               <ScopedFeedback feedback={fb} scope={tabScope('solicitadas')} />
               {solicitadas.length === 0 ? (
                 <div className="card meta-text p-8 text-center">
@@ -479,7 +526,7 @@ export default function TrocasClient({
                   );
                 })
               )}
-            </>
+            </div>
           )}
         </div>
       )}

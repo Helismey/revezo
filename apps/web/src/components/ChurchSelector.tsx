@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { friendlyApiError } from '@/lib/api-error';
+import { scopes, useClearFeedbackOnChange, useScopedFeedback } from './feedback';
 
 interface ChurchSelectorProps {
   currentChurch: {
@@ -17,10 +19,19 @@ interface ChurchSelectorProps {
   canSwitch: boolean;
 }
 
+
 export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: ChurchSelectorProps) {
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
-  const [switchError, setSwitchError] = useState<string | null>(null);
+  const pathname = usePathname();
+  const fb = useScopedFeedback();
+  const scope = scopes.item('congregacao');
+  const switchError = fb.get(scope)?.message ?? null;
+
+  // O seletor vive na barra de navegação (não desmonta): o erro some ao navegar, ao trocar a
+  // congregação ativa e, no onChange, ao tentar de novo.
+  useClearFeedbackOnChange(fb, pathname);
+  useClearFeedbackOnChange(fb, currentChurch?.id);
 
   if (!canSwitch || availableChurches.length <= 1) {
     return (
@@ -37,7 +48,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
     if (!targetId || targetId === currentChurch?.id) return;
 
     setSwitching(true);
-    setSwitchError(null);
+    fb.clear(scope);
     try {
       const res = await fetch('/api/igrejas/alternar', {
         method: 'POST',
@@ -48,10 +59,16 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
       if (res.ok) {
         router.refresh();
       } else {
-        setSwitchError('Não foi possível alternar de congregação.');
+        const data = await res.json().catch(() => null);
+        fb.error(
+          scope,
+          res.status === 403
+            ? 'Você não tem acesso a essa congregação.'
+            : friendlyApiError(res.status, data?.error, 'Não foi possível alternar de congregação.'),
+        );
       }
     } catch {
-      setSwitchError('Erro de conexão ao alternar congregação.');
+      fb.error(scope, 'Erro de conexão ao alternar congregação. Verifique sua internet e tente de novo.');
     } finally {
       setSwitching(false);
     }
@@ -81,7 +98,7 @@ export function ChurchSelector({ currentChurch, availableChurches, canSwitch }: 
       </div>
       {switching && <span className="hidden text-xs text-ink-muted motion-safe:animate-pulse sm:inline">Carregando...</span>}
       {switchError && (
-        <span role="alert" className="text-xs font-medium text-danger-ink">
+        <span role="alert" data-feedback-scope={scope} className="text-xs font-medium text-danger-ink">
           {switchError}
         </span>
       )}

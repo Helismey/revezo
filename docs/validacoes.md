@@ -121,6 +121,40 @@ Em ações com resposta otimista, reverta o estado local quando `run` devolver `
 
 Ações irreversíveis da Central de Aprovações (rejeitar cadastro, escala ou troca, cancelar pedido, aprovar escalas em lote) pedem confirmação no próprio item, sem modal: o botão vira "Confirmar ..." / "Cancelar", com motivo opcional quando a API aceita. Aprovar uma única escala ou troca não pede confirmação (como antes). O erro da ação continua indo para o escopo do item.
 
+## Componentes compartilhados
+
+Componentes que vivem fora de uma tela (barra de navegação, botões reutilizados) também usam `useScopedFeedback`. O escopo é do próprio componente, então o erro dele nunca aparece em outra tela nem em outro componente.
+
+| Componente | Escopo | Onde o feedback aparece | Quando some |
+|---|---|---|---|
+| `ChurchSelector` (barra de navegação) | `item:congregacao` | Ao lado do seletor (`role="alert"`). 403 vira "Você não tem acesso a essa congregação." | Ao navegar (`usePathname`), ao trocar a congregação ativa e na tentativa seguinte. A barra não desmonta, por isso a limpeza explícita |
+| `CalendarSubscriptionButton` | `modal:calendario` | Dentro do diálogo, com "Tentar de novo" ao gerar o link; falha ao copiar avisa para copiar manualmente (antes era engolida) | Ao fechar (botão, Escape ou clique fora), ao copiar com sucesso e ao reabrir |
+| `PushNotificationManager` | `item:push` | Abaixo do cartão, via `ScopedFeedback`: erro com `role="alert"`, demais com `role="status"` | Ao iniciar nova ação (ativar/desativar). Exceções do navegador (`err.message`) não vão para a tela |
+| `ConfirmDialog` / `Modal` | sem feedback próprio (não guarda mensagem; o campo de motivo é zerado a cada abertura) | n/a | Escape fecha só o diálogo do topo; com `loading` o Escape e o clique fora são ignorados |
+| `InlineConfirm` | n/a | n/a | Escape cancela e devolve o foco ao botão que abriu |
+
+### Texto de erro para a pessoa usuária
+
+`apps/web/src/lib/api-error.ts` centraliza a tradução no cliente:
+
+- `friendlyApiError(status, mensagemDoServidor, padrão)`: usa o texto do servidor quando é legível; descarta texto técnico ("Failed to fetch", "Unexpected token", HTML, stack) e cai na mensagem do status (401, 403, 404, 429) ou no padrão da tela.
+- `apiFailure(res, data, padrão)` lança um `ApiError` já em pt-BR; no `catch`, `messageFromError(err, textoDeConexão)` mostra o texto do `ApiError` e troca qualquer outra exceção (rede, JSON inválido) pelo texto de conexão. Nunca use `err.message` direto.
+- Telas já ajustadas: `confirmar/[token]`, `igrejas`, `programas`, `minha-escala/TrocasClient`, `aprovacoes` e os três componentes acima.
+
+### Diálogos artesanais (`useDialogBehavior`)
+
+Os modais que não usam `<Modal>` (`escalas` prévia, `membros` novo/importar/editar, `minha-escala` desmarcar, `perfil` 2FA e exclusão, `programas`, `igrejas`) usam `useDialogBehavior(aberto, fechar)` e `ref` no elemento `role="dialog"`: Escape fecha (só o diálogo do topo, também com `Modal` empilhado), foco inicial no primeiro campo, Tab preso no diálogo, foco devolvido ao fechar e `aria-describedby` apontando para o primeiro `p.meta-text`. Quando há envio em andamento (2FA, exclusão, desmarcar) o Escape é ignorado, como o botão Cancelar desabilitado. O `Modal` usa o mesmo hook, então os dois tipos se empilham corretamente.
+
+### Abas
+
+Abas usam `role="tab"` com `aria-selected` dentro de `ScrollTabs` (`role="tablist"`). O `ScrollTabs` aplica a ordem do Tab (só a aba selecionada) e as setas/Home/End. Perfil, edição de voluntário e criação de programa deixaram `aria-current="page"` e passaram a ser abas de verdade; `TrocasClient` ganhou `aria-controls` e `role="tabpanel"`.
+
+### Ação repetida e resposta otimista
+
+- `fb.run` ignora uma segunda execução no mesmo escopo enquanto a primeira não termina (inclui "Tentar de novo" e duplo clique). `AssignmentCardActions` mantém a trava de "ocupado" dentro da ação, então o retry também desabilita os botões.
+- Resposta otimista reverte só o item afetado (`TrocasClient`), nunca um retrato antigo da lista. Consultas ao servidor não sobrescrevem uma ação otimista em andamento nem chegam fora de ordem.
+- "Aprovar selecionadas" (`aprovacoes`) usa a interseção entre a seleção e a lista atual (filtro de departamento e itens já resolvidos).
+
 ## Como migrar uma tela pendente
 
 1. Troque o estado `message`/`error` por `const fb = useScopedFeedback()`.
@@ -137,4 +171,6 @@ Ações irreversíveis da Central de Aprovações (rejeitar cadastro, escala ou 
 - `screens-trocas.test.tsx` (aba Trocas): abertura do formulário por `?escala=ID`, envio sem substituto, elegibilidade do alvo por função, rascunho preservado ao trocar de sub-aba, erro do pedido dentro do modal, reversão otimista e "Tentar de novo" ao cancelar/responder, sem vazar entre cartões.
 - `minha-escala-trocas.test.ts` (servidor): aba Trocas por perfil (voluntário, gestor, ancião, pastor, admin; cada um só consulta as próprias trocas), IDOR de `?escala=ID`, dados só da aba ativa, aba inicial pela pendência, redirects de `/trocas` com a query preservada e escopo do selo.
 - `screens-escalas.test.tsx`: isolamento de erro entre partes, vagas, modal da prévia e linha do voluntário em `/escalas`; limpeza ao trocar de aba; estado preservado ao ir e voltar entre as abas.
+- `shared-components.test.tsx`: isolamento de escopo de `ChurchSelector` (403 traduzido, erro some ao navegar e na nova tentativa, falha de rede sem "Failed to fetch"), `CalendarSubscriptionButton` (erro no diálogo, retry, falha ao copiar, limpeza ao fechar/reabrir), `PushNotificationManager` (sem `err.message`, `role` alert/status) e `ConfirmDialog`/`Modal` (Escape, foco, `loading`, diálogos empilhados, motivo zerado, Tab preso).
+- `shared-fixes.test.tsx`: `api-error`, trava de repetição em `fb.run` e `AssignmentCardActions`, `TrocasClient` (sub-aba por `initialTab`, reversão por item, setas nas abas), seleção obsoleta em `aprovacoes`, textos em pt-BR de `confirmar/[token]`, `canais` sem recarregar a página, Escape nos modais artesanais e `InlineConfirm`.
 - Infraestrutura: `jsdom` e Testing Library entraram como devDependencies na raiz; arquivos `.test.tsx` usam `// @vitest-environment jsdom`.

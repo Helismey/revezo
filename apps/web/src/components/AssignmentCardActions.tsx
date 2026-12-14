@@ -55,23 +55,25 @@ export function AssignmentCardActions({
   };
 
   const run = async (kind: 'confirm' | 'decline', action: AssignmentAction, extra?: Record<string, string>) => {
-    setBusy(kind);
-    try {
-      await fb.run(
-        scope,
-        async () => {
+    // A trava de "ocupado" fica DENTRO da ação: o "Tentar de novo" repete esta mesma função e,
+    // assim, também desabilita os botões enquanto reenvia (e o hook ignora repetição em paralelo).
+    await fb.run(
+      scope,
+      async () => {
+        setBusy(kind);
+        try {
           const result = await action(formFor(extra));
           return result.ok ? { ok: true } : { ok: false, error: result.error };
-        },
-        {
-          retryable: true,
-          fallbackError:
-            kind === 'confirm' ? 'Não foi possível confirmar sua presença.' : 'Não foi possível desmarcar da escala.',
-        },
-      );
-    } finally {
-      setBusy(null);
-    }
+        } finally {
+          setBusy(null);
+        }
+      },
+      {
+        retryable: true,
+        fallbackError:
+          kind === 'confirm' ? 'Não foi possível confirmar sua presença.' : 'Não foi possível desmarcar da escala.',
+      },
+    );
   };
 
   const openDecline = () => {

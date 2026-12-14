@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { runRemindersNowAction } from './actions';
 import { ScopedFeedback, scopes, useScopedFeedback } from '@/components/feedback';
 import { useConfirm } from '@/components/Modal';
@@ -29,6 +30,7 @@ const CRON_SCOPE = scopes.item('cron');
 
 export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisClientProps) {
   const { confirm, confirmDialog } = useConfirm();
+  const router = useRouter();
   const [flags, setFlags] = useState<Record<string, boolean>>(initialFlags);
   const [savingFlag, setSavingFlag] = useState<string | null>(null);
   const fb = useScopedFeedback();
@@ -122,7 +124,9 @@ export function CanaisClient({ initialFlags, recentLogs, activeUsers }: CanaisCl
         CRON_SCOPE,
         `Rotina concluída: ${data.processed} escalas verificadas (${data.successCount} enviadas, ${data.failureCount} falhas).`,
       );
-      setTimeout(() => window.location.reload(), 2000);
+      // Atualiza os dados do servidor (histórico de envios) sem recarregar a página: um reload
+      // apagaria a mensagem de resultado que acabou de aparecer.
+      router.refresh();
     } catch {
       fb.error(CRON_SCOPE, 'Erro ao acionar rotina de lembretes.');
     } finally {

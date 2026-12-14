@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId } from 'react';
+import { useDialogBehavior } from './useDialogBehavior';
 import { X, CircleNotch } from './Icons';
 
 export interface ModalProps {
@@ -28,28 +29,8 @@ export function Modal({
   children,
 }: ModalProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    dialogRef.current?.focus();
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus?.();
-    };
-  }, [isOpen, onClose]);
+  // Escape, foco e restauração de foco (empilhado: só o modal do topo reage ao Escape).
+  const dialogRef = useDialogBehavior<HTMLDivElement>(isOpen, onClose, { initialFocus: 'dialog' });
 
   if (!isOpen) return null;
 
@@ -93,6 +74,9 @@ export function Modal({
   );
 }
 
+/** Enquanto a ação roda, Escape e clique fora não fecham o diálogo (como o botão Cancelar desabilitado). */
+const ignoreClose = () => {};
+
 export interface ConfirmDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -135,7 +119,7 @@ export function ConfirmDialog({
   }, [isOpen]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidthClass="max-w-md">
+    <Modal isOpen={isOpen} onClose={loading ? ignoreClose : onClose} title={title} maxWidthClass="max-w-md">
       <p className="meta-text whitespace-pre-line leading-relaxed">{description}</p>
 
       {withInput && (

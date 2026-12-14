@@ -101,9 +101,22 @@ export function useScopedFeedback(): ScopedFeedback {
     const clearTree = (scope: FeedbackScope) => dispatch({ type: 'clearTree', scope });
     const fieldErrorId = (scope: FeedbackScope) => scopeToDomId(baseId, scope);
 
+    // Escopos com ação em andamento: "Tentar de novo" (e cliques repetidos) não disparam a mesma
+    // ação em paralelo, mesmo que a tela tenha uma trava própria de "ocupado".
+    const inflight = new Set<FeedbackScope>();
+
     const run: ScopedFeedback['run'] = async (scope, action, options = {}) => {
       const successScope = options.successScope ?? scope;
       const execute = async (): Promise<boolean> => {
+        if (inflight.has(scope)) return false;
+        inflight.add(scope);
+        try {
+          return await attempt();
+        } finally {
+          inflight.delete(scope);
+        }
+      };
+      const attempt = async (): Promise<boolean> => {
         clear(scope);
         const fail = (message: string) => {
           set(scope, {
