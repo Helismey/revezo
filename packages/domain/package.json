@@ -22,7 +22,7 @@
     "@revezo/contracts": "workspace:*"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/core": "^10.3.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^26.6.12",
     "fast-check": "^4.11.0",
